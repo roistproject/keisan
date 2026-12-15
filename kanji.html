@@ -29,7 +29,7 @@
   .box h3{margin:0 0 6px;font-size:17px}
   .box h4{margin:10px 0 4px;font-size:14px;color:#5c677d}
   .box p{margin:4px 0 8px;font-size:13px;color:#5c677d}
-  .ktable{overflow:hidden}
+  .ktable{overflow:hidden}.krow{overflow:hidden;clear:both}.kc.blank{background:transparent}
   .kc{float:left;width:40px;height:40px;line-height:40px;text-align:center;font-size:26px;margin:2px;border-radius:8px;background:#f1f3f5;color:#adb5bd;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif}
   .kc.b1{background:#fff3bf;color:#5c677d}.kc.b2{background:#d3f9d8;color:#2b3a55}.kc.b3{background:#ffe3e3;color:#e03131}
   .legend span{display:inline-block;margin-right:10px}
@@ -1778,13 +1778,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         ["百", 6, "{ひゃく}てん"], ["文", 4, "{ぶん}を よむ"], ["木", 4, "{き}に のぼる"], ["本", 5, "{ほん}を よむ"], ["名", 6, "{な}まえ"],
         ["目", 5, "{め}を とじる"], ["立", 5, "{た}ちあがる"], ["力", 2, "{ちから}もち"], ["林", 8, "{はやし}の なか"], ["六", 4, "{むっ}つ"]
     ];
+    var SAVE = "kjb_"; // ほぞんの なまえ（ゲームごとに べつ）
+    var TXT = { unit: "かんじ", test: "あかい わくの ことばを かんじで かこう!" };
+    var CONFUSE = {}; // まちがえやすい 字（カタカナで つかう）
+    var KROWS = null; // ひょうの ならべかた（カタカナは 50おん じゅん）
     var byK = {};
     KANJI.forEach(function (a) { byK[a[0]] = a; });
     var MODEL_FONT = '"HiraMinProN-W6","Hiragino Mincho ProN","IPAMincho",serif';
     var MODES = {
         trace: { name: "なぞって こうげき", tier: 1, guide: true, model: false, hint: false },
         look: { name: "見て かこう", tier: 2, guide: false, model: true, hint: false },
-        test: { name: "よみで かこう", tier: 3, guide: false, model: false, hint: true }
+        test: { name: TXT.testName || "よみで かこう", tier: 3, guide: false, model: false, hint: true }
     };
     var show = function (el, on) { el.style.display = on ? "" : "none"; };
     /* ================= かきじゅん（KanjiVG の データ） ================= */
@@ -1996,12 +2000,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         localStorage.removeItem(k);
     }
     catch (e) { } }
-    function loadBook() { var b = lsGet("kjb_book", []); return Array.isArray(b) ? b : []; }
-    function saveBook(b) { lsSet("kjb_book", b); }
-    function loadWins() { return +lsGet("kjb_wins", 0) || 0; }
-    function saveWins(n) { lsSet("kjb_wins", n); }
-    var kstat = lsGet("kjb_kanji", {}) || {}; // {字:{best:0-3, ok:かいすう, ng:かいすう}}
-    function saveK() { lsSet("kjb_kanji", kstat); }
+    function loadBook() { var b = lsGet(SAVE + "book", []); return Array.isArray(b) ? b : []; }
+    function saveBook(b) { lsSet(SAVE + "book", b); }
+    function loadWins() { return +lsGet(SAVE + "wins", 0) || 0; }
+    function saveWins(n) { lsSet(SAVE + "wins", n); }
+    var kstat = lsGet(SAVE + "kanji", {}) || {}; // {字:{best:0-3, ok:かいすう, ng:かいすう}}
+    function saveK() { lsSet(SAVE + "kanji", kstat); }
     /* ================= ドットえ（おおきく かく） ================= */
     function canvasFor(id, silhouette, px) {
         var pix = sprite(id), N = pix.length, s = px || 3;
@@ -2065,17 +2069,25 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         mk(G.t + i, got, "ふつう");
         mk(G.shiny + i, kira, kira ? "✨いろちがい" : "✨いろちがい ???");
         $("viewName").textContent = got ? G.name(i) : "???";
-        $("viewText").textContent = !got ? "まだ であって いないよ。かんじを かいて たおそう!" : kira ? "いろちがいも ゲット! すごい!" : G.label + " No." + (i + 1);
+        $("viewText").textContent = !got ? "まだ であって いないよ。" + TXT.unit + "を かいて たおそう!" : kira ? "いろちがいも ゲット! すごい!" : G.label + " No." + (i + 1);
         $("view").className = "overlay on";
     }
     function renderKanjiTable() {
         var html = "", master = 0;
-        KANJI.forEach(function (a) {
-            var s = kstat[a[0]] || {}, best = s.best || 0;
+        var cell = function (k) {
+            var s = kstat[k] || {}, best = s.best || 0;
             if (best >= 3)
                 master++;
-            html += '<span class="kc b' + best + '" data-k="' + a[0] + '">' + a[0] + '</span>';
-        });
+            return '<span class="kc b' + best + '" data-k="' + k + '">' + k + '</span>';
+        };
+        if (KROWS)
+            KROWS.forEach(function (r) {
+                html += '<div class="krow">';
+                r.split("").forEach(function (k) { html += byK[k] ? cell(k) : '<span class="kc blank"></span>'; });
+                html += '</div>';
+            });
+        else
+            KANJI.forEach(function (a) { html += cell(a[0]); });
         $("ktable").innerHTML = html;
         $("kMaster").textContent = master + " / " + KANJI.length;
     }
@@ -2405,7 +2417,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function pickMonster() {
         var isBoss = (loadWins() + 1) % (BOSS_EVERY + 1) === 0;
-        var key = isBoss ? "kjb_pend_boss" : "kjb_pend_" + mode;
+        var key = isBoss ? SAVE + "pend_boss" : SAVE + "pend_" + mode;
         var p = lsGet(key, null);
         if (p && validId(p.id) && !!p.boss === isBoss) {
             p.pkey = key;
@@ -2548,7 +2560,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var g0 = M.guide || !!retry;
         setGuide(g0, false);
         $("btnHint").innerHTML = M.hint && !retry ? "✍️ かきじゅん(ヒント)" : "✍️ かきじゅんを 見る";
-        $("howto").textContent = M.guide ? "オレンジの 線から じゅんに なぞろう!" : M.model ? "お手本を 見て かいて こうげき!" : "あかい わくの ことばを かんじで かこう!";
+        $("howto").textContent = M.guide ? "オレンジの 線から じゅんに なぞろう!" : M.model ? "お手本を 見て かいて こうげき!" : TXT.test;
         if (retry)
             $("howto").textContent = "オレンジの 線から じゅんに もういちど!";
         $("msg").innerHTML = "";
@@ -2563,6 +2575,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var od = r.order, badOrder = !!od && (od.wrong.length > 0 || od.reversed.length > 0);
         if (badOrder && g === 3)
             g = 2; // かきじゅんが ちがうと かいしんには ならない
+        // にている 字（シとツ など）に なっていないか くらべる
+        var confTip = "";
+        // （画数が おなじで、にている 字の ほうが はっきり ちかい ときだけ。かきじゅんも ちがえば すこしの さで）
+        if (g >= 1 && CONFUSE[curK])
+            CONFUSE[curK].split("").forEach(function (o) {
+                if (confTip || !STROKES[o] || strokes.length !== STROKES[o].length)
+                    return;
+                var d = judge(o).score - r.score;
+                if (d > 0.04 && (badOrder || d > 0.1)) {
+                    g = 0;
+                    confTip = "「" + o + "」に なっているよ";
+                }
+            });
         var orderTip = !badOrder ? "" : od.wrong.length ? (od.wrong[0] + 1) + "かくめの かきじゅんが ちがうよ" : (od.reversed[0] + 1) + "かくめの むきが はんたいだよ";
         var s = kstat[curK] || (kstat[curK] = { best: 0, ok: 0, ng: 0 });
         locked = true;
@@ -2612,7 +2637,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             missThisMon++;
             sNg();
             $("combo").textContent = "";
-            var tip = r.strokeDiff >= 1 ? byK[curK][1] + "かくで かいてね" : orderTip ? orderTip : r.cov < 0.7 ? "たりない ところが あるよ" : "あかい 字と くらべてね";
+            var tip = confTip ? confTip : r.strokeDiff >= 1 ? byK[curK][1] + "かくで かいてね" : orderTip ? orderTip : r.cov < 0.7 ? "たりない ところが あるよ" : "あかい 字と くらべてね";
             $("msg").innerHTML = '<span class="ng">' + (g === 1 ? "おしい!" : "モンスターの はんげき!") + '</span><small>' + tip + '</small>';
             var ar = $("arena");
             ar.className = ar.className.replace(" counter", "");
@@ -2714,7 +2739,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         else if (inBattle() && mon)
             bgmPlay(mon.boss ? "boss" : "battle");
     });
-    window.__kanji = { judge: judge, grade: grade, setStrokes: function (s) { strokes = s; redraw(); updateBtns(); }, startMode: startMode, attack: attack, showWin: showWin, kstat: function () { return kstat; }, orderCheck: orderCheck, curK: function () { return curK; }, glyphMask: glyphMask, drawRef: drawRef };
+    window.__kanji = { ref: refOf, setQ: function (k) { return nextQ(k); }, judge: judge, grade: grade, setStrokes: function (s) { strokes = s; redraw(); updateBtns(); }, startMode: startMode, attack: attack, showWin: showWin, kstat: function () { return kstat; }, orderCheck: orderCheck, curK: function () { return curK; }, glyphMask: glyphMask, drawRef: drawRef };
     renderBook();
     renderKanjiTable();
     show($("battle"), false);
