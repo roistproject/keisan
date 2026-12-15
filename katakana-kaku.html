@@ -123,6 +123,34 @@
   .btn.gray{background:#868e96;box-shadow:0 5px 0 #495057}
   .stars{font-size:28px;letter-spacing:4px}
   .sound{position:fixed;right:10px;bottom:10px;border:none;background:#fff;border-radius:50%;width:44px;height:44px;font-size:22px;box-shadow:0 3px 0 rgba(0,0,0,.12);z-index:5}
+
+  /* スマホ（たて）: 1がめんに おさめる */
+  body.pb .wrap{padding:6px 10px 0}
+  body.pb .sound{top:6px;bottom:auto;right:10px;width:36px;height:36px;font-size:18px}
+  .battle.phone .top{line-height:34px;margin-bottom:4px;font-size:15px}
+  .battle.phone .top #stage{margin-right:44px}
+  .battle.phone .back{height:34px;font-size:14px;padding:0 12px}
+  .battle.phone .left{position:relative}
+  .battle.phone .arena{float:left;width:42%;padding:2px 0}
+  .battle.phone .card{margin:0 0 0 44%;padding:8px 6px;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+  .battle.phone .mname{font-size:13px}
+  .battle.phone .hpbar{height:12px;border-width:2px;margin:2px auto}
+  .battle.phone .howto{font-size:12px;line-height:1.35}
+  .battle.phone .say{font-size:24px;line-height:1.4;margin-top:0}
+  .battle.phone .say .blank{border-width:2px;padding:0 5px}
+  .battle.phone .chip{font-size:12px;margin-top:0;padding:1px 10px}
+  .battle.phone .modelK{width:44px;height:44px;margin:2px 0 0 8px}
+  .battle.phone .hintbtn{margin-top:5px;padding:5px 10px;font-size:14px}
+  .battle.phone .msg{font-size:18px;height:46px;min-height:0;margin-top:4px;line-height:1.25}
+  .battle.phone .msg small{font-size:12px}
+  .battle.phone .crit{font-size:20px}
+  .battle.phone .combo{position:absolute;left:0;top:0;width:42%;font-size:12px;min-height:0;z-index:2}
+  .battle.phone .banner{font-size:18px}
+  .battle.phone .boom{font-size:44px}
+  .battle.phone .right{margin-top:4px}
+  .battle.phone .tools{margin-top:8px}
+  .battle.phone .tool{height:48px;font-size:16px;padding:0 12px;margin-right:6px}
+  .battle.phone .tool.go{font-size:18px;padding:0 14px;margin-right:0}
 </style>
 </head>
 <body>
@@ -2094,14 +2122,26 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var LW = 0.036;
     function fit() {
         var vw = window.innerWidth, vh = window.innerHeight, wide = vw > vh && vw >= 700;
-        $("battle").className = "battle " + (wide ? "wide" : "tall");
-        var mpx = wide ? 168 : (vh < 900 ? 112 : 136);
+        // スマホ（たて）は 1がめんに おさまるように ちいさめの レイアウト
+        var phone = !wide && vw < 600;
+        $("battle").className = "battle " + (wide ? "wide" : phone ? "tall phone" : "tall");
+        document.body.className = phone ? "pb" : "";
+        var mpx = wide ? 168 : phone ? (vh < 600 ? 64 : 84) : (vh < 900 ? 112 : 136);
         $("monster").style.width = $("monster").style.height = mpx + "px";
-        var size = wide ? Math.min(vw - 380 - 48, vh - 120) : Math.min(vw - 32, vh - (mpx + 120) - 210);
-        bs = Math.max(240, Math.min(620, Math.floor(size)));
+        var size;
+        if (phone) {
+            $("tools").style.width = (vw - 20) + "px";
+            // じっさいの いちを はかって、のこりの たかさに ボードを あわせる
+            var top = board.getBoundingClientRect().top + (window.pageYOffset || 0);
+            size = Math.min(vw - 20, vh - top - $("tools").offsetHeight - 8 - 8);
+        }
+        else
+            size = wide ? Math.min(vw - 380 - 48, vh - 120) : Math.min(vw - 32, vh - (mpx + 120) - 210);
+        bs = Math.max(phone ? 180 : 240, Math.min(620, Math.floor(size)));
         board.style.width = bs + "px";
         board.style.height = bs + "px";
-        $("tools").style.width = bs + "px";
+        if (!phone)
+            $("tools").style.width = bs + "px";
         var dpr = window.devicePixelRatio || 1;
         cv.width = Math.round(bs * dpr);
         cv.height = Math.round(bs * dpr);
@@ -2561,6 +2601,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             $("howto").textContent = "オレンジの 線から じゅんに もういちど!";
         $("msg").innerHTML = "";
         updateBtns();
+        if (document.body.className === "pb")
+            fit();
     }
     function attack() {
         if (locked || !strokes.length)
@@ -2676,6 +2718,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         $("win").className = "overlay";
         show($("battle"), false);
         show($("title"), true);
+        document.body.className = "";
         renderBook();
         renderKanjiTable();
         window.scrollTo(0, 0);
