@@ -16,7 +16,24 @@
   .mode{border:none;border-radius:20px;padding:16px;font:inherit;font-size:22px;font-weight:800;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18);cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left}
   .mode small{display:block;font-size:13px;font-weight:500;opacity:.95}
   .mode:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
-  .m0{background:#ffa94d}.m1{background:#ff6b6b}.m2{background:#4dabf7}.m3{background:#9775fa}.m4{background:#20c997}.m5{background:#f06595}.m6{background:#3bc9db}
+  .m0{background:#ffa94d}.m1{background:#ff6b6b}.m2{background:#4dabf7}.m3{background:#9775fa}.m4{background:#20c997}.m5{background:#f06595}.m6{background:#3bc9db}.m7{background:#fab005}.m8{background:#e64980}
+  /* さくらんぼ */
+  .sq{position:relative;display:inline-block;padding-bottom:84px}
+  .sq .cb{position:relative;display:inline-block}
+  .cherry{position:absolute;left:50%;top:100%;width:130px;margin-left:-65px;height:84px;text-align:center;letter-spacing:0}
+  .cherry svg{display:block;width:130px;height:30px}
+  .ball{display:inline-block;width:52px;height:52px;line-height:46px;border-radius:50%;border:3px solid #e64980;background:#fff0f6;font-size:30px;color:#2b3a55;margin:0 6px;vertical-align:top}
+  .ball.dim{border-color:#dee2e6;background:#f8f9fa;color:#ced4da}
+  .q .ball.box{min-width:0;border-bottom:3px solid #e64980;background:#fff;color:#e64980;box-shadow:0 0 0 4px #ffe066}
+  .bun{display:inline-block;width:150px;text-align:center;letter-spacing:0}
+  .bun .ten{display:inline-block;width:76px;height:76px;line-height:70px;border-radius:50%;border:3px solid #fab005;background:#fff9db;font-size:40px}
+  .bun svg{display:block;width:150px;height:34px}
+  .bun .ball{border-color:#fab005;background:#fff9db;width:60px;height:60px;line-height:54px;font-size:36px}
+  .q .bun .ball.box{border-bottom:3px solid #fab005;background:#fff}
+  .stepq{font-size:22px;letter-spacing:0;margin-top:6px}
+  .stepq .box{min-width:48px!important;border-bottom-width:4px!important}
+  .steps{font-size:16px;color:#868e96;letter-spacing:0;margin-top:2px;min-height:22px}
+  .steps b{color:#2b3a55}
   .mode .ic{font-size:34px}
   .dans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .dan{border:none;border-radius:18px;background:#fff;font:inherit;font-size:22px;font-weight:800;padding:16px 0;color:#2b3a55;box-shadow:0 5px 0 #fcc2d7;cursor:pointer}
@@ -161,6 +178,8 @@
       <button class="mode m5 seqOpen" data-op="add"><span class="ic">🔢</span><span>じゅんばん たしざん<small>1+1、1+2、1+3… カードと おなじ じゅんばん</small></span></button>
       <button class="mode m6 seqOpen" data-op="sub"><span class="ic">🔢</span><span>じゅんばん ひきざん<small>5-1、5-2、5-3… じゅんばんに ひいていく</small></span></button>
       <button class="mode m0" data-mode="ten"><span class="ic">🔟</span><span>10をつくろう<small>あと いくつで 10? (くりあがりの きほん)</small></span></button>
+      <button class="mode m7" data-mode="bun10"><span class="ic">🍒</span><span>10は いくつと いくつ<small>10は 8と 2、7と 3… すぐ いえるかな?</small></span></button>
+      <button class="mode m8" data-mode="sakura"><span class="ic">🍒</span><span>さくらんぼ けいさん<small>8+5 → 8は あと2で 10、5は 2と 3、10と 3で 13</small></span></button>
       <button class="mode m1" data-mode="add"><span class="ic">➕</span><span>たしざん<small>こたえが 10まで</small></span></button>
       <button class="mode m2" data-mode="sub"><span class="ic">➖</span><span>ひきざん<small>10から ひくまで</small></span></button>
       <button class="mode m3" data-mode="mix"><span class="ic">🔀</span><span>ミックス<small>たしざんと ひきざん</small></span></button>
@@ -2008,7 +2027,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return 3;
         if (mode === "seq")
             return ord === "rand" ? 2 : 1;
-        if (mode === "ten")
+        if (mode === "ten" || mode === "bun10")
             return 1;
         if (mode === "mix")
             return Math.random() < 0.3 ? 3 : 2;
@@ -2074,6 +2093,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var a = rnd(1, 9);
             q = { type: "ten", a: a, b: 10 - a, ans: 10 - a };
         }
+        else if (m === "bun10") {
+            var a = rnd(1, 9), left = Math.random() < .5;
+            q = { type: "bun10", a: a, b: 10 - a, left: left, ans: left ? a : 10 - a };
+        } // 10は a と b(かたほうが ?)
+        else if (m === "sakura") {
+            // くりあがりの たしざん:たされる かずは 6〜9、たす かずを 「10に たりない かず」と「のこり」に わける
+            var a = rnd(6, 9), b = rnd(11 - a, 9), c1 = 10 - a, c2 = b - c1;
+            q = { type: "sakura", a: a, b: b, c1: c1, c2: c2, sum: a + b, step: 0, ans: c1 };
+        }
         else if (m === "add") {
             var s = rnd(2, 10), a = rnd(1, s - 1);
             q = { type: "add", a: a, b: s - a, ans: s };
@@ -2097,9 +2125,46 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return q;
     }
     // 0から ぜんぶの かずを ならべる(ちょいむずは 20まで)
-    function choicesFor() { var max = mode === "hard" ? 20 : 10; return __spreadArray([], __read(Array(max + 1).keys()), false); }
+    function choicesFor() {
+        if (cur && cur.type === "sakura" && cur.step === 2)
+            return __spreadArray([], __read(Array(11).keys()), false).map(function (n) { return n + 10; }); // 10〜20
+        var max = mode === "hard" ? 20 : 10;
+        return __spreadArray([], __read(Array(max + 1).keys()), false);
+    }
+    // さくらんぼの えだ(うえの まんなかから ひだり・みぎの まるへ)
+    var BRANCH = function (w, h, col) { return "<svg viewBox=\"0 0 ".concat(w, " ").concat(h, "\"><path d=\"M").concat(w / 2, " 0 L").concat(w / 2 - 38, " ").concat(h, " M").concat(w / 2, " 0 L").concat(w / 2 + 38, " ").concat(h, "\" stroke=\"").concat(col, "\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/></svg>"); };
+    var BOX = '<span class="box">?</span>';
+    function qHTML(q) {
+        if (q.type === "bun10") {
+            var l = q.left ? '<span class="ball box">?</span>' : "<span class=\"ball\">".concat(q.a, "</span>");
+            var r = q.left ? "<span class=\"ball\">".concat(q.b, "</span>") : '<span class="ball box">?</span>';
+            return "<div class=\"bun\"><span class=\"ten\">10</span>".concat(BRANCH(150, 34, "#f08c00")).concat(l).concat(r, "</div>") +
+                "<div class=\"stepq\">10\u306F ".concat(q.left ? "いくつ" : q.a, "\u3068 ").concat(q.left ? q.b : "いくつ", "?</div>");
+        }
+        if (q.type === "sakura") {
+            var s = q.step;
+            var ball = function (v, on, isBox) { return isBox ? '<span class="ball box">?</span>' : "<span class=\"ball".concat(on ? "" : " dim", "\">").concat(on ? v : "?", "</span>"); };
+            var cherry = "<div class=\"cherry\">".concat(BRANCH(130, 30, "#2f9e44")).concat(ball(q.c1, s >= 1, false)).concat(ball(q.c2, s >= 2, s === 1), "</div>");
+            var eq = "<div class=\"sq\">".concat(q.a, " \uFF0B <span class=\"cb\">").concat(q.b).concat(cherry, "</span> \uFF1D ").concat(s === 2 ? BOX : "?", "</div>");
+            var prompt = s === 0 ? "\u2460 ".concat(q.a, "\u306F \u3042\u3068 ").concat(BOX, "\u3067 10") : s === 1 ? "\u2461 ".concat(q.b, "\u3092 ").concat(q.c1, "\u3068 \u3044\u304F\u3064\u306B \u308F\u3051\u308B?") : "\u2462 10\u3068 ".concat(q.c2, "\u3067 \u3044\u304F\u3064?");
+            var done = [s >= 1 ? "<b>".concat(q.a, "\uFF0B").concat(q.c1, "\uFF1D10</b>") : "", s >= 2 ? "<b>10\uFF0B".concat(q.c2, "\uFF1D?</b>") : ""].filter(Boolean).join("　");
+            return eq + "<div class=\"stepq\">".concat(prompt, "</div><div class=\"steps\">").concat(done, "</div>");
+        }
+        return q.type === "ten" ? "".concat(q.a, " \uFF0B ").concat(BOX, " \uFF1D 10") : q.type === "add" ? "".concat(q.a, " \uFF0B ").concat(q.b, " \uFF1D ").concat(BOX) : "".concat(q.a, " \uFF0D ").concat(q.b, " \uFF1D ").concat(BOX);
+    }
     function picsHTML(q) {
         var f = FRUITS[(stage - 1) % FRUITS.length], g = "🫐";
+        var frame = function (n) { var c = ""; for (var i = 0; i < 10; i++)
+            c += "<span>".concat(i < n ? f : "", "</span>"); return "<div class=\"tenframe\">".concat(c, "</div>"); };
+        if (q.type === "bun10")
+            return frame(q.a) + "<div style=\"font-size:15px\">".concat(q.left ? "はいっている" : "あいている", " \u3068\u3053\u308D\u306F \u3044\u304F\u3064?</div>");
+        if (q.type === "sakura") {
+            if (q.step === 0)
+                return frame(q.a) + "<div style=\"font-size:15px\">\u3042\u3044\u3066\u3044\u308B \u3068\u3053\u308D\u306F \u3044\u304F\u3064?</div>";
+            if (q.step === 1)
+                return "<span class=\"grp\">".concat(g.repeat(q.c1), "</span><span class=\"grp\">").concat(g.repeat(q.c2), "</span><div style=\"font-size:15px\">").concat(q.b, "\u3053\u3092 ").concat(q.c1, "\u3053\u3068 \u306E\u3053\u308A\u306B \u308F\u3051\u305F\u3088\u3002\u306E\u3053\u308A\u306F \u3044\u304F\u3064?</div>");
+            return frame(10) + "<span class=\"grp\" style=\"vertical-align:top\">".concat(g.repeat(q.c2), "</span><div style=\"font-size:15px\">10\u3068 ").concat(q.c2, "\u3067 \u3044\u304F\u3064?</div>");
+        }
         if (q.type === "ten") {
             var cells = "";
             for (var i = 0; i < 10; i++)
@@ -2128,7 +2193,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             maxHp = seqList.length * 2;
         }
         else
-            maxHp = (mon.boss ? BOSS_HITS : (TIER_HP[mon.tier] || HITS)) * 2;
+            maxHp = (mon.boss ? BOSS_HITS : (TIER_HP[mon.tier] || HITS)) * (mode === "sakura" ? 3 : 2); // さくらんぼは 1もん 3かい こたえるので すこし つよめ
         hp = maxHp;
         var el = $("monster");
         el.className = "monster";
@@ -2158,11 +2223,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
     }
     function updateHP() { $("hp").style.width = (hp / maxHp * 100) + "%"; }
-    function nextQ() {
+    function nextQ() { cur = makeQ(); showQ(); }
+    // さくらんぼ:つぎの だんかいへ(①→②→③)
+    function nextStep() { cur.step++; cur.ans = cur.step === 1 ? cur.c2 : cur.sum; showQ(); }
+    function showQ() {
         locked = false;
-        cur = makeQ();
-        var box = '<span class="box">?</span>';
-        $("q").innerHTML = cur.type === "ten" ? "".concat(cur.a, " \uFF0B ").concat(box, " \uFF1D 10") : cur.type === "add" ? "".concat(cur.a, " \uFF0B ").concat(cur.b, " \uFF1D ").concat(box) : "".concat(cur.a, " \uFF0D ").concat(cur.b, " \uFF1D ").concat(box);
+        $("q").innerHTML = qHTML(cur);
         var p = $("pics");
         p.innerHTML = picsHTML(cur);
         usedHint = false; // えを みないで せいかい → かいしんの いちげき
@@ -2208,7 +2274,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             if (hp <= 0)
                 setTimeout(function () { bgmStop(); el_1.classList.add("dead"); mon.boss ? sBossWin() : sWin(); setTimeout(showWin, 800); }, 450);
             else
-                setTimeout(nextQ, 900);
+                setTimeout(cur.type === "sakura" && cur.step < 2 ? nextStep : nextQ, 900);
         }
         else {
             // まちがえると モンスターの はんげき! すこしの あいだ おせなくなる
