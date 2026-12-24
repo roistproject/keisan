@@ -1474,7 +1474,7 @@ function drawHeroes(t){
  wrapTxt(p.spD,22,y+48,W-44,13,19,'#e8ecfa');txt('出し方:キャラを別のキャラに重ねる/カードを本人に重ねる',W/2,y+89,10.5,'#9fb0dd','center',null);
  // profile box
  y=710;goldFrame(10,y,W-20,84,12);
- [['年齢',p.age],['所属',p.org],['性格',p.pers]].forEach(([k,v],i)=>{txt(k,24,y+17+i*25,12,'#ffd87a','left',null);txt(v,70,y+17+i*25,13,'#fff','left',null);});
+ [['年齢',p.age],['所属',p.org],['性格',p.pers]].forEach(([k,v],i)=>{txt(k,24,y+17+i*25,12,'#ffd87a','left',null);let fs=13;for(;fs>8;fs-=.5){ctx.font='bold '+fs+'px '+FONT;if(ctx.measureText(v).width<=W-92)break;}txt(v,70,y+17+i*25,fs,'#fff','left',null);});
  txt('絵をタップで大きく/ちびキャラでセリフ',W-22,y+17,10,'#9fb0dd','right',null);
 }
 function heroTap(p){
