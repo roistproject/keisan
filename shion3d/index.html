@@ -80,20 +80,30 @@ const AT=[[[-.8,.5,-.4],[-.35,.8,.3],-.55],[[-.45,.2,.9],[.1,.05,1],.15],[[.55,-
 let air=0,atkW=0;
 // 女の子らしい走り:記録データの走りに重ねる。ひじをゆるめて腕を体の横へ開き、ひざ下を軽く外へ流す
 const RU={L:bone.foreL.position.clone().normalize(),R:UD},RF={L:bone.handL.position.clone().normalize(),R:FD};
-const tw=new T.Quaternion();
-function girl(w){if(w<.01)return;const p=P.ph*Math.PI*2,add=(n,x,y,z)=>bone[n].quaternion.multiply(qa.setFromEuler(eu.set(x*w,y*w,z*w)));
-for(const[S,d]of[['L',1],['R',-1]]){const f=-Math.cos(p-.25)*d,g=-Math.cos(p-.65)*d; // f:腕の前後、g:少し遅れてついてくる手先
-qa.setFromUnitVectors(RU[S],v1.set(d*(.42-.06*f),-.88,-.16+.42*f).normalize());
-qb.setFromUnitVectors(RF[S],v2.set(d*(.2-.26*g),-.62+.3*g,.6+.25*g).normalize()).premultiply(qc.copy(qa).invert());
-bone['arm'+S].quaternion.slerp(qa,w*.92);bone['fore'+S].quaternion.slerp(qb,w*.92);tw.setFromAxisAngle(RF[S],-d*.75);bone['fore'+S].quaternion.slerp(qb.copy(bone['fore'+S].quaternion).multiply(tw),w);bone['hand'+S].quaternion.slerp(qa.setFromEuler(eu.set(.16+.12*g,0,-d*.2)),w);
-const lift=Math.max(0,Math.sin(p*1+(d>0?0:Math.PI)+Math.PI)); // 足を後ろへ上げている間
-bone['leg'+S].quaternion.slerp(qa.identity(),w*.1);add('leg'+S,0,d*.06,d*.075);add('shin'+S,0,0,-d*.02+d*.05*lift);add('foot'+S,0,0,-d*.05)}
-add('hips',0,0,Math.sin(p)*.05);add('chest',.02,-Math.cos(p)*.05,-Math.sin(p)*.05);add('head',.13,0,Math.sin(p)*.035);bone.hips.position.y+=Math.abs(Math.sin(p))*.012*w}
+const tw=new T.Quaternion(),rx=(q,x)=>{eu.setFromQuaternion(q,'YXZ');eu.x=x;q.setFromEuler(eu);eu.order='XYZ'};
+// 足の運び:着地を0とした1周10点の角度(度)。太もも(前が＋)・ひざの曲がり・足首
+const GA={walk:[[29,24,15,4,-8,-18,-12,10,27,32],[4,14,12,6,4,12,38,58,44,15],[2,-6,4,8,10,2,-20,-8,0,3]],run:[[40,31,14,-8,-27,-25,-2,30,52,51],[16,32,28,16,14,40,78,92,68,30],[4,16,18,2,-24,-20,-10,0,4,6]]};
+const cur=(a,p)=>{p=((p%1)+1)%1*10;const i=p|0,f=p-i,A=a[(i+9)%10],B=a[i],C=a[(i+1)%10],D=a[(i+2)%10];return(B+.5*f*(C-A+f*(2*A-5*B+4*C-D+f*(3*(B-C)+D-A))))*Math.PI/180};
+const L1=-bone.shinL.position.y,L2=-bone.footL.position.y,AH=.068;
+function gait(w,run){if(w<.01)return 0;const p=P.ph*Math.PI*2,m=(a,b)=>mix(a,b,run),s=Math.sin(p),c=Math.cos(p);
+// 体:記録データのひねりと傾きは残し、前後の傾きだけ整える
+for(const[n,a,b]of[['hips',.03,.1],['spine',.02,.06],['chest',.0,.04],['neck',.0,-.06],['head',.0,-.1]]){qa.copy(bone[n].quaternion);rx(qa,m(a,b));bone[n].quaternion.slerp(qa,w)}
+bone.chest.quaternion.multiply(qa.setFromEuler(eu.set(0,-c*m(.06,.1)*w,-s*.03*w)));bone.head.quaternion.multiply(qa.setFromEuler(eu.set(0,c*m(.03,.06)*w,s*.02*w)));
+let low=0;const hi=qb.copy(bone.hips.quaternion).invert().clone();
+for(const[S,d,o]of[['L',1,0],['R',-1,.5]]){const q=P.ph+o,th=m(cur(GA.walk[0],q),cur(GA.run[0],q)),kn=m(cur(GA.walk[1],q),cur(GA.run[1],q)),an=m(cur(GA.walk[2],q),cur(GA.run[2],q));
+qa.setFromEuler(eu.set(-th,d*.05,d*.012)).premultiply(hi);bone['leg'+S].quaternion.slerp(qa,w);bone['shin'+S].quaternion.slerp(qa.setFromEuler(eu.set(kn,0,0)),w);bone['foot'+S].quaternion.slerp(qa.setFromEuler(eu.set(-an,0,0)),w);
+const pit=kn-th-an,e=L1*Math.cos(th)+L2*Math.cos(th-kn)+Math.max(AH*Math.cos(pit)+.13*Math.sin(pit),AH*Math.cos(pit)-.045*Math.sin(pit));low=Math.max(low,e);
+// 腕:肩から大きく。手先は少し遅れてついてくる
+const f=-Math.cos(p-.15)*d,g=-Math.cos(p-.6)*d;
+qa.setFromUnitVectors(RU[S],v1.set(d*m(.24,.36-.05*f),m(-.95,-.85),m(-.04+.42*f,-.16+.72*f)).normalize());
+qb.setFromUnitVectors(RF[S],v2.set(d*m(.06-.06*g,.12-.28*g),m(-.93,-.5+.25*g),m(.26+.42*g,.62+.42*g)).normalize()).premultiply(qc.copy(qa).invert()).multiply(tw.setFromAxisAngle(RF[S],-d*.75));
+bone['arm'+S].quaternion.slerp(qa,w);bone['fore'+S].quaternion.slerp(qb,w);bone['hand'+S].quaternion.slerp(qa.setFromEuler(eu.set(.14+.12*g,0,-d*.2)),w)}
+const fl=Math.max(0,Math.sin(((((P.ph*2)%1+1)%1)-.74)/.26*Math.PI)); // 走りで両足が浮く間
+return(low-(L1+L2+AH)+.045*fl*run)*w}
 function pose(t,dt){const run=ease((P.sp-1.5)/1.9),mv=ease(P.sp/.9),I=idle(t);air=mix(air,P.air?1:0,1-Math.exp(-dt*16));
-P.ph+=P.sp*dt/mix(MO.walk.stride,MO.run.stride*.92,run);
-MO.bones.forEach((n,j)=>{const b=bone[n];b.quaternion.setFromEuler(eu.set(...I[n]));if(mv>0){samp(MO.walk,j,P.ph,qa).slerp(samp(MO.run,j,P.ph,qb),run);b.quaternion.slerp(qa,mv);if(n=='head')b.quaternion.multiply(qa.setFromEuler(eu.set(.2*mv,0,0)))}if(air>.01)b.quaternion.slerp(qa.setFromEuler(eu.set(...airUp[n])),air*.9)});
-bone.hips.position.y=hipY+mix(Math.sin(t*1.9)*.003,mix(sampY(MO.walk,P.ph),sampY(MO.run,P.ph),run),mv)*(1-air);
-girl(run*mv*(1-air));
+P.ph+=P.sp*dt/mix(1.12,1.95,run);
+MO.bones.forEach((n,j)=>{const b=bone[n];b.quaternion.setFromEuler(eu.set(...I[n]));if(mv>0){samp(MO.walk,j,P.ph,qa).slerp(samp(MO.run,j,P.ph,qb),run);b.quaternion.slerp(qa,mv);}if(air>.01)b.quaternion.slerp(qa.setFromEuler(eu.set(...airUp[n])),air*.9)});
+const gw=mv*(1-air);bone.hips.position.y=hipY+Math.sin(t*1.9)*.003*(1-gw)+gait(gw,run);
 if(P.atk>0){const q=1-P.atk/AD,sd=P.side,U=sd>0?'R':'L',O=sd>0?'L':'R',w=ease(q/.14)*(1-ease((q-.68)/.32));
 const k=q<.26?0:ease((q-.26)/.3)*2,i=Math.min(1,k|0),f=k-i,g=(a,c)=>v2.set(...[0,1,2].map(d=>mix(AT[i][c][d],AT[i+1][c][d],f)*(d?1:sd))).normalize();
 const tw=mix(AT[i][2],AT[i+1][2],f)*sd,m=d=>v1.copy(d).setX(d.x*sd);
@@ -123,7 +133,7 @@ addEventListener('keydown',e=>{key[e.code]=1;if(e.code=='Space'&&e.target.tagNam
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),look=new T.Vector3(),want=new T.Vector3();
 let t=0;function step(dt,snap){t+=dt;time.value=t;
 let ix=st.x+(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),iy=st.y+(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0),l=Math.min(1,Math.hypot(ix,iy));if(l<.12)l=0;
-P.sp=mix(P.sp,l*4.3*(P.atk>0?.7:1),1-Math.exp(-dt*10));if(l){const a=Math.atan2(ix,iy)+camYaw;P.yaw+=wrap(a-P.yaw)*(1-Math.exp(-dt*12));if(ck.id===null)camYaw+=wrap(P.yaw+Math.PI-camYaw)*dt*.35*Math.abs(Math.sin(P.yaw-camYaw))}
+P.sp=mix(P.sp,l*4.1*(P.atk>0?.7:1),1-Math.exp(-dt*10));if(l){const a=Math.atan2(ix,iy)+camYaw;P.yaw+=wrap(a-P.yaw)*(1-Math.exp(-dt*12));if(ck.id===null)camYaw+=wrap(P.yaw+Math.PI-camYaw)*dt*.35*Math.abs(Math.sin(P.yaw-camYaw))}
 P.x+=Math.sin(P.yaw)*P.sp*dt;P.z+=Math.cos(P.yaw)*P.sp*dt;const q=Math.hypot(P.x,P.z);if(q>56){P.x*=56/q;P.z*=56/q}
 for(const[x,z,s]of trees){const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz),m=.28*s+.3;if(d<m&&d>0){P.x=x+dx/d*m;P.z=z+dz/d*m}}
 const g=H(P.x,P.z);if(P.air){P.vy-=14*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<0){P.y=g;P.air=false}}else P.y=g;P.atk=Math.max(0,P.atk-dt);if(!P.atk&&P.q){P.q=0;attack()}
