@@ -1347,12 +1347,13 @@ let hIdx=0,hT=0,hDir=1,hQuote=0,hSw=null;
 /* ---------- costumes (hero screen only): looping video, falls back to a still ---------- */
 const SKINS={
  azura:{label:'クリスマス',f:'xmas/azura',cls:'星泥棒の竜姫',full:'アズーラ(クリスマス)',quote:'……ち、違うのよ? 落ちていたから、拾っただけ'},
- eclair:{label:'クリスマス',f:'xmas/eclair',cls:'トナカイの剣聖',full:'エクレール(クリスマス)',quote:'み、見るな! ……見たな? 忘れろ、今すぐ!'}
+ eclair:{label:'クリスマス',f:'xmas/eclair',cls:'トナカイの剣聖',full:'エクレール(クリスマス)',quote:'み、見るな! ……見たな? 忘れろ、今すぐ!'},
+ shion:{label:'クリスマス',f:'xmas/shion',cls:'聖夜の召喚士',full:'黒羽 シオン(クリスマス)',quote:'しーっ……は、今夜はおやすみ。ケルちゃん、全速力!'}
 };
 let skinOff={};try{skinOff=JSON.parse(localStorage.getItem('poitto_skinoff'))||{};}catch(e){}
 const HB_SKIN={x:170,y:106,w:140,h:30};
 const skinOn=type=>SKINS[type]&&!skinOff[type]?SKINS[type]:null;
-function skinLoad(s){if(s.v)return;s.im=new Image();s.im.src=s.f+'.webp';const v=s.v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.preload='auto';v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';v.src=s.f+'.mp4';document.body.appendChild(v);}
+function skinLoad(s){if(s.v)return;s.im=new Image();s.im.src=s.f+'.webp';const v=s.v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.preload='auto';v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';v.src=s.f+'.mp4?2';document.body.appendChild(v);}
 function skinMedia(type){const s=skinOn(type);if(!s)return null;skinLoad(s);if(s.v.readyState>=2&&s.v.videoWidth)return{el:s.v,w:s.v.videoWidth,h:s.v.videoHeight};if(s.im.complete&&s.im.naturalWidth)return{el:s.im,w:s.im.naturalWidth,h:s.im.naturalHeight};return null;}
 function skinTick(){const cur=scene==='heroes'&&!document.hidden?skinOn(ALL[hIdx]):null;for(const k in SKINS){const s=SKINS[k];if(!s.v)continue;if(s===cur){if(s.v.paused&&!s.pl){s.pl=true;const q=s.v.play();if(q&&q.then)q.then(()=>{s.pl=false;},()=>{setTimeout(()=>{s.pl=false;},1000);});else s.pl=false;}}else if(!s.v.paused&&!s.pl)s.v.pause();}}
 /* ---------- picture viewer: only the picture, pinch / double tap / wheel to zoom ---------- */
