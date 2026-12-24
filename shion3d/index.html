@@ -59,7 +59,7 @@ g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('nor
 inst(g,wind(new T.MeshLambertMaterial({vertexColors:true,side:2})),9000,d=>{let x,z;do{const a=rnd()*6.28,r=Math.sqrt(rnd())*52;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.abs(x-Math.sin(z*.08)*5)<2);d.position.set(x,H(x,z)-.02,z);d.rotation.set(0,rnd()*6,0);d.scale.setScalar(.7+rnd()*.7)})}
 ['#fff','#f27a9a','#ffd650'].forEach(k=>inst(new T.IcosahedronGeometry(.055,0).translate(0,.24,0),wind(new T.MeshLambertMaterial({color:k})),160,d=>{const a=rnd()*6.28,r=3+rnd()*42,x=Math.cos(a)*r,z=Math.sin(a)*r;d.position.set(x,H(x,z),z);d.rotation.set(0,0,0);d.scale.setScalar(.8+rnd()*.6)}));
 // シオン
-const buf=await(async()=>{const r=await fetch('shion.glb?v=de86acb4');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/4071348*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('shion.glb?v=01427550');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/4228968*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json?v=2fef4d02')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
@@ -120,7 +120,29 @@ qa.setFromUnitVectors(m(UD),g(0,0));qb.setFromUnitVectors(m(FD),g(0,1));qb.premu
 bone['fg1'+U].rotation.z*=1-.9*w;bone['fg2'+U].rotation.z*=1+.3*w;bone['arm'+U].quaternion.slerp(qa,w);bone['fore'+U].quaternion.slerp(qb,w);
 qa.setFromEuler(eu.set(.1,tw*.45,0));bone.spine.quaternion.slerp(qa,w);qa.setFromEuler(eu.set(.1,tw*.6,-tw*.12));bone.chest.quaternion.slerp(qa,w);qa.setFromEuler(eu.set(-.08,-tw*.75,0));bone.head.quaternion.slerp(qa,w);
 qa.setFromEuler(eu.set(.7,0,.25*sd));bone['arm'+O].quaternion.slerp(qa,w*.8);
-const lg=w*(1-mv);if(lg>0){const s=(a,x,y=0)=>bone[a].quaternion.slerp(qa.setFromEuler(eu.set(x,y,0)),lg);s('hips',.1,tw*.3);s('leg'+O,-.62);s('shin'+O,.55);s('foot'+O,.0);s('leg'+U,.42);s('shin'+U,.28);s('foot'+U,-.3);bone.hips.position.y-=.075*lg}}}
+const lg=w*(1-mv);if(lg>0){const s=(a,x,y=0)=>bone[a].quaternion.slerp(qa.setFromEuler(eu.set(x,y,0)),lg);s('hips',.1,tw*.3);s('leg'+O,-.62);s('shin'+O,.55);s('foot'+O,.0);s('leg'+U,.42);s('shin'+U,.28);s('foot'+U,-.3);bone.hips.position.y-=.075*lg}}shush(dt);fingers()}
+// 指は1本ずつ骨がある。ふだんは fg1/fg2 の曲がりを全部の指に配る
+const FN={L:0,R:0};function fingers(){for(const S of['L','R']){const d=S=='L'?-1:1,a=bone['fg1'+S].rotation.z,b=bone['fg2'+S].rotation.z;for(let i=0;i<4;i++){const k=.72+.2*i,h=S=='L'?shE:0,g=i?[1.42,1.72,1.05]:[.02,.05,.03];
+[a*k,b*k*.8,b*k*.45].forEach((r,j)=>{bone['f'+i+(j+1)+S].rotation.set(0,0,mix(r,d*g[j],h))})}const h=S=='L'?shE:0;bone['th'+S].rotation.set(h*.55,h*.1,0)}}
+// 「しーっ」:左手の人さし指を口元へ。肩と手首の位置から、ひじの曲がりを計算する
+let shW=0,shE=0,still=0,shReq=0,shAuto=true;
+const bas=(d,n)=>{const x=d.clone().normalize(),z=n.clone().addScaledVector(x,-n.dot(x)).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,new T.Vector3().crossVectors(z,x),z))};
+const V3=(x,y,z)=>new T.Vector3(x,y,z),HT=V3(.655,-.755,0).normalize(),HU=V3(.755,.655,0).normalize(),SHR=bas(HT,HU).invert();
+function shush(dt){const stop=P.sp<.05&&!P.air&&!(P.atk>0);still=stop?still+dt:0;if(shAuto&&still>1.7&&(still-1.7)%11<4.8){const d=Math.atan2(Math.sin(camYaw-P.yaw),Math.cos(camYaw-P.yaw));P.yaw+=d*(1-Math.exp(-dt*5.5))}const on=stop&&(shReq||(shAuto&&still>2.5&&(still-2.5)%11<4));
+shW=cl(shW+(on?dt*1.9:-dt*(stop?1.9:7)));shE=ease(shW*1.25-.12);const w=ease(shW);if(w<=0)return;
+const br=Math.sin(still*1.9)*.004;
+bone.head.quaternion.slerp(qa.setFromEuler(eu.set(.05+br,-.03,.10)),w);bone.neck.quaternion.slerp(qa.setFromEuler(eu.set(.02,0,.03)),w);bone.chest.quaternion.slerp(qa.setFromEuler(eu.set(.01+br,-.05,-.015)),w);
+bone.shL.quaternion.slerp(qa.setFromEuler(eu.set(0,-.12,.05)),w);
+const root=bone.hips.parent;root.updateWorldMatrix(true,true);const Q=o=>{const q=new T.Quaternion();o.getWorldQuaternion(q);return root.getWorldQuaternion(new T.Quaternion()).invert().multiply(q)},pos=o=>root.worldToLocal(o.getWorldPosition(V3(0,0,0)));
+const hq=Q(bone.head),tip=V3(SH.x,SH.y,SH.z).applyQuaternion(hq).add(pos(bone.head)),hd=V3(...SH.d).applyQuaternion(hq).normalize(),hu=V3(...SH.u).applyQuaternion(hq);
+const QH=bas(hd,hu).multiply(SHR),W=tip.sub(V3(HT.x*.0968+HU.x*.005,HT.y*.0968+HU.y*.005,.0038).applyQuaternion(QH));
+const S=pos(bone.armL),la=bone.foreL.position.length(),lb=bone.handL.position.length(),D=W.clone().sub(S),n=Math.min(D.length(),(la+lb)*.995),dn=D.clone().normalize(),c=(la*la+n*n-lb*lb)/(2*la*n),po=V3(...SH.p);po.addScaledVector(dn,-po.dot(dn)).normalize();
+const ad=dn.clone().multiplyScalar(c).addScaledVector(po,Math.sqrt(Math.max(0,1-c*c))),E=S.clone().addScaledVector(ad,la),fd=W.clone().sub(E).normalize();
+const QA=new T.Quaternion().setFromUnitVectors(RU.L,ad),fr=RF.L.clone().applyQuaternion(QA),QF=new T.Quaternion().setFromUnitVectors(fr,fd).multiply(QA);
+let hl=QF.clone().invert().multiply(QH),th=2*Math.atan2(hl.x*RF.L.x+hl.y*RF.L.y+hl.z*RF.L.z,hl.w);if(th>Math.PI)th-=2*Math.PI;if(th<-Math.PI)th+=2*Math.PI;QF.multiply(new T.Quaternion().setFromAxisAngle(RF.L,th*.6));hl=QF.clone().invert().multiply(QH);
+bone.armL.quaternion.slerp(Q(bone.shL).invert().multiply(QA),w);bone.foreL.quaternion.slerp(QA.clone().invert().multiply(QF),w);bone.handL.quaternion.slerp(hl,w);shush.th=th}
+const SH={x:.003,y:.058,z:.1085,d:[-.17,.98,.03],u:[.62,.05,.78],p:[.74,-.85,.2]};
+
 // 爪
 const claws=new T.Group();{const m=new T.MeshBasicMaterial({color:'#8a2be8',transparent:true,side:2,depthWrite:false}),w=new T.MeshBasicMaterial({color:'#fff',transparent:true,side:2,depthWrite:false});
 for(let k=0;k<3;k++)for(const[mm,wd]of[[m,.15],[w,.05]]){const v=[],id=[];for(let i=0;i<=22;i++){const a=-1.25+2.5*i/22,h=wd*Math.sin(Math.PI*i/22);for(const q of[-1,1])v.push(Math.sin(a)*(1.5+h*q),0,Math.cos(a)*(1.5+h*q));if(i<22)id.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(id);const o=new T.Mesh(g,mm);o.position.y=.55+k*.27;o.rotation.z=.35;claws.add(o)}claws.mats=[m,w];claws.visible=false;S.add(claws)}
