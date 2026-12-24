@@ -81,10 +81,10 @@ for(const[S,d,o]of[['L',1,0],['R',-1,.5]]){const q=P.ph+o;let th=m(cur(GA.walk[0
 for(let i=0;i<6;i++){const e=ext(th,kn,an)-LT-YY;if(e<=.0005)break;const z=.01,g=(ext(th,kn,an)-ext(th+z*.5,kn+z,an+z*.5))/z,k=Math.min(.25,e/Math.max(.05,g));kn+=k;th+=k*.5;an+=k*.5}
 qa.setFromEuler(eu.set(-th,d*.05,d*.012)).premultiply(hi);bone['leg'+S].quaternion.slerp(qa,w);bone['shin'+S].quaternion.slerp(qa.setFromEuler(eu.set(kn,0,0)),w);bone['foot'+S].quaternion.slerp(qa.setFromEuler(eu.set(-an,0,0)),w);
 // 腕:肩から大きく。手先は少し遅れてついてくる
-const f=-Math.cos(p-.15)*d,g=-Math.cos(p-.6)*d,sf=-Math.cos(p)*d;bone['sh'+S].quaternion.multiply(qa.setFromEuler(eu.set(0,-d*sf*m(.16,.13)*w,d*(.025-.03*Math.abs(sf))*w)));curl(S,mix(1,m(1+.12*g,1.15+.1*g),w));
-qa.setFromUnitVectors(RU[S],v1.set(d*m(.3,.38-.05*f),m(-.95,-.85),m(.03+.34*f,.1+.29*f)).normalize());
-qb.setFromUnitVectors(RF[S],v2.set(d*m(.12-.08*g,.14-.28*g),m(-.93,-.74+.17*g),m(.25+.36*g,.48+.33*g)).normalize()).premultiply(qc.copy(qa).invert()).multiply(tw.setFromAxisAngle(RF[S],-d*.75));
-bone['arm'+S].quaternion.slerp(qa,w);bone['fore'+S].quaternion.slerp(qb,w);bone['hand'+S].quaternion.slerp(qa.setFromEuler(eu.set(.14+.12*g,0,-d*.2)),w)}
+const f=-Math.cos(p-.15)*d,g=-Math.cos(p-.6)*d,sf=-Math.cos(p)*d;bone['sh'+S].quaternion.multiply(qa.setFromEuler(eu.set(0,-d*sf*m(.16,.13)*w,d*(.025-.03*Math.abs(sf))*w)));curl(S,mix(1,m(1.1+.12*g,1.6+.15*g),w));
+qa.setFromUnitVectors(RU[S],v1.set(d*m(.29+.06*sf,.32+.12*sf),m(-.95,-.85),m(.03+.34*f,.1+.29*f)).normalize());
+qb.setFromUnitVectors(RF[S],v2.set(d*m(.10+.12*sf,.11+.27*sf),m(-.93,-.74+.17*g),m(.25+.36*g,.48+.33*g)).normalize()).premultiply(qc.copy(qa).invert()).multiply(tw.setFromAxisAngle(RF[S],-d*.75));
+bone['arm'+S].quaternion.slerp(qa,w);bone['fore'+S].quaternion.slerp(qb,w);bone['hand'+S].quaternion.slerp(qa.setFromEuler(eu.set(.14+.12*g,0,-d*m(.12,.05))),w)}
 return YY*w}
 // 指:力を抜いて軽く丸める(1がふつう、0でまっすぐ)
 const curl=(S,k)=>{const d=S=='L'?-1:1;bone['fg1'+S].rotation.set(0,0,d*.42*k);bone['fg2'+S].rotation.set(0,0,d*.62*k)};
