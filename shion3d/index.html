@@ -80,13 +80,14 @@ const AT=[[[-.8,.5,-.4],[-.35,.8,.3],-.55],[[-.45,.2,.9],[.1,.05,1],.15],[[.55,-
 let air=0,atkW=0;
 // 女の子らしい走り:記録データの走りに重ねる。ひじをゆるめて腕を体の横へ開き、ひざ下を軽く外へ流す
 const RU={L:bone.foreL.position.clone().normalize(),R:UD},RF={L:bone.handL.position.clone().normalize(),R:FD};
+const tw=new T.Quaternion();
 function girl(w){if(w<.01)return;const p=P.ph*Math.PI*2,add=(n,x,y,z)=>bone[n].quaternion.multiply(qa.setFromEuler(eu.set(x*w,y*w,z*w)));
 for(const[S,d]of[['L',1],['R',-1]]){const f=-Math.cos(p-.25)*d,g=-Math.cos(p-.65)*d; // f:腕の前後、g:少し遅れてついてくる手先
-qa.setFromUnitVectors(RU[S],v1.set(d*(.5-.08*f),-.86,-.2+.42*f).normalize());
-qb.setFromUnitVectors(RF[S],v2.set(d*(.5-.42*g),-.52+.3*g,.55+.3*g).normalize()).premultiply(qc.copy(qa).invert());
-bone['arm'+S].quaternion.slerp(qa,w*.92);bone['fore'+S].quaternion.slerp(qb,w*.92);bone['hand'+S].quaternion.slerp(qa.setFromEuler(eu.set(-.25-.2*g,0,d*.45)),w);
+qa.setFromUnitVectors(RU[S],v1.set(d*(.42-.06*f),-.88,-.16+.42*f).normalize());
+qb.setFromUnitVectors(RF[S],v2.set(d*(.2-.26*g),-.62+.3*g,.6+.25*g).normalize()).premultiply(qc.copy(qa).invert());
+bone['arm'+S].quaternion.slerp(qa,w*.92);bone['fore'+S].quaternion.slerp(qb,w*.92);tw.setFromAxisAngle(RF[S],-d*.75);bone['fore'+S].quaternion.slerp(qb.copy(bone['fore'+S].quaternion).multiply(tw),w);bone['hand'+S].quaternion.slerp(qa.setFromEuler(eu.set(.16+.12*g,0,-d*.2)),w);
 const lift=Math.max(0,Math.sin(p*1+(d>0?0:Math.PI)+Math.PI)); // 足を後ろへ上げている間
-bone['leg'+S].quaternion.slerp(qa.identity(),w*.1);add('leg'+S,0,-d*.1,-d*.03);add('shin'+S,0,0,d*.2*lift)}
+bone['leg'+S].quaternion.slerp(qa.identity(),w*.1);add('leg'+S,0,d*.06,d*.075);add('shin'+S,0,0,-d*.02+d*.05*lift);add('foot'+S,0,0,-d*.05)}
 add('hips',0,0,Math.sin(p)*.05);add('chest',.02,-Math.cos(p)*.05,-Math.sin(p)*.05);add('head',.13,0,Math.sin(p)*.035);bone.hips.position.y+=Math.abs(Math.sin(p))*.012*w}
 function pose(t,dt){const run=ease((P.sp-1.5)/1.9),mv=ease(P.sp/.9),I=idle(t);air=mix(air,P.air?1:0,1-Math.exp(-dt*16));
 P.ph+=P.sp*dt/mix(MO.walk.stride,MO.run.stride*.92,run);
