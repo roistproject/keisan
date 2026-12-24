@@ -58,7 +58,7 @@ g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('nor
 inst(g,wind(new T.MeshLambertMaterial({vertexColors:true,side:2})),9000,d=>{let x,z;do{const a=rnd()*6.28,r=Math.sqrt(rnd())*52;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.abs(x-Math.sin(z*.08)*5)<2);d.position.set(x,H(x,z)-.02,z);d.rotation.set(0,rnd()*6,0);d.scale.setScalar(.7+rnd()*.7)})}
 ['#fff','#f27a9a','#ffd650'].forEach(k=>inst(new T.IcosahedronGeometry(.055,0).translate(0,.24,0),wind(new T.MeshLambertMaterial({color:k})),160,d=>{const a=rnd()*6.28,r=3+rnd()*42,x=Math.cos(a)*r,z=Math.sin(a)*r;d.position.set(x,H(x,z),z);d.rotation.set(0,0,0);d.scale.setScalar(.8+rnd()*.6)}));
 // シオン
-const buf=await(async()=>{const r=await fetch('shion.glb');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/3014952*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('shion.glb');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/3016008*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
@@ -93,26 +93,29 @@ const hipW=(p,run)=>mix(WV.c+WV.a*Math.cos(p*Math.PI*4)+WV.b*Math.sin(p*Math.PI*
 function gait(w,run){if(w<.01)return 0;const p=P.ph*Math.PI*2,m=(a,b)=>mix(a,b,run),s=Math.sin(p),c=Math.cos(p);
 // 体:記録データのひねりと傾きは残し、前後の傾きだけ整える
 for(const[n,a,b]of[['hips',.03,.1],['spine',.02,.06],['chest',.0,.04],['neck',.0,-.06],['head',.0,-.1]]){qa.copy(bone[n].quaternion);rx(qa,m(a,b));bone[n].quaternion.slerp(qa,w)}
-bone.chest.quaternion.multiply(qa.setFromEuler(eu.set(0,-c*m(.06,.1)*w,-s*.03*w)));bone.head.quaternion.multiply(qa.setFromEuler(eu.set(0,c*m(.03,.06)*w,s*.02*w)));
+// 腰と逆向きに胸をひねる:左足が前のとき、右肩が前。頭は正面を向いたまま
+bone.spine.quaternion.multiply(qa.setFromEuler(eu.set(0,c*m(.05,.06)*w,0)));bone.chest.quaternion.multiply(qa.setFromEuler(eu.set(0,c*m(.13,.17)*w,-s*.03*w)));bone.neck.quaternion.multiply(qa.setFromEuler(eu.set(0,-c*m(.08,.1)*w,0)));bone.head.quaternion.multiply(qa.setFromEuler(eu.set(0,-c*m(.09,.11)*w,s*.02*w)));
 const YY=hipW(P.ph,run);const hi=qb.copy(bone.hips.quaternion).invert().clone();
 for(const[S,d,o]of[['L',1,0],['R',-1,.5]]){const q=P.ph+o;let th=m(cur(GA.walk[0],q),cur(GA.run[0],q)),kn=m(cur(GA.walk[1],q),cur(GA.run[1],q)),an=m(cur(GA.walk[2],q),cur(GA.run[2],q));
 for(let i=0;i<6;i++){const e=ext(th,kn,an)-LT-YY;if(e<=.0005)break;const z=.01,g=(ext(th,kn,an)-ext(th+z*.5,kn+z,an+z*.5))/z,k=Math.min(.25,e/Math.max(.05,g));kn+=k;th+=k*.5;an+=k*.5}
 qa.setFromEuler(eu.set(-th,d*.05,d*.012)).premultiply(hi);bone['leg'+S].quaternion.slerp(qa,w);bone['shin'+S].quaternion.slerp(qa.setFromEuler(eu.set(kn,0,0)),w);bone['foot'+S].quaternion.slerp(qa.setFromEuler(eu.set(-an,0,0)),w);
 // 腕:肩から大きく。手先は少し遅れてついてくる
-const f=-Math.cos(p-.15)*d,g=-Math.cos(p-.6)*d;
-qa.setFromUnitVectors(RU[S],v1.set(d*m(.24,.36-.05*f),m(-.95,-.85),m(-.04+.42*f,-.16+.72*f)).normalize());
-qb.setFromUnitVectors(RF[S],v2.set(d*m(.06-.06*g,.12-.28*g),m(-.93,-.5+.25*g),m(.26+.42*g,.62+.42*g)).normalize()).premultiply(qc.copy(qa).invert()).multiply(tw.setFromAxisAngle(RF[S],-d*.75));
+const f=-Math.cos(p-.15)*d,g=-Math.cos(p-.6)*d,sf=-Math.cos(p)*d;bone['sh'+S].quaternion.multiply(qa.setFromEuler(eu.set(0,-d*sf*m(.17,.2)*w,d*(.025-.03*Math.abs(sf))*w)));curl(S,mix(1,m(1+.12*g,1.15+.1*g),w));
+qa.setFromUnitVectors(RU[S],v1.set(d*m(.3,.38-.05*f),m(-.95,-.85),m(-.04+.42*f,-.16+.72*f)).normalize());
+qb.setFromUnitVectors(RF[S],v2.set(d*m(.12-.08*g,.14-.28*g),m(-.93,-.5+.25*g),m(.26+.42*g,.62+.42*g)).normalize()).premultiply(qc.copy(qa).invert()).multiply(tw.setFromAxisAngle(RF[S],-d*.75));
 bone['arm'+S].quaternion.slerp(qa,w);bone['fore'+S].quaternion.slerp(qb,w);bone['hand'+S].quaternion.slerp(qa.setFromEuler(eu.set(.14+.12*g,0,-d*.2)),w)}
 return YY*w}
+// 指:力を抜いて軽く丸める(1がふつう、0でまっすぐ)
+const curl=(S,k)=>{const d=S=='L'?-1:1;bone['fg1'+S].rotation.set(0,0,d*.42*k);bone['fg2'+S].rotation.set(0,0,d*.62*k)};
 function pose(t,dt){const run=ease((P.sp-1.5)/1.9),mv=ease(P.sp/.9),I=idle(t);air=mix(air,P.air?1:0,1-Math.exp(-dt*16));
 P.ph+=P.sp*dt/mix(1.12,2.4,run);
 MO.bones.forEach((n,j)=>{const b=bone[n];b.quaternion.setFromEuler(eu.set(...I[n]));if(mv>0){samp(MO.walk,j,P.ph,qa).slerp(samp(MO.run,j,P.ph,qb),run);b.quaternion.slerp(qa,mv);}if(air>.01)b.quaternion.slerp(qa.setFromEuler(eu.set(...airUp[n])),air*.9)});
-const gw=mv*(1-air);bone.hips.position.y=hipY+Math.sin(t*1.9)*.003*(1-gw)+gait(gw,run);
+for(const S of['L','R']){bone['sh'+S].rotation.set(0,0,(S=='L'?1:-1)*Math.sin(t*1.9)*.012);curl(S,1+Math.sin(t*1.1+(S=='L'?0:1))*.06)}const gw=mv*(1-air);bone.hips.position.y=hipY+Math.sin(t*1.9)*.003*(1-gw)+gait(gw,run);
 if(P.atk>0){const q=1-P.atk/AD,sd=P.side,U=sd>0?'R':'L',O=sd>0?'L':'R',w=ease(q/.14)*(1-ease((q-.68)/.32));
 const k=q<.26?0:ease((q-.26)/.3)*2,i=Math.min(1,k|0),f=k-i,g=(a,c)=>v2.set(...[0,1,2].map(d=>mix(AT[i][c][d],AT[i+1][c][d],f)*(d?1:sd))).normalize();
 const tw=mix(AT[i][2],AT[i+1][2],f)*sd,m=d=>v1.copy(d).setX(d.x*sd);
 qa.setFromUnitVectors(m(UD),g(0,0));qb.setFromUnitVectors(m(FD),g(0,1));qb.premultiply(qc.copy(qa).invert());
-bone['arm'+U].quaternion.slerp(qa,w);bone['fore'+U].quaternion.slerp(qb,w);
+bone['fg1'+U].rotation.z*=1-.9*w;bone['fg2'+U].rotation.z*=1+.3*w;bone['arm'+U].quaternion.slerp(qa,w);bone['fore'+U].quaternion.slerp(qb,w);
 qa.setFromEuler(eu.set(.1,tw*.45,0));bone.spine.quaternion.slerp(qa,w);qa.setFromEuler(eu.set(.1,tw*.6,-tw*.12));bone.chest.quaternion.slerp(qa,w);qa.setFromEuler(eu.set(-.08,-tw*.75,0));bone.head.quaternion.slerp(qa,w);
 qa.setFromEuler(eu.set(.7,0,.25*sd));bone['arm'+O].quaternion.slerp(qa,w*.8);
 const lg=w*(1-mv);if(lg>0){const s=(a,x,y=0)=>bone[a].quaternion.slerp(qa.setFromEuler(eu.set(x,y,0)),lg);s('hips',.1,tw*.3);s('leg'+O,-.62);s('shin'+O,.55);s('foot'+O,.0);s('leg'+U,.42);s('shin'+U,.28);s('foot'+U,-.3);bone.hips.position.y-=.075*lg}}}
