@@ -37,7 +37,7 @@ S.add(new T.HemisphereLight('#ffffff','#d9cdd2',1.95));const sun=new T.Direction
 const floor=new T.Mesh(new T.CircleGeometry(.95,72).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:'#fff'}));floor.receiveShadow=true;floor.position.y=-.002;S.add(floor);
 const rim=new T.Mesh(new T.RingGeometry(.95,.985,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#8f1d24'}));S.add(rim);
 // アカネ
-const buf=await(async()=>{const r=await fetch('akane.glb?v=e6f566b0');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/11434300*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('akane.glb?v=b5712dac');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/11436352*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json?v=2fef4d02')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
@@ -133,7 +133,7 @@ const LT_={value:[0,0]};
 s.fragmentShader='varying vec3 vQ;uniform float uLT[2];\n'+s.fragmentShader.replace('#include <map_fragment>',sf?`#include <map_fragment>
 if(vMapUv.y>.705)diffuseColor.rgb*=mix(vec3(.50,.47,.55),vec3(.80,.78,.84),smoothstep(.725,.765,vMapUv.y));`:`#include <map_fragment>
 {float X=abs(vQ.x);
-if(X<.21&&vQ.y<.12&&vQ.y>-.09){float d=X/.001245,e=mix(822.,808.,smoothstep(10.,30.,d));e=mix(e,794.,smoothstep(26.,56.,d));e=mix(e,782.,smoothstep(52.,128.,d));e+=46.*max(0.,(vQ.x>0.?uLT[0]:uLT[1])*clamp((vQ.z-.062)/.05,-1.,1.));float ye=.598+(322.-e)*.001245,a=smoothstep(ye-.0012,ye+.0012,vQ.y),b=smoothstep(ye,ye+.045,vQ.y);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.80,.60,.59),vec3(.64,.46,.48),b),a);}
+if(X<.21&&vQ.y<.12&&vQ.y>-.17){float d=X/.001245,e=mix(822.,808.,smoothstep(10.,30.,d));e=mix(e,794.,smoothstep(26.,56.,d));e=mix(e,782.,smoothstep(52.,128.,d))+28.;e+=46.*max(0.,(vQ.x>0.?uLT[0]:uLT[1])*clamp((vQ.z-.062)/.05,-1.,1.));float ye=.598+(322.-e)*.001245,a=smoothstep(ye-.0012,ye+.0012,vQ.y),b=smoothstep(ye,ye+.045,vQ.y);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.80,.60,.59),vec3(.64,.46,.48),b),a);}
 if(X<.10&&vQ.z>.03&&vQ.y>.47&&vQ.y<.62){float ye=.513+.34*X-.004*sin(vQ.x*60.),a=smoothstep(ye-.0015,ye+.0015,vQ.y);diffuseColor.rgb*=mix(vec3(1.),vec3(.78,.58,.57),a);}
 if(X>.26&&vQ.y<.12){vec3 c=diffuseColor.rgb;float sk=smoothstep(.62,.78,c.r)*smoothstep(.04,.12,c.r-c.b),t=(X-.333)*.538-(vQ.y-.07)*.843;diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.55,.55),sk*(1.-smoothstep(.0035,.0065,t)));}}`)};m.customProgramCacheKey=()=>'shade'+sf;m.needsUpdate=true})}
 // あごの裏:正面から見たときだけ影にして、あごの線をはっきり見せる
