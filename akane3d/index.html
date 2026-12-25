@@ -37,7 +37,7 @@ S.add(new T.HemisphereLight('#ffffff','#d9cdd2',1.95));const sun=new T.Direction
 const floor=new T.Mesh(new T.CircleGeometry(.95,72).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:'#fff'}));floor.receiveShadow=true;floor.position.y=-.002;S.add(floor);
 const rim=new T.Mesh(new T.RingGeometry(.95,.985,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#8f1d24'}));S.add(rim);
 // アカネ
-const buf=await(async()=>{const r=await fetch('akane.glb?v=0b854d70');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/12741208*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('akane.glb?v=7481aea4');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/12787564*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json?v=2fef4d02')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
@@ -135,7 +135,7 @@ if(vMapUv.y>.705)diffuseColor.rgb*=mix(vec3(.50,.47,.55),vec3(.80,.78,.84),smoot
 {float X=abs(vQ.x);
 if(X<.21&&vQ.y<.12&&vQ.y>-.17){float d=X/.001245,e=mix(822.,808.,smoothstep(10.,30.,d));e=mix(e,794.,smoothstep(26.,56.,d));e=mix(e,782.,smoothstep(52.,128.,d))+28.;e+=46.*max(0.,(vQ.x>0.?uLT[0]:uLT[1])*clamp((vQ.z-.062)/.05,-1.,1.));float ye=.598+(322.-e)*.001245,a=smoothstep(ye-.0012,ye+.0012,vQ.y),b=smoothstep(ye,ye+.045,vQ.y);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.80,.60,.59),vec3(.64,.46,.48),b),a);}
 if(X<.10&&vQ.z>.03&&vQ.y>.47&&vQ.y<.62){float ye=.513+.34*X-.004*sin(vQ.x*60.),a=smoothstep(ye-.0015,ye+.0015,vQ.y);diffuseColor.rgb*=mix(vec3(1.),vec3(.78,.58,.57),a);}
-if(X>.26&&vQ.y<.12){vec3 c=diffuseColor.rgb;float sk=smoothstep(.62,.78,c.r)*smoothstep(.04,.12,c.r-c.b),t=(X-.333)*.538-(vQ.y-.07)*.843;diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.55,.55),sk*(1.-smoothstep(.0035,.0065,t)));}}`)};m.customProgramCacheKey=()=>'shade'+sf;m.needsUpdate=true})}
+if(X>.255&&vQ.y<.139){vec3 c=diffuseColor.rgb;float sk=smoothstep(.62,.78,c.r)*smoothstep(.04,.12,c.r-c.b),t=(X-.3254)*.538-(vQ.y-.089)*.843;diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.55,.55),sk*(1.-smoothstep(.0035,.0065,t)));}}`)};m.customProgramCacheKey=()=>'shade'+sf;m.needsUpdate=true})}
 // あごの裏:正面から見たときだけ影にして、あごの線をはっきり見せる
 {const uF={value:0};gl.scene.traverse(o=>{if(!o.isMesh||!/^neck(_\d+)?$/.test(o.name))return;const m=o.material;m.onBeforeCompile=s=>{s.uniforms.uF=uF;s.fragmentShader='uniform float uF;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vMapUv.x>.8){float a=smoothstep(.7056,.7125,vMapUv.y)*uF;diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.66,.42,.44),vec3(.70,.60,.68),smoothstep(.752,.793,vMapUv.y)),a);}\nif(vMapUv.x>.64&&vMapUv.x<.79&&vMapUv.y>.71)diffuseColor.rgb*=vec3(.78,.58,.57);')};m.customProgramCacheKey=()=>'neck';m.needsUpdate=true;
 o.onBeforeRender=(r,s,c)=>{const e=bone.head.matrixWorld.elements,f=c.matrixWorld.elements,x=f[12]-e[12],z=f[14]-e[14],k=(x*e[8]+z*e[10])/(Math.hypot(x,z)*Math.hypot(e[8],e[10])||1),t=Math.min(1,Math.max(0,(k-.35)/.45));uF.value=.55+.45*t*t*(3-2*t)}})}
@@ -146,12 +146,16 @@ for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);let o=0;td.
 // ポニーテール:骨の先を物理で動かし、骨をそちらへ向ける
 me.updateWorldMatrix(true,true);acc=Math.min(acc+dt,.1);let n=0;while(acc>=.008){acc-=.008;n++}
 const back=sv[5].set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));
-CP.setFromMatrixPosition(bone.neck.matrixWorld);for(let i=0;i<4;i++){const b=PT[i],L=PE[i].length();b.quaternion.identity();b.updateWorldMatrix(true,false);const o=sv[2].setFromMatrixPosition(b.matrixWorld),rest=sv[3].copy(PE[i]).applyMatrix4(b.matrixWorld);
-if(!PS[i])PS[i]={p:rest.clone(),q:rest.clone()};const s=PS[i];if(s.p.distanceTo(rest)>1){s.p.copy(rest);s.q.copy(rest)}
-const stiff=[320,170,105,75][i],keep=.925;for(let k=0;k<n;k++){const x=sv[4].copy(s.p).sub(s.q).multiplyScalar(keep);s.q.copy(s.p);s.p.add(x).addScaledVector(rest,stiff*.000064).addScaledVector(s.p,0);s.p.addScaledVector(x.copy(s.q),-stiff*.000064).addScaledVector(back,(PF*P.sp*[.1,.5,.8,1][i])*.000064);s.p.y-=1.2*.000064;const bd=back.dot(x.copy(s.p).sub(CP)),lim=i?.10:.02;if(bd<lim)s.p.addScaledVector(back,lim-bd);s.p.sub(o).setLength(L).add(o)}
-b.getWorldQuaternion(sq).invert();const to=sv[4].copy(s.p).sub(o).applyQuaternion(sq).normalize();sq2.setFromUnitVectors(sv[0].copy(PE[i]).normalize(),to);const an=2*Math.acos(Math.min(1,Math.abs(sq2.w))),mx=[.35,.5,.5,.55][i];if(an>mx){b.quaternion.slerp(sq2,mx/an);b.updateWorldMatrix(false,false);s.p.copy(PE[i]).applyMatrix4(b.matrixWorld)}else b.quaternion.copy(sq2);b.updateWorldMatrix(false,true)}
+// 骨の先は「前のコマの位置」からゆっくり目標へ寄る(速さ v を別に持ち、当たりや長さの直しは勢いにしない)
+CP.setFromMatrixPosition(bone.neck.matrixWorld);const wind=back.clone().multiplyScalar(Math.min(P.sp,4)*.028).setY(0);for(let i=0;i<4;i++){const b=PT[i],L=PE[i].length();b.quaternion.identity();b.updateWorldMatrix(true,false);const o=sv[2].setFromMatrixPosition(b.matrixWorld),rest=sv[3].copy(PE[i]).applyMatrix4(b.matrixWorld);
+rest.addScaledVector(wind,[.10,.30,.35,.35][i]);rest.sub(o).setLength(L).add(o);
+if(!PS[i])PS[i]={p:rest.clone().sub(o),v:new T.Vector3(),o:o.clone(),u:new T.Vector3()};const s=PS[i],w=[11,6.5,5.2,4.4][i],z=[.9,.72,.66,.62][i];rest.sub(o);
+if(dt>1e-4){const u=sv[4].copy(o).sub(s.o).divideScalar(dt),d=sv[0].copy(u.clampLength(0,3)).sub(s.u).multiplyScalar(1-Math.exp(-dt*9));s.u.add(d);d.y*=.5;s.v.addScaledVector(d,-GI[i]);s.o.copy(o)}
+for(let k=0;k<n;k++){const a=sv[4].copy(rest).sub(s.p).multiplyScalar(w*w).addScaledVector(s.v,-2*z*w);s.v.addScaledVector(a,.008);s.p.addScaledVector(s.v,.008);const r=s.p.length()||1;s.p.multiplyScalar(L/r);s.v.addScaledVector(s.p,-s.v.dot(s.p)/(L*L))}
+const tip=sv[4].copy(s.p).add(o),bd=back.dot(sv[0].copy(tip).sub(CP)),lim=i?.10:.02;if(bd<lim)tip.addScaledVector(back,lim-bd);
+b.getWorldQuaternion(sq).invert();const to=tip.sub(o).applyQuaternion(sq).normalize();sq2.setFromUnitVectors(sv[0].copy(PE[i]).normalize(),to);const an=2*Math.acos(Math.min(1,Math.abs(sq2.w))),mx=[.30,.40,.40,.45][i];b.quaternion.identity().slerp(sq2,an>1e-4?mx*Math.tanh(an/mx)/an:1);b.updateWorldMatrix(false,true)}
 for(const[i,S]of['L','R'].entries()){const A=me.worldToLocal(LU.cA.value[i].setFromMatrixPosition(bone['leg'+S].matrixWorld));me.worldToLocal(bone['leg'+S].localToWorld(LU.cU.value[i].copy(bone['shin'+S].position).add(sv[0].set(i?.012:-.012,0,.036)))).sub(A).normalize();LU.cS.value[i].set(1,0,0).transformDirection(bone['leg'+S].matrixWorld).transformDirection(sm.copy(me.matrixWorld).invert())}me.worldToLocal(LU.cC.value.setFromMatrixPosition(bone.hips.matrixWorld))}
-const CP=new T.Vector3(),PF=1.05;
+const CP=new T.Vector3(),GI=[.9,2.2,2.7,2.9];     // GI:体の動きの勢いを、どれだけ髪に伝えるか
 
 
 
