@@ -37,7 +37,7 @@ S.add(new T.HemisphereLight('#ffffff','#d9cdd2',1.95));const sun=new T.Direction
 const floor=new T.Mesh(new T.CircleGeometry(.95,72).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:'#fff'}));floor.receiveShadow=true;floor.position.y=-.002;S.add(floor);
 const rim=new T.Mesh(new T.RingGeometry(.95,.985,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#8f1d24'}));S.add(rim);
 // アカネ
-const buf=await(async()=>{const r=await fetch('akane.glb?v=d0e26de9');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/15303408*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('akane.glb?v=e873de64');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/15309632*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json?v=2fef4d02')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
@@ -100,31 +100,31 @@ let SKM=null;
 const PT=['pt1','pt2','pt3','pt4'].map(n=>bone[n]),PE=PT.map((b,i)=>PT[i+1]?PT[i+1].position.clone():new T.Vector3(0,-.15,-.01)),PS=PT.map(()=>null),sv=[0,1,2,3,4,5].map(()=>new T.Vector3()),sq=new T.Quaternion(),sq2=new T.Quaternion();
 const sm=new T.Matrix4(),SK=Array(8).fill(0),SV=Array(8).fill(0);let acc=0;
 // スカートの布が太ももに当たったら、外側へよける(頂点ごとに計算)
-const LU={uG:{value:0},uYW:{value:0},uTH:{value:new T.Vector3()},uHM:{value:new T.Matrix4()},cA:{value:[new T.Vector3(),new T.Vector3()]},cU:{value:[new T.Vector3(),new T.Vector3()]},cS:{value:[new T.Vector3(),new T.Vector3()]},cC:{value:new T.Vector3()}},LG=`
-uniform float uG,uYW;uniform vec3 uTH;uniform mat4 uHM;vec3 gN;float gW;
+const LU={uG:{value:0},uYW:{value:0},uTH:{value:new T.Vector3()},uTR:{value:new T.Vector3()},uBK:{value:0},uHM:{value:new T.Matrix4()},cA:{value:[new T.Vector3(),new T.Vector3()]},cU:{value:[new T.Vector3(),new T.Vector3()]},cS:{value:[new T.Vector3(),new T.Vector3()]},cC:{value:new T.Vector3()}},LG=`
+uniform float uG,uYW,uBK;uniform vec3 uTH,uTR;uniform mat4 uHM;vec3 gN;float gW;
 // 踏み込みのときの布の形。腰の輪から、まわりの向き b ごとに「下から何度外へ寝るか」を決めて、布の長さぶんたどる
 // お尻側:下るほど外へ寝て、すそが反る。左ももの上:ももの傾きに沿って乗る。わき:ほぼ下へ垂れる
 vec3 dome(vec3 p,vec3 o,float inr){float y=o.y/0.931625-0.862428,t=(.177-y)/.262;gN=vec3(0.);gW=0.;if(uG<=0.||t<=0.)return p;t=min(t,1.04);
 float a=atan(o.x,o.z-.0093),s=sin(a),c=cos(a),r=pow(pow(abs(s)/.1395,2.12)+pow(abs(c)/(c>0.?.129:.098),2.12),-1./2.12)*0.931625;
 vec3 q=(uHM*vec4(r*s,(.177+0.862428)*0.931625,.0093+r*c,1.)).xyz;float b=a+uYW;vec3 n=vec3(sin(b),0.,cos(b));
-float bk=smoothstep(-.25,.95,-cos(b)),d=atan(sin(b-uTH.x),cos(b-uTH.x)),th=uTH.z*exp(-pow(abs(d)/(d<0.?.62:.60),2.4)),tl=uTH.z*exp(-pow(abs(d)/(d<0.?.62:.60),2.6)),fr=smoothstep(.15,.85,cos(b));
-float f0=mix(mix(mix(.26,.10,fr),.76,bk),uTH.y,th),f1=mix(mix(mix(.44,.14,fr),1.10,bk),uTH.y,th),L=.262*0.931625*mix(mix(.97,1.02,bk),.55,tl);
+float bk=smoothstep(-.25,.95,-cos(b-uBK))*(1.-.45*min(1.,abs(uBK)*1.6)),d=atan(sin(b-uTH.x),cos(b-uTH.x)),th=uTH.z*exp(-pow(abs(d)/(d<0.?.62:.60),2.4)),tl=uTH.z*exp(-pow(abs(d)/(d<0.?.62:.60),2.6)),fr=smoothstep(.15,.85,cos(b-uBK)),d2=atan(sin(b-uTR.x),cos(b-uTR.x)),t2=uTR.z*exp(-pow(abs(d2)/(d2<0.?.62:.42),2.4)),l2=uTR.z*exp(-pow(abs(d2)/.55,2.6)),sb;sb=min(1.,abs(uBK)*1.6);fr*=1.-sb;
+float f0=mix(mix(mix(mix(.26,.10,fr)+sb*.12,.76,bk),uTH.y,th),uTR.y,t2),f1=mix(mix(mix(mix(.44,.14,fr)+sb*.26,1.10,bk),uTH.y,th),uTR.y,t2),L=.262*0.931625*mix(mix(mix(.97,1.02,bk),.55,tl),.80,l2);th=max(th,t2);
 float x=0.,z=0.,f=f0;for(int k=0;k<10;k++){float u=(float(k)+.5)*.1*t;f=mix(f0,f1,u*u*(3.-2.*u))+.16*smoothstep(.72,1.,u)*(1.-th);x+=sin(f);z+=cos(f);}
 gN=n*cos(f)+vec3(0.,sin(f),0.);gW=uG*smoothstep(0.,.16,t);float w3=t*t*t;
-vec3 v=q+(n*x-vec3(0.,z,0.))*(L*t*.1)+gN*(.010*w3*cos(a*17.)*(1.-.85*th)-inr*.0035);return mix(p,v,gW);}
+vec3 v=q+(n*x-vec3(0.,z,0.))*(L*t*.1)+gN*(.010*w3*cos(a*17.)*(1.-.85*th)-inr*.0065);return mix(p,v,gW);}
 uniform vec3 cA[2],cU[2],cS[2],cC;
 vec3 pushOut(vec3 p,float r){vec3 n=normalize(vec3(p.x-cC.x,0.,p.z-cC.z)),mv=vec3(0.);float T=0.;
 for(int i=0;i<2;i++){vec3 a=p-cA[i],u=cU[i];float h=dot(a,u);vec3 d0=a-u*h,d=d0,m=n-u*dot(n,u);d+=cS[i]*dot(d,cS[i])*.2;m+=cS[i]*dot(m,cS[i])*.2;float A=dot(m,m),B=dot(d,m),R=.0955+uG*.016*(1.-smoothstep(.06,.13,h))+r-.17*(1.-.7*uG)*clamp(h-.120,0.,.25)+(i==0?.015*smoothstep(.07,.13,h)*(1.-smoothstep(.20,.24,h)*(1.-uG)):0.),C=dot(d,d)-R*R;if(C<0.){float k=smoothstep(mix(.03,-.03,uG),mix(.085,.02,uG),h);
 // 太ももが横になるほど、布は外ではなく太ももの上へよける(前へ尖らないように)
 vec3 up=vec3(0.,1.,0.)-u*u.y;float hz=smoothstep(.45,.80,length(up));vec3 q=normalize(d0+up*R*.7);float b=dot(d0,q),s=-b+sqrt(max(0.,b*b-dot(d0,d0)+R*R));float t=min(.17,(-B+sqrt(max(0.,B*B-A*C)))/max(A,.05));vec3 v=mix(n*t,q*s,hz)*k;if(dot(v,v)>dot(mv,mv))mv=v;}}return p+mv;}
-`,hit=(m,r,w)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,LU);if(w){s.uniforms.uW=inkW}s.vertexShader=(w?'uniform float uW;':'')+LG+s.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed=pushOut(dome(transformed,position,uv.y>.941?1.:0.),'+r+'+('+'uv.y>.941?-.0035:0.'+'));');if(w)s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*uW;')};m.customProgramCacheKey=()=>'skirt'+r;m.needsUpdate=true};
+`,hit=(m,r,w)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,LU);if(w){s.uniforms.uW=inkW}s.vertexShader=(w?'uniform float uW;':'')+LG+s.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed=pushOut(dome(transformed,position,uv.y>.941?1.:0.),'+r+'+('+'uv.y>.941?-.0065:0.'+'));');if(w)s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*uW;')};m.customProgramCacheKey=()=>'skirt'+r;m.needsUpdate=true};
 {const L=[];gl.scene.traverse(o=>{if(o.isMesh)L.push(o)});const K=L.find(o=>o.name=='body_skirt');SKM=K;hit(K.material,'.0');for(const o of L)if(o.geometry===K.geometry&&o.material===ink){o.material=ink.clone();o.userData.ink=1;hit(o.material,'.0015',1)}}
 // 輪郭線:布や髪は黒っぽく、肌は赤茶色(三面図の線の色)。あごの下にも線を引く
 {const L=[];gl.scene.traverse(o=>{if(o.isMesh)L.push(o)});const nk=L.find(o=>/^neck/.test(o.name)&&o.material!==ink);if(nk){const k=new T.SkinnedMesh(nk.geometry,ink);k.bind(nk.skeleton,nk.bindMatrix);k.frustumCulled=false;nk.parent.add(k);k.userData.nk=1;L.push(k)}
 for(const o of L){if(o.material!==ink&&!o.userData.ink)continue;const src=L.find(q=>q!==o&&q.geometry===o.geometry&&q.material.map);if(!src)continue;const sk=src.name=='body_skirt',nm=o.userData.nk?'nk':sk?'sk':'st',m=new T.MeshBasicMaterial({map:src.material.map,side:T.BackSide});o.material=m;o.userData.ink=1;
-m.onBeforeCompile=s=>{Object.assign(s.uniforms,LU);s.uniforms.uW=inkW;const push=nm=='nk'?'vec3 dn=position.y>1.3625?normalize(vec3(position.x*9.,-1.,.25)):vec3(0.);vec3 transformed=position+dn*max(uW*1.5,.0019)*step(1.3625,position.y);':(src.name=='body_face'?'float nz=(1.-smoothstep(.022,.036,abs(position.x)))*smoothstep(1.385,1.40,position.y);vec3 transformed=position+normal*uW*mix(1.5,.35,nz);vP=position;':'vec3 transformed=position+normal*uW+0.;vP=position;');
+m.onBeforeCompile=s=>{Object.assign(s.uniforms,LU);s.uniforms.uW=inkW;const push=nm=='nk'?'vec3 dn=position.y/0.931625-0.862428>.59471?normalize(vec3(position.x*9.,-1.,.25)):vec3(0.);vec3 transformed=position+dn*max(uW*1.5,.0019)*step(.59471,position.y/0.931625-0.862428);':(src.name=='body_face'?'float nz=(1.-smoothstep(.022,.036,abs(position.x)))*smoothstep(.61937,.63581,position.y/0.931625-0.862428);vec3 transformed=position+normal*uW*mix(1.5,.35,nz);vP=position;':'vec3 transformed=position+normal*uW+0.;vP=position;');
 s.vertexShader='uniform float uW;\nvarying vec3 vP;\n'+(sk?LG:'')+s.vertexShader.replace('#include <begin_vertex>',push);if(sk)s.vertexShader=s.vertexShader.replace('vec3 transformed=position+normal*uW+0.;','vec3 transformed=position;').replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed=pushOut(dome(transformed,position,uv.y>.941?1.:0.),uv.y>.941?-.0035:0.)+normalize(mix(normalize(objectNormal),gN,gW))*uW;').replace('#include <project_vertex>','#include <project_vertex>\ngl_Position=projectionMatrix*(mvPosition-vec4(0.,0.,.016*uG,0.));');
-s.fragmentShader='varying vec3 vP;\n'+s.fragmentShader.replace('#include <map_fragment>',(src.name=='body'?'if(vP.y>1.262&&vP.y<1.34&&abs(vP.x)<.072&&vP.z>0.)discard;':'')+'vec3 tx=texture2D(map,vMapUv).rgb;tx=pow(tx,vec3(.4545));float sk=smoothstep(.84,.90,tx.r)*smoothstep(.055,.085,tx.r-tx.b);diffuseColor.rgb=mix(vec3(.0085,.006,.013),vec3(.15,.022,.024),sk);')};m.customProgramCacheKey=()=>'ink'+nm}}
+s.fragmentShader='varying vec3 vP;\n'+s.fragmentShader.replace('#include <map_fragment>',(src.name=='body'?'if(vP.y/0.931625-0.862428>.48456&&vP.y/0.931625-0.862428<.57005&&abs(vP.x)<.072&&vP.z>0.)discard;':'')+'vec3 tx=texture2D(map,vMapUv).rgb;tx=pow(tx,vec3(.4545));float sk=smoothstep(.84,.90,tx.r)*smoothstep(.055,.085,tx.r-tx.b);diffuseColor.rgb=mix(vec3(.0085,.006,.013),vec3(.15,.022,.024),sk);')};m.customProgramCacheKey=()=>'ink'+nm}}
 // 薄い面の髪(前髪・横髪)は、ふちにそって細い帯を付ける。細い毛束はふつうの輪郭線
 {const L=[];gl.scene.traverse(o=>{if(o.isMesh&&o.material.map&&!o.userData.ink)L.push(o)});
 const mk=(g,o,rib)=>{const m=new T.MeshBasicMaterial({color:'#17121f',side:rib?T.DoubleSide:T.BackSide,polygonOffset:!!rib,polygonOffsetFactor:rib?1:0,polygonOffsetUnits:rib?1:0});m.onBeforeCompile=s=>{s.uniforms.uW=inkW;s.vertexShader='uniform float uW;\n'+(rib?'attribute vec3 rib;\n':'')+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+'+(rib?'rib*uW*1.15;':'normal*uW*.55;'))};m.customProgramCacheKey=()=>rib?'rib':'fly';const k=new T.SkinnedMesh(g,m);k.bind(o.skeleton,o.bindMatrix);k.frustumCulled=false;k.userData.ink=1;o.parent.add(k)};
@@ -149,7 +149,7 @@ o.onBeforeRender=(r,s,c)=>{const e=bone.head.matrixWorld.elements,f=c.matrixWorl
 function sway(dt){
 // スカート:前や後ろへ出た太ももの向きに合わせて開き、少し遅れて戻る
 const td=['L','R'].map((S,i)=>sv[i].copy(bone['shin'+S].position).normalize().applyQuaternion(bone['leg'+S].quaternion));LT_.value[0]=td[0].z;LT_.value[1]=td[1].z;
-const GU=gust();LU.uG.value=GU;if(GU>0){me.updateWorldMatrix(true,true);const H=LU.uHM.value.copy(me.matrixWorld).invert().multiply(bone.hips.matrixWorld).multiply(SKM.skeleton.boneInverses[SKM.skeleton.bones.indexOf(bone.hips)]),e=H.elements;LU.uYW.value=Math.atan2(e[8],e[10]);const u=sv[3].setFromMatrixPosition(bone.shinL.matrixWorld).sub(sv[4].setFromMatrixPosition(bone.legL.matrixWorld)).transformDirection(sm.copy(me.matrixWorld).invert()),th=Math.acos(cl(-u.y,-1,1));LU.uTH.value.set(Math.atan2(u.x,u.z),Math.min(1.35,th+.10),u.z>0?ease((th-.45)/.35):0)}for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);let o=0,lf=0;td.forEach((d,j)=>{const g=j?-1:1,A=d.z>0?g*.6:Math.PI-g*.6;const dz=Math.min(Math.abs(d.z),.62);o=Math.max(o,dz*(d.z>0?1:1-.45*GU)*Math.max(0,Math.cos(a-A))-(d.z>0?.05:.11),Math.max(0,d.x*g)*Math.max(0,s*g)*1.2);if(d.z>0){const th=Math.acos(cl(-d.y,-1,1));const az=Math.atan2(d.x,d.z),cc=Math.max(0,Math.cos(a-az));lf=Math.max(lf,(th-.50)*ease((th-.70)/.45)*cc**3)}});const g=Math.max(lf,o*.45)+P.sp*.006*(1+.8*Math.sin(P.ph*Math.PI*4+a*.5))+GU*(.20-.17*c+.04*Math.sin(a*3+ATK.t*18)),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let k=0;k<n;k++){const u=g>SK[i];SV[i]+=((g-SK[i])*(u?2600:380)-SV[i]*(u?95:30))*h;SK[i]+=SV[i]*h}bone['sk'+i].quaternion.setFromAxisAngle(sv[2].set(-c,0,s*.5).normalize(),cl(SK[i],-.04,1.3)*Math.hypot(c,s*.5));bone['sk'+i].scale.set(1,(1+.05*GU)*(1-.42*GU*cl(lf/.6,0,1)),1)}
+const GU=gust(),SG_=skG();LU.uG.value=SG_;if(SG_>0){me.updateWorldMatrix(true,true);const H=LU.uHM.value.copy(me.matrixWorld).invert().multiply(bone.hips.matrixWorld).multiply(SKM.skeleton.boneInverses[SKM.skeleton.bones.indexOf(bone.hips)]),e=H.elements;LU.uYW.value=Math.atan2(e[8],e[10]);const yw=LU.uYW.value;LU.uBK.value=yw*ease((Math.abs(yw)-.4)/.3);for(const[S,U]of[['L',LU.uTH],['R',LU.uTR]]){const u=sv[3].setFromMatrixPosition(bone['shin'+S].matrixWorld).sub(sv[4].setFromMatrixPosition(bone['leg'+S].matrixWorld)).transformDirection(sm.copy(me.matrixWorld).invert()),th=Math.acos(cl(-u.y,-1,1)),az=Math.atan2(u.x,u.z),df=Math.abs(Math.atan2(Math.sin(az-yw),Math.cos(az-yw)));U.value.set(az,Math.min(1.35,th+.10),ease((th-.78)/.25)*ease((2.4-df)/.4))}}for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);let o=0,lf=0;td.forEach((d,j)=>{const g=j?-1:1,A=d.z>0?g*.6:Math.PI-g*.6;const dz=Math.min(Math.abs(d.z),.62);o=Math.max(o,dz*(d.z>0?1:1-.45*GU)*Math.max(0,Math.cos(a-A))-(d.z>0?.05:.11),Math.max(0,d.x*g)*Math.max(0,s*g)*1.2);if(d.z>0){const th=Math.acos(cl(-d.y,-1,1));const az=Math.atan2(d.x,d.z),cc=Math.max(0,Math.cos(a-az));lf=Math.max(lf,(th-.50)*ease((th-.70)/.45)*cc**3)}});const g=Math.max(lf,o*.45)+P.sp*.006*(1+.8*Math.sin(P.ph*Math.PI*4+a*.5))+GU*(.20-.17*c+.04*Math.sin(a*3+ATK.t*18)),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let k=0;k<n;k++){const u=g>SK[i];SV[i]+=((g-SK[i])*(u?2600:380)-SV[i]*(u?95:30))*h;SK[i]+=SV[i]*h}bone['sk'+i].quaternion.setFromAxisAngle(sv[2].set(-c,0,s*.5).normalize(),cl(SK[i],-.04,1.3)*Math.hypot(c,s*.5));bone['sk'+i].scale.set(1,(1+.05*GU)*(1-.42*GU*cl(lf/.6,0,1)),1)}
 // ポニーテール:骨の先を物理で動かし、骨をそちらへ向ける
 me.updateWorldMatrix(true,true);acc=Math.min(acc+dt,.1);let n=0;while(acc>=.008){acc-=.008;n++}
 const back=sv[5].set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));
@@ -182,7 +182,7 @@ slerpB(a,qa,w);slerpB(bone['fore'+S],qf,w);slerpB(bone['hand'+S],qh,w)}
 // 刃の向きだけを合わせる(腕はそのまま)
 function handTo(S,Q,w){const f=chain(bone['fore'+S]).q;slerpB(bone['hand'+S],f.invert().multiply(Q.clone().multiply(HB[S].q)),w)}
 // 脚:足首の位置 [x,z,つま先の向き,浮き,つま先立ち]
-function legTo(S,f,w){const d=S=='L'?1:-1,l=bone['leg'+S],pr=chain(l.parent),s=pr.p.clone().add(l.position.clone().applyQuaternion(pr.q)),yaw=f[2],pt=f[4]||0,pv=pt>0?.125:-.035,an=V3(f[0],f[3]+AH*Math.cos(pt)+pv*Math.sin(pt),f[1]),sf=pv*(1-Math.cos(pt))+AH*Math.sin(pt);an.x+=Math.sin(yaw)*sf;an.z+=Math.cos(yaw)*sf;const v=an.sub(s),L=Math.min(v.length(),(L1+L2)*.999),dir=v.normalize(),c=cl((L1*L1+L*L-L2*L2)/(2*L1*L),-1,1),po=V3(Math.sin(yaw)*.8+d*.10,0,Math.cos(yaw));po.addScaledVector(dir,-po.dot(dir)).normalize();
+function legTo(S,f,w){const d=S=='L'?1:-1,l=bone['leg'+S],pr=chain(l.parent),s=pr.p.clone().add(l.position.clone().applyQuaternion(pr.q)),yaw=f[2],pt=f[4]||0,pv=pt>0?.125:-.035,an=V3(f[0],f[3]+AH*Math.cos(pt)+pv*Math.sin(pt),f[1]),sf=pv*(1-Math.cos(pt))+AH*Math.sin(pt);an.x+=Math.sin(yaw)*sf;an.z+=Math.cos(yaw)*sf;const v=an.sub(s),L=Math.min(v.length(),(L1+L2)*.999),dir=v.normalize(),c=cl((L1*L1+L*L-L2*L2)/(2*L1*L),-1,1),ky=yaw+(f[5]||0),po=V3(Math.sin(ky)*.8+d*.10,0,Math.cos(ky));po.addScaledVector(dir,-po.dot(dir)).normalize();
 const up=dir.clone().multiplyScalar(c).addScaledVector(po,Math.sqrt(1-c*c)),kn=s.clone().addScaledVector(up,L1),sh=s.clone().addScaledVector(dir,L).sub(kn).normalize(),DN=V3(0,-1,0);
 const mk=(y,z)=>{const Y=y.clone().negate(),X=V3().crossVectors(Y,z).normalize(),Z=V3().crossVectors(X,Y);return Q4().setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,Z))};
 const F=V3(Math.sin(yaw),0,Math.cos(yaw)),wl=mk(up,po.clone()),ws=mk(sh,po.clone()),wf=Q4().setFromEuler(new T.Euler(pt,yaw,0,'YXZ'));
@@ -193,9 +193,10 @@ slerpB(l,pr.q.clone().invert().multiply(wl),w);slerpB(bone['shin'+S],wl.clone().
 const KF=[
 [0,   [0,-.045,.0],[-.10,.04,0],[-.06,.04,0],  [[-.27,.945,.10],[-.10,.30,.95],[-.2,-1,.3]],[[.25,.975,.20],[-.05,.42,.90],[.2,-1,.4]],  [-.14,-.14,-.45,0,0],[.11,.10,.12,0,0]],
 [.13, [-.02,-.12,-.08],[-.58,.03,0],[-.24,.0,0],  null,null,  [-.15,-.42,-1.20,.06,.05],[.09,.22,.05,.04,.2]],
-// 1 ため:足を前後に大きく開き、後ろ足に乗る。体はうしろへひねる
-[.27, [-.03,-.225,-.17],[-1.0,.02,0],[-.38,-.02,0],  [[-.14,1.44,-.42],[-.12,-.40,-.90],[.0,.9,-.4]],[[-.15,.95,.18],[.0,-.22,.97],[.0,-1,-.2]],  [-.16,-.64,-2.0,0,0],[.09,.33,-.05,0,.55]],
-[.35, [-.03,-.245,-.18],[-1.05,.02,0],[-.40,-.02,0],  [[-.14,1.46,-.42],[-.12,-.34,-.92],[.0,.9,-.4]],[[-.15,.95,.18],[.0,-.22,.97],[.0,-1,-.2]],  [-.16,-.64,-1.9,0,.15],[.09,.33,-.05,0,.55]],
+// 1 ため:体を右へ大きくひねり、右足に乗って低く構える。左足は敵のほうへのばし、つま先立ちでひざを内へ入れる(見本と比べるときは yaw=-68)
+// 胸の4つ目=顔の向きの足し分、足の6つ目=ひざの向きの足し分
+[.27, [-.03,-.28,-.16],[-.72,.06,-.05],[-.36,.06,-.12,-.70],  [[-.11,1.51,-.42],[-.35,-.38,-.85],[.0,.9,-.4]],[[-.11,.935,.245],[.36,-.16,.92],[.0,-1,-.1]],  [-.17,-.61,-2.3,0,0,0],[.15,.32,-1.25,0,1.0,-1.15]],
+[.35, [-.03,-.306,-.17],[-.75,.06,-.06],[-.38,.06,-.13,-.72],  [[-.13,1.55,-.455],[-.35,-.41,-.84],[.0,.9,-.4]],[[-.11,.925,.245],[.36,-.24,.90],[.0,-1,-.1]],  [-.17,-.61,-2.4,0,0,0],[.16,.33,-1.35,0,1.12,-1.2]],
 // 2 踏み込み:後ろ足でけって飛ぶ
 [.46, [.0,-.13,.03],[-.25,.28,0],[-.42,.14,0],  [[-.20,1.51,.06],[-.28,.92,.12],[.25,-.1,.96]],[[.18,1.02,.26],[.12,.50,.84],[.1,-.9,.5]],  [-.12,-.62,-.35,.20,1.35],[.10,.44,.05,.07,-.45]],
 // 3 一撃目:左足が前、右手で切る。体は右前(見る人のほう)へ少し開く。見本と比べるときは yaw=-68
@@ -219,7 +220,7 @@ const KF=[
 [2.24,[.0,-.09,.03],[-.12,.05,0],[-.06,.03,0],  [[-.30,.98,.04],[-.35,.0,.92],[-.1,-1,.1]],[[.29,.98,.18],[.25,.10,.95],[.1,-1,.1]],  [-.15,-.18,-.45,.04,.15],[.11,.10,.12,0,0]],
 [2.45,[0,-.045,.0],[-.10,.04,0],[-.06,.04,0],  [[-.27,.945,.10],[-.10,.30,.95],[-.2,-1,.3]],[[.25,.975,.20],[-.05,.42,.90],[.2,-1,.4]],  [-.14,-.14,-.45,0,0],[.11,.10,.12,0,0]]];
 // 前足が画面から切れないように、攻撃の間は全体を少し後ろへ。前傾は絵に合わせて深めに
-for(const k of KF){if(k[0]>.1&&k[0]<2.1){k[1][2]-=.13;k[6][1]-=.13;k[7][1]-=.13}k[2][1]*=1.5}
+for(const k of KF){while(k[3].length<4)k[3].push(0);while(k[6].length<6)k[6].push(0);while(k[7].length<6)k[7].push(0);if(k[0]>.1&&k[0]<2.1){k[1][2]-=.13;k[6][1]-=.13;k[7][1]-=.13}k[2][1]*=1.5}
 // 部分ごとにコマをつなぐ(行きすぎない3次の補間)。腰と足が先、胸、手の順に遅れて動く
 const TR=[1,2,3,4,5,6,7].map(c=>{const K=KF.filter(k=>k[c]).map(k=>({t:k[0],v:k[c].flat()}));K.forEach((k,i)=>k.m=k.v.map((x,j)=>{if(!i||i==K.length-1)return 0;const p=K[i-1],n=K[i+1],a=(x-p.v[j])/(k.t-p.t),b=(n.v[j]-x)/(n.t-k.t);return a*b<=0?0:2*a*b/(a+b)}));return K});
 const DL=[-.025,-.03,.0,.02,.02,-.02,-.02],track=(c,t)=>{const K=TR[c];t=cl(t-DL[c],0,2.45);let i=0;while(i<K.length-2&&t>K[i+1].t)i++;const a=K[i],b=K[i+1],h=b.t-a.t,u=(t-a.t)/h;return a.v.map((x,j)=>(2*u**3-3*u*u+1)*x+(u**3-2*u*u+u)*h*a.m[j]+(-2*u**3+3*u*u)*b.v[j]+(u**3-u*u)*h*b.m[j])};
@@ -227,11 +228,12 @@ const keyAt=t=>[0,1,2,3,4,5,6].map(c=>track(c,t));
 // base を渡すと、腰の位置を止めて計算する(斬撃の弧を作るとき)
 const handAt=(k,S,base)=>{const v=k[S=='R'?3:4],o=base||k[0];return{g:V3(v[0]+o[0],v[1]+o[1]*.95,v[2]+o[2]),Q:bladeQ(V3(v[3],v[4],v[5]),V3(v[6],v[7],v[8]))}};
 function bodyTo(k,w){const e=(x,y,z)=>Q4().setFromEuler(new T.Euler(x,y,z,'YXZ')),h=bone.hips,[p,H,C2]=k;h.position.x=mix(h.position.x,p[0],w);h.position.y=mix(h.position.y,hipY+p[1],w);h.position.z=mix(h.position.z,hipZ+p[2],w);
-slerpB(h,e(H[1]*.55,H[0],H[2]),w);slerpB(bone.spine,e(H[1]*.45,C2[0]*.4,C2[2]*.4),w);slerpB(bone.chest,e(C2[1],C2[0]*.6,C2[2]*.6),w);const y=H[0]+C2[0],q=H[1]+C2[1];slerpB(bone.neck,e(-q*.42,-y*.42,-C2[2]*.4),w);slerpB(bone.head,e(-q*.42+.03,-y*.46,-C2[2]*.4-H[2]*.5),w);
+slerpB(h,e(H[1]*.55,H[0],H[2]),w);slerpB(bone.spine,e(H[1]*.45,C2[0]*.4,C2[2]*.4),w);slerpB(bone.chest,e(C2[1],C2[0]*.6,C2[2]*.6),w);const y=H[0]+C2[0],q=H[1]+C2[1];const hy=C2[3]||0;slerpB(bone.neck,e(-q*.42,-y*.42+hy*.45,-C2[2]*.4),w);slerpB(bone.head,e(-q*.42+.03,-y*.46+hy*.55,-C2[2]*.4-H[2]*.5),w);
 for(const S of['L','R'])slerpB(bone['sh'+S],Q4(),w);
-legTo('R',k[5],w);legTo('L',k[6],w);for(const S of['R','L']){const a=handAt(k,S);armTo(S,a.g,a.Q,w)}}
+legTo('R',k[5],w);legTo('L',k[6],w);for(const S of['R','L']){const a=handAt(k,S),d=S=='L'?1:-1,tw=y*ease((Math.abs(y)-.6)/.4);armTo(S,a.g,a.Q,w,V3(d*(.75+.35*Math.abs(tw)),-.75+.25*Math.abs(tw),-.45).applyAxisAngle(V3(0,1,0),tw))}}
 const hipZ=bone.hips.position.z;
 const gust=()=>{const a=ATK.t;return a<0?0:Math.max(ease((a-.36)/.10)*(1-ease((a-.86)/.25)),ease((a-1.38)/.10)*(1-ease((a-1.75)/.35)))};
+const skG=()=>{const a=ATK.t;return a<0?0:Math.max(gust(),a<.6?ease((a-.12)/.14):0)};
 function katana(t,dt,mv,run){KT.w=mix(KT.w,KT.on||ATK.t>=0?1:0,1-Math.exp(-dt*14));bone.hips.position.x=0;bone.hips.position.z=hipZ;
 // ふだんの持ち方:切っ先を前下へ向けて下げる。走るときは少し水平に
 if(KT.w>.01)for(const S of['L','R']){const d=S=='L'?1:-1,B=V3(d*mix(.30,.34,run),mix(-.52,-.30,run),mix(.80,.89,run));handTo(S,bladeQ(B,V3(d*.12,-1,-.3)),KT.w*.92)}
@@ -266,7 +268,7 @@ function slashes(dt){const a=ATK.stop&&ATK.t>=ATK.stop?-1:ATK.t;for(const s of S
 if(k<.45){const q=s.at(Math.min(.985,h));s.f.visible=true;s.f.position.copy(q.p).addScaledVector(q.b,-.05);s.f.scale.setScalar(.17*(1-k*1.6));if(dt>0&&h<1)for(let i=0;i<2;i++){const o=s.at(Math.max(0,h-.04)),e=SP[sn=(sn+1)%NS];e.p.copy(q.p).addScaledVector(q.b,-.12*rnd());e.v.copy(q.p).sub(o.p).normalize().multiplyScalar(1.2+1.8*rnd()).add(V3(rnd()-.5,rnd()-.2,rnd()-.5).multiplyScalar(1.3));e.l=e.m=.22+.25*rnd();e.w=rnd()}}}
 SP.forEach((e,i)=>{if(e.l>0){e.l-=dt;e.v.y-=3.2*dt;e.p.addScaledVector(e.v,dt)}const k=Math.max(0,e.l/e.m);const x=e.p,v=e.v,o=i*6;SA[o]=x.x;SA[o+1]=x.y;SA[o+2]=x.z;SA[o+3]=x.x-v.x*.022;SA[o+4]=x.y-v.y*.022;SA[o+5]=x.z-v.z*.022;const c=e.w>.5?[1,.62,.12]:[1,.16,.04],z=i*8;for(let j=0;j<3;j++)SC[z+j]=SC[z+4+j]=c[j];SC[z+3]=k;SC[z+7]=0});SG.attributes.position.needsUpdate=SG.attributes.color.needsUpdate=true}
 {const g=['body_katana','body_fist'].map(n=>gl.scene.getObjectByName(n).geometry);gl.scene.traverse(o=>{if(o.isMesh&&g.includes(o.geometry))KT.ink.push(o)})}
-const holdAt=x=>{KT.on=true;if(ATK.stop){ATK.stop=0;return false}ATK.stop=x;ATK.q=0;if(ATK.t<0||ATK.t>x)ATK.t=0;return true};
+const holdAt=x=>{KT.on=true;if(ATK.stop==x){ATK.stop=0;return false}ATK.stop=x;ATK.q=0;if(ATK.t<0||ATK.t>x)ATK.t=0;return true};
 const attack=()=>{ATK.stop=0;if(ATK.t<0)ATK.t=0;else if(ATK.t>1.6)ATK.q=1};
 
 
@@ -279,8 +281,8 @@ const v3=new T.Vector3();let fly=null,area=1,top=0;const goal=i=>{const[n,p,a,e,
 const press=(box,b)=>{for(const x of $(box).querySelectorAll('button'))x.setAttribute('aria-pressed',x===b)};
 part.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{press('part',b);sel=i;fly=goal(i)};$('part').append(b)});let sel=0;
 const ktVis=()=>{const v=$('ink').getAttribute('aria-pressed')!='false';KT.ink.forEach(o=>o.visible=KT.on&&(!inks.includes(o)||v))};let mode='stand',rate=1,hold=false;
-[['立つ','stand',1],['歩く','walk',1],['走る','run',1],['攻撃','atk'],['一撃目で止める','p3'],['小太刀','kt'],['ゆっくり',null],['止める',null]].forEach(([n,m])=>{const b=document.createElement('button');b.textContent=n;b.dataset.m=m||n;b.onclick=()=>{if(m=='atk'){hold=false;KT.on=true;ktVis();attack();mark();return}if(m=='p3'){hold=false;if(holdAt(.66)){const g=goal(part.findIndex(q=>q[0]=='横'));fly={...g,a:-1.187,d:g.d*(cam.aspect<.8?1.42:1.1),t:g.t.setZ(.14)};moved=true;press('part',null)}ktVis();mark();return}if(m=='kt'){if(ATK.t<0)KT.on=!KT.on;ktVis();mark();return}if(m)mode=m;else if(n=='ゆっくり')rate=rate==1?.25:1;else hold=!hold;mark()};$('act').append(b)});
-const mark=()=>{for(const b of $('act').children){const m=b.dataset.m;b.setAttribute('aria-pressed',m=='atk'?false:m=='p3'?!!ATK.stop:m=='kt'?KT.on:m=='ゆっくり'?rate<1:m=='止める'?hold:m==mode)}};mark();
+[['立つ','stand',1],['歩く','walk',1],['走る','run',1],['攻撃','atk'],['ためで止める','p1'],['一撃目で止める','p3'],['小太刀','kt'],['ゆっくり',null],['止める',null]].forEach(([n,m])=>{const b=document.createElement('button');b.textContent=n;b.dataset.m=m||n;b.onclick=()=>{if(m=='atk'){hold=false;KT.on=true;ktVis();attack();mark();return}if(m=='p3'||m=='p1'){hold=false;if(holdAt(m=='p1'?.35:.66)){const g=goal(part.findIndex(q=>q[0]=='横'));fly={...g,a:-1.187,d:g.d*(cam.aspect<.8?1.42:1.1),t:g.t.setZ(m=='p1'?-.24:.14)};moved=true;press('part',null)}ktVis();mark();return}if(m=='kt'){if(ATK.t<0)KT.on=!KT.on;ktVis();mark();return}if(m)mode=m;else if(n=='ゆっくり')rate=rate==1?.25:1;else hold=!hold;mark()};$('act').append(b)});
+const mark=()=>{for(const b of $('act').children){const m=b.dataset.m;b.setAttribute('aria-pressed',m=='atk'?false:m=='p3'?ATK.stop==.66:m=='p1'?ATK.stop==.35:m=='kt'?KT.on:m=='ゆっくり'?rate<1:m=='止める'?hold:m==mode)}};mark();
 let spin=false;$('spin').onclick=()=>{spin=!spin;$('spin').setAttribute('aria-pressed',spin)};
 $('ink').onclick=()=>{const v=!inks[0].visible;inks.forEach(o=>o.visible=v);$('ink').setAttribute('aria-pressed',v);ktVis()};
 [['うす水色','#dfe6ea'],['白','#ffffff'],['夕焼け','#e79a6b'],['夜','#262038']].forEach(([n,c],i)=>{const b=document.createElement('button');b.style.background=c;b.ariaLabel='背景 '+n;b.onclick=()=>{press('bg',b);S.background=new T.Color(c)};$('bg').append(b);if(!i)b.click()});
