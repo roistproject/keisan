@@ -137,12 +137,12 @@ o.onBeforeRender=(r,s,c)=>{const e=bone.head.matrixWorld.elements,f=c.matrixWorl
 function sway(dt){
 // スカート:前や後ろへ出た太ももの向きに合わせて開き、少し遅れて戻る
 const td=['L','R'].map((S,i)=>sv[i].copy(bone['shin'+S].position).normalize().applyQuaternion(bone['leg'+S].quaternion));LT_.value[0]=td[0].z;LT_.value[1]=td[1].z;
-const GU=gust();for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);let o=0,lf=0;td.forEach((d,j)=>{const g=j?-1:1,A=d.z>0?g*.6:Math.PI-g*.6;const dz=Math.min(Math.abs(d.z),.62);o=Math.max(o,dz*(d.z>0?1:1-.45*GU)*Math.max(0,Math.cos(a-A))-(d.z>0?.05:.11),Math.max(0,d.x*g)*Math.max(0,s*g)*1.2);if(d.z>0){const th=Math.acos(cl(-d.y,-1,1));const az=Math.atan2(d.x,d.z),cc=Math.max(0,Math.cos(a-az));lf=Math.max(lf,(th-.50)*ease((th-.70)/.45)*cc**3)}});const g=Math.max(lf,o*.45)+P.sp*.006*(1+.8*Math.sin(P.ph*Math.PI*4+a*.5))+GU*(.24-.04*c+.04*Math.sin(a*3+ATK.t*18)),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let k=0;k<n;k++){const u=g>SK[i];SV[i]+=((g-SK[i])*(u?2600:380)-SV[i]*(u?95:30))*h;SK[i]+=SV[i]*h}bone['sk'+i].quaternion.setFromAxisAngle(sv[2].set(-c,0,s*.5).normalize(),cl(SK[i],-.04,1.3)*Math.hypot(c,s*.5));bone['sk'+i].scale.set(1,1+.05*GU,1)}
+const GU=gust();for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);let o=0,lf=0;td.forEach((d,j)=>{const g=j?-1:1,A=d.z>0?g*.6:Math.PI-g*.6;const dz=Math.min(Math.abs(d.z),.62);o=Math.max(o,dz*(d.z>0?1:1-.45*GU)*Math.max(0,Math.cos(a-A))-(d.z>0?.05:.11),Math.max(0,d.x*g)*Math.max(0,s*g)*1.2);if(d.z>0){const th=Math.acos(cl(-d.y,-1,1));const az=Math.atan2(d.x,d.z),cc=Math.max(0,Math.cos(a-az));lf=Math.max(lf,(th-.50)*ease((th-.70)/.45)*cc**3)}});const g=Math.max(lf,o*.45)+P.sp*.006*(1+.8*Math.sin(P.ph*Math.PI*4+a*.5))+GU*(.22-.14*c+.04*Math.sin(a*3+ATK.t*18)),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let k=0;k<n;k++){const u=g>SK[i];SV[i]+=((g-SK[i])*(u?2600:380)-SV[i]*(u?95:30))*h;SK[i]+=SV[i]*h}bone['sk'+i].quaternion.setFromAxisAngle(sv[2].set(-c,0,s*.5).normalize(),cl(SK[i],-.04,1.3)*Math.hypot(c,s*.5));bone['sk'+i].scale.set(1,(1+.05*GU)*(1-.42*GU*cl(lf/.6,0,1)),1)}
 // ポニーテール:骨の先を物理で動かし、骨をそちらへ向ける
 me.updateWorldMatrix(true,true);acc=Math.min(acc+dt,.1);let n=0;while(acc>=.008){acc-=.008;n++}
 const back=sv[5].set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));
 // 骨の先は「前のコマの位置」からゆっくり目標へ寄る(速さ v を別に持ち、当たりや長さの直しは勢いにしない)
-CP.setFromMatrixPosition(bone.neck.matrixWorld);const gu=gust(),wind=back.clone().multiplyScalar(Math.min(P.sp,4)*.028+gu*1.1).setY(gu*.48);for(let i=0;i<4;i++){const b=PT[i],L=PE[i].length();b.quaternion.identity();b.updateWorldMatrix(true,false);const o=sv[2].setFromMatrixPosition(b.matrixWorld),rest=sv[3].copy(PE[i]).applyMatrix4(b.matrixWorld);
+CP.setFromMatrixPosition(bone.neck.matrixWorld);const gu=gust(),wind=back.clone().multiplyScalar(Math.min(P.sp,4)*.028+gu*1.5).setY(gu*1.05);for(let i=0;i<4;i++){const b=PT[i],L=PE[i].length();b.quaternion.identity();b.updateWorldMatrix(true,false);const o=sv[2].setFromMatrixPosition(b.matrixWorld),rest=sv[3].copy(PE[i]).applyMatrix4(b.matrixWorld);
 rest.addScaledVector(wind,[.10,.30,.35,.35][i]);rest.sub(o).setLength(L).add(o);
 if(!PS[i])PS[i]={p:rest.clone().sub(o),v:new T.Vector3(),o:o.clone(),u:new T.Vector3()};const s=PS[i],w=[11,6.5,5.2,4.4][i],z=[.9,.72,.66,.62][i];rest.sub(o);
 if(dt>1e-4){const u=sv[4].copy(o).sub(s.o).divideScalar(dt),d=sv[0].copy(u.clampLength(0,3)).sub(s.u).multiplyScalar(1-Math.exp(-dt*9));s.u.add(d);d.y*=.5;s.v.addScaledVector(d,-GI[i]);s.o.copy(o)}
@@ -185,13 +185,13 @@ const KF=[
 [.27, [-.03,-.225,-.17],[-1.0,.02,0],[-.38,-.02,0],  [[-.14,1.44,-.42],[-.12,-.40,-.90],[.0,.9,-.4]],[[-.15,.95,.18],[.0,-.22,.97],[.0,-1,-.2]],  [-.16,-.64,-2.0,0,0],[.09,.33,-.05,0,.55]],
 [.35, [-.03,-.245,-.18],[-1.05,.02,0],[-.40,-.02,0],  [[-.14,1.46,-.42],[-.12,-.34,-.92],[.0,.9,-.4]],[[-.15,.95,.18],[.0,-.22,.97],[.0,-1,-.2]],  [-.16,-.64,-1.9,0,.15],[.09,.33,-.05,0,.55]],
 // 2 踏み込み:後ろ足でけって飛ぶ
-[.46, [.0,-.13,.03],[-.25,.28,0],[-.42,.14,0],  [[-.20,1.51,.06],[-.28,.92,.12],[.25,-.1,.96]],[[.18,1.02,.26],[.12,.50,.84],[.1,-.9,.5]],  [-.12,-.62,-.35,.20,1.35],[.10,.50,.05,.07,-.45]],
-// 3 一撃目
-[.55, [.01,-.21,.12],[.05,.30,.03],[.12,.20,-.04],  [[-.05,1.13,.52],[.05,.10,.99],[.0,-.99,.1]],[[.24,1.05,-.06],[.30,.10,-.95],[.1,.9,.3]],  [-.13,-.63,-.12,0,1.25],[.15,.50,.05,0,0]],
-[.66, [.01,-.232,.14],[.12,.36,.03],[.22,.22,-.04],  [[-.05,.835,.455],[.12,-.50,.86],[.0,-.88,-.46]],[[.22,1.00,-.10],[.22,-.02,-.97],[.1,.9,.0]],  [-.13,-.63,-.12,0,1.45],[.15,.50,.05,0,0]],
-[.72, [.01,-.232,.145],[.14,.36,.03],[.25,.22,-.04],  [[-.04,.825,.445],[.14,-.53,.84],[.0,-.88,-.46]],[[.23,1.08,-.12],[.26,.10,-.96],[.1,.9,.3]],  [-.13,-.63,-.12,0,1.45],[.15,.50,.05,0,0]],
+[.46, [.0,-.13,.03],[-.25,.28,0],[-.42,.14,0],  [[-.20,1.51,.06],[-.28,.92,.12],[.25,-.1,.96]],[[.18,1.02,.26],[.12,.50,.84],[.1,-.9,.5]],  [-.12,-.62,-.35,.20,1.35],[.10,.47,.05,.07,-.45]],
+// 3 一撃目:左足が前、右手で切る。体は右前(見る人のほう)へ少し開く。見本と比べるときは yaw=-68
+[.55, [.01,-.19,.02],[-.16,.30,.03],[.40,.20,-.02],  [[-.07,1.08,.67],[.02,.05,.99],[.0,-.99,.1]],[[.24,1.03,-.10],[.10,.05,-.99],[.1,.9,.1]],  [-.13,-.68,-.25,0,1.0],[.15,.415,.0,0,0]],
+[.66, [.01,-.212,.032],[-.18,.375,.03],[.62,.24,-.02],  [[-.03,.655,.70],[.10,-.52,.85],[.0,-.88,-.47]],[[.23,1.01,-.13],[.04,.0,-1],[.1,1,.0]],  [-.13,-.69,-.30,0,1.12],[.15,.415,.0,0,0]],
+[.72, [.01,-.214,.036],[-.17,.375,.03],[.64,.24,-.02],  [[-.02,.645,.69],[.12,-.54,.84],[.0,-.86,-.50]],[[.23,1.02,-.13],[.05,.02,-1],[.1,1,.0]],  [-.13,-.69,-.30,0,1.12],[.15,.415,.0,0,0]],
 // 後ろ足を引きつけて、もう一歩
-[.80, [.01,-.115,.23],[.22,.12,0],[.40,.06,0],  [[.06,.98,.28],[.55,-.10,.82],[.1,-.95,.0]],[[.20,1.49,.02],[.08,.95,.06],[-.25,-.05,.96]],  [-.10,.10,-.20,.05,.35],[.10,.50,.05,0,.05]],
+[.80, [.01,-.115,.17],[.22,.12,0],[.40,.06,0],  [[.06,.98,.28],[.55,-.10,.82],[.1,-.95,.0]],[[.20,1.49,.02],[.08,.95,.06],[-.25,-.05,.96]],  [-.10,.05,-.20,.05,.35],[.12,.44,.05,0,.05]],
 // 4 二撃目
 [.91, [-.01,-.17,.27],[-.36,.12,0],[-.28,.08,.10],  [[-.18,1.00,.10],[-.10,.10,.98],[-.1,-.95,.1]],[[-.02,1.09,.46],[-.32,-.06,.94],[-.1,-.95,-.2]],  [-.13,-.22,-.40,0,.66],[.15,.72,.05,0,0]],
 [1.02,[-.01,-.185,.28],[-.46,.13,0],[-.44,.10,.12],  [[-.20,1.00,.06],[-.10,.20,.97],[-.1,-.95,.2]],[[-.13,.92,.36],[-.58,-.42,.70],[.0,-.8,-.6]],  [-.13,-.22,-.40,0,.72],[.15,.72,.05,0,0]],
@@ -267,7 +267,7 @@ const v3=new T.Vector3();let fly=null,area=1,top=0;const goal=i=>{const[n,p,a,e,
 const press=(box,b)=>{for(const x of $(box).querySelectorAll('button'))x.setAttribute('aria-pressed',x===b)};
 part.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{press('part',b);sel=i;fly=goal(i)};$('part').append(b)});let sel=0;
 const ktVis=()=>{const v=$('ink').getAttribute('aria-pressed')!='false';KT.ink.forEach(o=>o.visible=KT.on&&(!inks.includes(o)||v))};let mode='stand',rate=1,hold=false;
-[['立つ','stand',1],['歩く','walk',1],['走る','run',1],['攻撃','atk'],['一撃目で止める','p3'],['小太刀','kt'],['ゆっくり',null],['止める',null]].forEach(([n,m])=>{const b=document.createElement('button');b.textContent=n;b.dataset.m=m||n;b.onclick=()=>{if(m=='atk'){hold=false;KT.on=true;ktVis();attack();mark();return}if(m=='p3'){hold=false;if(holdAt(.66)){const g=goal(part.findIndex(q=>q[0]=='横'));fly={...g,a:-Math.PI/2};moved=true;press('part',null)}ktVis();mark();return}if(m=='kt'){if(ATK.t<0)KT.on=!KT.on;ktVis();mark();return}if(m)mode=m;else if(n=='ゆっくり')rate=rate==1?.25:1;else hold=!hold;mark()};$('act').append(b)});
+[['立つ','stand',1],['歩く','walk',1],['走る','run',1],['攻撃','atk'],['一撃目で止める','p3'],['小太刀','kt'],['ゆっくり',null],['止める',null]].forEach(([n,m])=>{const b=document.createElement('button');b.textContent=n;b.dataset.m=m||n;b.onclick=()=>{if(m=='atk'){hold=false;KT.on=true;ktVis();attack();mark();return}if(m=='p3'){hold=false;if(holdAt(.66)){const g=goal(part.findIndex(q=>q[0]=='横'));fly={...g,a:-1.187,d:g.d*(cam.aspect<.8?1.42:1.1),t:g.t.setZ(.14)};moved=true;press('part',null)}ktVis();mark();return}if(m=='kt'){if(ATK.t<0)KT.on=!KT.on;ktVis();mark();return}if(m)mode=m;else if(n=='ゆっくり')rate=rate==1?.25:1;else hold=!hold;mark()};$('act').append(b)});
 const mark=()=>{for(const b of $('act').children){const m=b.dataset.m;b.setAttribute('aria-pressed',m=='atk'?false:m=='p3'?!!ATK.stop:m=='kt'?KT.on:m=='ゆっくり'?rate<1:m=='止める'?hold:m==mode)}};mark();
 let spin=false;$('spin').onclick=()=>{spin=!spin;$('spin').setAttribute('aria-pressed',spin)};
 $('ink').onclick=()=>{const v=!inks[0].visible;inks.forEach(o=>o.visible=v);$('ink').setAttribute('aria-pressed',v);ktVis()};
