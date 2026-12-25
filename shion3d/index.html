@@ -59,14 +59,14 @@ g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('nor
 inst(g,wind(new T.MeshLambertMaterial({vertexColors:true,side:2})),9000,d=>{let x,z;do{const a=rnd()*6.28,r=Math.sqrt(rnd())*52;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.abs(x-Math.sin(z*.08)*5)<2);d.position.set(x,H(x,z)-.02,z);d.rotation.set(0,rnd()*6,0);d.scale.setScalar(.7+rnd()*.7)})}
 ['#fff','#f27a9a','#ffd650'].forEach(k=>inst(new T.IcosahedronGeometry(.055,0).translate(0,.24,0),wind(new T.MeshLambertMaterial({color:k})),160,d=>{const a=rnd()*6.28,r=3+rnd()*42,x=Math.cos(a)*r,z=Math.sin(a)*r;d.position.set(x,H(x,z),z);d.rotation.set(0,0,0);d.scale.setScalar(.8+rnd()*.6)}));
 // シオン
-const buf=await(async()=>{const r=await fetch('shion.glb?v=b78eea7c');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/4228968*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('shion.glb?v=85a8ec50');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/6755952*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json?v=2fef4d02')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
 const ink=new T.MeshBasicMaterial({color:'#17121f',side:T.BackSide});ink.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normal*.0017;')};
 const ms=[];gl.scene.traverse(o=>{if(o.isBone)bone[o.name]=o;if(o.isSkinnedMesh)ms.push(o)});
-for(const o of ms){const m=o.material.map;m.anisotropy=8;o.material=new T.MeshToonMaterial({map:m,gradientMap:ramp,side:2});o.castShadow=!/mouth|over/.test(o.name);o.frustumCulled=false;if(o.name=='over')o.onBeforeRender=(r,s,c)=>{const e=bone.head.matrixWorld.elements,f=c.matrixWorld.elements,x=f[12]-e[12],z=f[14]-e[14],k=(x*e[8]+z*e[10])/(Math.hypot(x,z)*Math.hypot(e[8],e[10])||1);o.material.opacity=.6*Math.min(1,Math.max(0,(k-.6)/.2))}; // 髪の上に出した眉とまつげは、横からは消す
-if(/mouth|over/.test(o.name))Object.assign(o.material,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:0,onBeforeCompile:s=>{if(o.name=='over')s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 qq=projectionMatrix*(mvPosition+vec4(0.,0.,.045,0.));gl_Position.z=qq.z/qq.w*gl_Position.w;')},customProgramCacheKey:()=>o.name}),o.renderOrder=o.name=='over'?6:3;if(/body|bangs/.test(o.name)){const k=new T.SkinnedMesh(o.geometry,ink);k.bind(o.skeleton,o.bindMatrix);k.frustumCulled=false;o.parent.add(k)}}
+for(const o of ms){const m=o.material.map;m.anisotropy=8;o.material=new T.MeshToonMaterial({map:m,gradientMap:ramp,side:2,alphaTest:o.name=='hair'?.5:0});o.castShadow=!/mouth|over/.test(o.name);o.frustumCulled=false;if(o.name=='over')o.onBeforeRender=(r,s,c)=>{const e=bone.head.matrixWorld.elements,f=c.matrixWorld.elements,x=f[12]-e[12],z=f[14]-e[14],k=(x*e[8]+z*e[10])/(Math.hypot(x,z)*Math.hypot(e[8],e[10])||1);o.material.opacity=.6*Math.min(1,Math.max(0,(k-.6)/.2))}; // 髪の上に出した眉とまつげは、横からは消す
+if(/mouth|over/.test(o.name))Object.assign(o.material,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:0,onBeforeCompile:s=>{if(o.name=='over')s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 qq=projectionMatrix*(mvPosition+vec4(0.,0.,.045,0.));gl_Position.z=qq.z/qq.w*gl_Position.w;')},customProgramCacheKey:()=>o.name}),o.renderOrder=o.name=='over'?6:3;if(/body/.test(o.name)){const k=new T.SkinnedMesh(o.geometry,ink);k.bind(o.skeleton,o.bindMatrix);k.frustumCulled=false;o.parent.add(k)}}
 const hipY=bone.hips.position.y;
 // 動き
 const P={x:0,z:0,y:0,vy:0,yaw:0,sp:0,ph:0,air:false,atk:0,hit:false,side:-1,q:0},AD=.5;let camYaw=0,camP=.24,kills=0;
@@ -141,7 +141,7 @@ const ad=dn.clone().multiplyScalar(c).addScaledVector(po,Math.sqrt(Math.max(0,1-
 const QA=new T.Quaternion().setFromUnitVectors(RU.L,ad),fr=RF.L.clone().applyQuaternion(QA),QF=new T.Quaternion().setFromUnitVectors(fr,fd).multiply(QA);
 let hl=QF.clone().invert().multiply(QH),th=2*Math.atan2(hl.x*RF.L.x+hl.y*RF.L.y+hl.z*RF.L.z,hl.w);if(th>Math.PI)th-=2*Math.PI;if(th<-Math.PI)th+=2*Math.PI;QF.multiply(new T.Quaternion().setFromAxisAngle(RF.L,th*.6));hl=QF.clone().invert().multiply(QH);
 bone.armL.quaternion.slerp(Q(bone.shL).invert().multiply(QA),w);bone.foreL.quaternion.slerp(QA.clone().invert().multiply(QF),w);bone.handL.quaternion.slerp(hl,w);shush.th=th}
-const SH={x:.003,y:.058,z:.1085,d:[-.17,.98,.03],u:[.62,.05,.78],p:[.74,-.85,.2]};
+const SH={x:.004,y:.056,z:.1395,d:[-.17,.98,.03],u:[.62,.05,.78],p:[.74,-.85,.2]};
 
 // 爪
 const claws=new T.Group();{const m=new T.MeshBasicMaterial({color:'#8a2be8',transparent:true,side:2,depthWrite:false}),w=new T.MeshBasicMaterial({color:'#fff',transparent:true,side:2,depthWrite:false});
