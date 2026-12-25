@@ -37,7 +37,7 @@ S.add(new T.HemisphereLight('#ffffff','#d9cdd2',1.95));const sun=new T.Direction
 const floor=new T.Mesh(new T.CircleGeometry(.95,72).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:'#fff'}));floor.receiveShadow=true;floor.position.y=-.002;S.add(floor);
 const rim=new T.Mesh(new T.RingGeometry(.95,.985,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#8f1d24'}));S.add(rim);
 // アカネ
-const buf=await(async()=>{const r=await fetch('akane.glb?v=8cd9f017');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/11420676*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('akane.glb?v=e6f566b0');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/11434300*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json?v=2fef4d02')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
@@ -127,12 +127,21 @@ const out=new Map(),ed=[],P=i=>new T.Vector3().fromBufferAttribute(A.position,i)
 const id=[...out.keys()],at=new Map(id.map((v,i)=>[v,i])),n=id.length,G=new T.BufferGeometry(),pick=(q,s)=>{const r=new q.array.constructor(n*2*s);id.forEach((v,i)=>{for(let c=0;c<s;c++)r[i*s+c]=r[(n+i)*s+c]=q.array[v*q.itemSize+c]});return new T.BufferAttribute(r,s,q.normalized)};
 if(A.position.isInterleavedBufferAttribute)continue;G.setAttribute('position',pick(A.position,3));G.setAttribute('skinIndex',pick(A.skinIndex,4));G.setAttribute('skinWeight',pick(A.skinWeight,4));const rb=new Float32Array(n*6);id.forEach((v,i)=>{const q=out.get(v).normalize();rb.set([q.x,q.y,q.z],(n+i)*3)});G.setAttribute('rib',new T.BufferAttribute(rb,3));
 const I=[];for(const e of ed){const a=at.get(e[0]),b=at.get(e[1]);I.push(a,b,n+b,a,n+b,n+a)}G.setIndex(I);mk(G,o,1)}}
+const LT_={value:[0,0]};
+// 体に固定した影:スカートの下の太もも、首巻きの下の胸元、そで口の中の手首(体と一緒に動く)
+{gl.scene.traverse(o=>{if(!o.isMesh||!/^body(_hip|_garter|_scarf)?$/.test(o.name)||o.userData.ink)return;const m=o.material,sf=o.name=='body_scarf';m.onBeforeCompile=s=>{s.uniforms.uLT=LT_;s.vertexShader='varying vec3 vQ;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=vec3(position.x/0.912443,position.y/0.912443-0.898533,position.z/0.912443+.05);');
+s.fragmentShader='varying vec3 vQ;uniform float uLT[2];\n'+s.fragmentShader.replace('#include <map_fragment>',sf?`#include <map_fragment>
+if(vMapUv.y>.705)diffuseColor.rgb*=mix(vec3(.50,.47,.55),vec3(.80,.78,.84),smoothstep(.725,.765,vMapUv.y));`:`#include <map_fragment>
+{float X=abs(vQ.x);
+if(X<.21&&vQ.y<.12&&vQ.y>-.09){float d=X/.001245,e=mix(822.,808.,smoothstep(10.,30.,d));e=mix(e,794.,smoothstep(26.,56.,d));e=mix(e,782.,smoothstep(52.,128.,d));e+=46.*max(0.,(vQ.x>0.?uLT[0]:uLT[1])*clamp((vQ.z-.062)/.05,-1.,1.));float ye=.598+(322.-e)*.001245,a=smoothstep(ye-.0012,ye+.0012,vQ.y),b=smoothstep(ye,ye+.045,vQ.y);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.80,.60,.59),vec3(.64,.46,.48),b),a);}
+if(X<.10&&vQ.z>.03&&vQ.y>.47&&vQ.y<.62){float ye=.513+.34*X-.004*sin(vQ.x*60.),a=smoothstep(ye-.0015,ye+.0015,vQ.y);diffuseColor.rgb*=mix(vec3(1.),vec3(.78,.58,.57),a);}
+if(X>.26&&vQ.y<.12){vec3 c=diffuseColor.rgb;float sk=smoothstep(.62,.78,c.r)*smoothstep(.04,.12,c.r-c.b),t=(X-.333)*.538-(vQ.y-.07)*.843;diffuseColor.rgb*=mix(vec3(1.),vec3(.76,.55,.55),sk*(1.-smoothstep(.0035,.0065,t)));}}`)};m.customProgramCacheKey=()=>'shade'+sf;m.needsUpdate=true})}
 // あごの裏:正面から見たときだけ影にして、あごの線をはっきり見せる
-{const uF={value:0};gl.scene.traverse(o=>{if(!o.isMesh||!/^neck(_\d+)?$/.test(o.name))return;const m=o.material;m.onBeforeCompile=s=>{s.uniforms.uF=uF;s.fragmentShader='uniform float uF;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vMapUv.x>.8){float a=smoothstep(.7056,.7125,vMapUv.y)*(1.-smoothstep(.745,.785,vMapUv.y))*uF;diffuseColor.rgb*=mix(vec3(1.),vec3(.81,.60,.60),a);}')};m.customProgramCacheKey=()=>'neck';m.needsUpdate=true;
-o.onBeforeRender=(r,s,c)=>{const e=bone.head.matrixWorld.elements,f=c.matrixWorld.elements,x=f[12]-e[12],z=f[14]-e[14],k=(x*e[8]+z*e[10])/(Math.hypot(x,z)*Math.hypot(e[8],e[10])||1),t=Math.min(1,Math.max(0,(k-.35)/.45));uF.value=t*t*(3-2*t)}})}
+{const uF={value:0};gl.scene.traverse(o=>{if(!o.isMesh||!/^neck(_\d+)?$/.test(o.name))return;const m=o.material;m.onBeforeCompile=s=>{s.uniforms.uF=uF;s.fragmentShader='uniform float uF;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vMapUv.x>.8){float a=smoothstep(.7056,.7125,vMapUv.y)*uF;diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.66,.42,.44),vec3(.70,.60,.68),smoothstep(.752,.793,vMapUv.y)),a);}\nif(vMapUv.x>.64&&vMapUv.x<.79&&vMapUv.y>.71)diffuseColor.rgb*=vec3(.78,.58,.57);')};m.customProgramCacheKey=()=>'neck';m.needsUpdate=true;
+o.onBeforeRender=(r,s,c)=>{const e=bone.head.matrixWorld.elements,f=c.matrixWorld.elements,x=f[12]-e[12],z=f[14]-e[14],k=(x*e[8]+z*e[10])/(Math.hypot(x,z)*Math.hypot(e[8],e[10])||1),t=Math.min(1,Math.max(0,(k-.35)/.45));uF.value=.55+.45*t*t*(3-2*t)}})}
 function sway(dt){
 // スカート:前や後ろへ出た太ももの向きに合わせて開き、少し遅れて戻る
-const td=['L','R'].map((S,i)=>sv[i].copy(bone['shin'+S].position).normalize().applyQuaternion(bone['leg'+S].quaternion));
+const td=['L','R'].map((S,i)=>sv[i].copy(bone['shin'+S].position).normalize().applyQuaternion(bone['leg'+S].quaternion));LT_.value[0]=td[0].z;LT_.value[1]=td[1].z;
 for(let i=0;i<8;i++){const a=i*Math.PI/4,s=Math.sin(a),c=Math.cos(a);let o=0;td.forEach((d,j)=>{const g=j?-1:1,A=d.z>0?g*.6:Math.PI-g*.6;o=Math.max(o,Math.abs(d.z)*Math.max(0,Math.cos(a-A))-(d.z>0?.05:.11),Math.max(0,d.x*g)*Math.max(0,s*g)*1.2)});const g=o*.45+P.sp*.006*(1+.8*Math.sin(P.ph*Math.PI*4+a*.5)),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let k=0;k<n;k++){const u=g>SK[i];SV[i]+=((g-SK[i])*(u?2600:380)-SV[i]*(u?95:30))*h;SK[i]+=SV[i]*h}bone['sk'+i].quaternion.setFromAxisAngle(sv[2].set(-c,0,s*.5).normalize(),cl(SK[i],-.04,.75)*Math.hypot(c,s*.5))}
 // ポニーテール:骨の先を物理で動かし、骨をそちらへ向ける
 me.updateWorldMatrix(true,true);acc=Math.min(acc+dt,.1);let n=0;while(acc>=.008){acc-=.008;n++}
