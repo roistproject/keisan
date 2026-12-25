@@ -59,7 +59,7 @@ g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('nor
 inst(g,wind(new T.MeshLambertMaterial({vertexColors:true,side:2})),9000,d=>{let x,z;do{const a=rnd()*6.28,r=Math.sqrt(rnd())*52;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.abs(x-Math.sin(z*.08)*5)<2);d.position.set(x,H(x,z)-.02,z);d.rotation.set(0,rnd()*6,0);d.scale.setScalar(.7+rnd()*.7)})}
 ['#fff','#f27a9a','#ffd650'].forEach(k=>inst(new T.IcosahedronGeometry(.055,0).translate(0,.24,0),wind(new T.MeshLambertMaterial({color:k})),160,d=>{const a=rnd()*6.28,r=3+rnd()*42,x=Math.cos(a)*r,z=Math.sin(a)*r;d.position.set(x,H(x,z),z);d.rotation.set(0,0,0);d.scale.setScalar(.8+rnd()*.6)}));
 // シオン
-const buf=await(async()=>{const r=await fetch('shion.glb?v=01427550');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/4228968*100)+'%'}return new Blob(a).arrayBuffer()})();
+const buf=await(async()=>{const r=await fetch('shion.glb?v=b78eea7c');if(!r.ok)throw Error(r.status);const rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;$('bar').firstChild.style.width=Math.min(100,n/4228968*100)+'%'}return new Blob(a).arrayBuffer()})();
 const MO=await(await fetch('motion.json?v=2fef4d02')).json();
 const gl=await new GLTFLoader().parseAsync(buf,''),me=new T.Group(),bone={};me.add(gl.scene);S.add(me);
 const ramp=new T.DataTexture(new Uint8Array([165,215,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
