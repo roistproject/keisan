@@ -73,7 +73,7 @@ const ENEMIES={
  golem:{name:'ゴーレム',hp:260,spd:9,atk:22,acd:1.6,w:44,score:30},
  archer:{name:'弓ゴブリン',hp:50,spd:14,atk:9,acd:2.0,w:30,score:15,range:4},
  bat:{name:'コウモリ',hp:34,spd:20,atk:5,acd:1.0,w:30,score:12,fly:true},
- direwolf:{name:'魔狼',hp:620,spd:19,atk:16,acd:1.2,w:60,score:80},
+ direwolf:{name:'魔狼',hp:1300,spd:16,atk:28,acd:1.2,w:60,score:80},
  boss:{name:'ドラゴン',hp:2000,spd:7,atk:40,acd:2.4,w:70,score:300}
 };
 const seq=(n,types,paths,gap)=>Array.from({length:n},(_,i)=>[gap,types[i%types.length],paths[i%paths.length]]);
@@ -88,7 +88,7 @@ const STAGES=[
    f(7,5,8,5,'=');f(12,5,13,5,'=');f(10,3,10,3,'=');f(2,9,2,9,'=');f(17,3,17,3,'=');f(16,10,17,10,'=');f(6,2,6,2,'=');f(14,2,14,2,'=');
    f(4,4,4,7,'H');f(6,8,6,11,'H');f(14,8,14,11,'H');},
   paths:[[[0,3],[4,3],[4,7],[9,7]],[[19,11],[14,11],[14,7],[11,7]],[[0,11],[6,11],[6,7],[9,7]],[[19,5],[15,5],[15,7],[11,7]]],fly:[],gates:[1,2,3],
-  waves:[seq(6,['goblin'],[0],4.6),seq(10,['goblin','wolf'],[0,1],3.8),seq(13,['goblin','wolf','goblin','archer','goblin','golem'],[0,1,2],3.2).concat([[5,'direwolf',0]])]},
+  waves:[seq(6,['goblin'],[0],4.6),seq(10,['goblin','wolf'],[0,1],3.8),seq(13,['goblin','wolf','goblin','archer','goblin','golem'],[0,1,2],3.2).concat([[5,'direwolf',0],[1.6,'wolf',0],[1.2,'wolf',0]])]},
  {name:'はしごの崖',w:6,h:23,base:[0,11],
   build:f=>{f(0,3,5,20,'B');
    f(0,3,5,3,'=');f(0,6,5,6,'=');f(2,9,5,9,'=');f(0,12,5,12,'=');f(0,15,5,15,'=');f(0,18,5,18,'=');f(0,21,5,22,'#');
