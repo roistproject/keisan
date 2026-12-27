@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>凛 3Dビューア</title>
+<script type="importmap">{"imports":{"three":"../shion3d/lib/three.module.min.js","three/addons/":"../shion3d/lib/"}}</script>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#e4dcd6;color:#1b1f38;font:16px/1.4 "Hiragino Sans","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+h1{position:absolute;z-index:1;left:16px;top:12px;margin:0;font:600 40px/1 "Hiragino Mincho ProN","Yu Mincho",serif;pointer-events:none}
+nav{position:absolute;z-index:1;left:0;right:0;bottom:0;height:70px;padding:12px max(12px,calc(50% - 260px));background:#1b1f38;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+button{min-height:46px;padding:0 2px;font:inherit;font-size:15px;color:#fff;background:#343a5e;border:0;border-radius:8px;touch-action:manipulation}
+button[aria-pressed=true]{background:#a3202c}
+button:focus-visible{outline:3px solid #e8c784}
+#msg{position:absolute;z-index:2;inset:0;display:grid;place-content:center;text-align:center;background:#e4dcd6;padding:24px}
+#stage{position:absolute;inset:0 0 70px}
+</style></head><body>
+<div id="stage"></div>
+<h1>凛</h1>
+<nav id="nav"></nav>
+<div id="msg" role="status">読み込み中</div>
+<script type="module">
+const $=i=>document.getElementById(i),msg=$('msg');
+try{
+const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2.5));$('stage').append(R.domElement);
+const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new T.Color('#e4dcd6');
+S.add(new T.HemisphereLight('#ffffff','#f1dfe0',2.1));const sun=new T.DirectionalLight('#fff3e4',1.5);S.add(sun);
+const floor=new T.Mesh(new T.CircleGeometry(.56,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#cfc3bb'}));floor.position.y=-.954;S.add(floor);
+// 読み込み(進み具合つき)
+const r=await fetch('rin.glb?v=29603ab8');if(!r.ok)throw Error('rin.glb '+r.status);
+const rd=r.body.getReader(),part=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;part.push(value);got+=value.length;msg.textContent='読み込み中 '+Math.min(100,Math.round(got/12571660*100))+'%'}
+const g=await new GLTFLoader().parseAsync(await new Blob(part).arrayBuffer(),'');
+// アニメ調の2段の陰と、輪郭線
+const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
+let mesh;g.scene.traverse(o=>{if(o.isMesh)mesh=o});
+const map=mesh.material.map;map.anisotropy=8;mesh.material=new T.MeshToonMaterial({map,gradientMap:ramp});S.add(g.scene);
+// 輪郭線用に、同じ位置の頂点の向きをそろえる(線の途切れや余分な線を防ぐ)
+{const P=mesh.geometry.attributes.position,N=mesh.geometry.attributes.normal,m=new Map(),id=new Int32Array(P.count),sum=[];
+for(let i=0;i<P.count;i++){const k=Math.round(P.getX(i)*2e4)+','+Math.round(P.getY(i)*2e4)+','+Math.round(P.getZ(i)*2e4);let j=m.get(k);if(j===undefined){j=m.size;m.set(k,j);sum.push(0,0,0)}id[i]=j;sum[j*3]+=N.getX(i);sum[j*3+1]+=N.getY(i);sum[j*3+2]+=N.getZ(i)}
+const a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const j=id[i]*3,l=Math.hypot(sum[j],sum[j+1],sum[j+2])||1;for(let k=0;k<3;k++)a[i*3+k]=sum[j+k]/l}
+mesh.geometry.setAttribute('even',new T.BufferAttribute(a,3))}
+const ink=new T.MeshBasicMaterial({color:'#241a22',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ink.onBeforeCompile=s=>{s.vertexShader='attribute vec3 even;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+even*.0013;')};
+const line=new T.Mesh(mesh.geometry,ink);S.add(line);
+const C=new OrbitControls(cam,R.domElement);C.enableDamping=true;C.minDistance=.5;C.maxDistance=9;C.autoRotateSpeed=2.5;
+const V={正面:[0,0],横:[-90,0],後ろ:[180,0],顔:[0,1]};let now='正面';
+function go(k){now=k;const[a,f]=V[k],w=cam.aspect,t=Math.tan(Math.PI*12/180),d=f?Math.max(.31,.27/w)/t:Math.max(1.12/t,.56/w/t),y=f?.70:-.02,q=a*Math.PI/180;C.target.set(0,y,0);cam.position.set(Math.sin(q)*d,y,Math.cos(q)*d);C.update();mark()}
+const nav=$('nav');for(const k of[...Object.keys(V),'回す']){const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>{if(k=='回す'){C.autoRotate=!C.autoRotate;mark()}else go(k)};nav.append(b)}
+function mark(){for(const b of nav.children)b.setAttribute('aria-pressed',b.textContent=='回す'?C.autoRotate:b.textContent==now)}
+C.addEventListener('start',()=>{now='';mark()});
+function size(){const{clientWidth:w,clientHeight:h}=$('stage');R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(now)go(now)}
+addEventListener('resize',size);size();
+function draw(){C.update();sun.position.copy(cam.position).sub(C.target).normalize().multiplyScalar(3).add(new T.Vector3(.8,1.6,0).applyQuaternion(cam.quaternion));R.render(S,cam)}
+msg.remove();R.setAnimationLoop(draw);
+window.view={go,draw,line,stop:()=>R.setAnimationLoop(null)};
+}catch(e){console.error(e);msg.textContent='表示できませんでした。ページを開き直してください。('+e.message+')'}
+</script></body></html>
