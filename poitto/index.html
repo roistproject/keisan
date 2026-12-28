@@ -1013,21 +1013,28 @@ function drawSpot(x,y,t,on){const p=0.5+0.5*Math.sin(t*2.4+x*0.02),a=on?1:0.85,h
  ctx.globalAlpha=a;ctx.lineWidth=5;ctx.strokeStyle='rgba(70,40,10,.55)';ctx.beginPath();ctx.ellipse(x,y,24,7.5,0,0,7);ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#ffe680';ctx.beginPath();ctx.ellipse(x,y,24,7.5,0,0,7);ctx.stroke();ctx.fillStyle='rgba(255,250,215,'+(0.35+0.35*p)+')';ctx.beginPath();ctx.ellipse(x,y,13+3*p,4+p,0,0,7);ctx.fill();
  ctx.globalAlpha=1;ctx.lineJoin='round';starPath(x,y-24-5*p,on?14:11,0);ctx.lineWidth=5;ctx.strokeStyle='rgba(90,45,10,.9)';ctx.stroke();ctx.fillStyle=on?'#fff3b0':'#ffd94a';ctx.fill();ctx.restore();}
 const eachSpot=fn=>{for(const k of ST.spot){const [c,r]=k.split(',').map(Number);if(canStand(c,r)&&!unitAt(c,r))fn((c+.5)*T,(r+1)*T-3);}};
-const DRAG_C=34,dragSc=d=>(0.95+1.0*Math.min(1,(performance.now()-d.t0)/140))*K;
-const feetW=d=>({x:cam.x+d.sx/Z,y:cam.y+d.sy/Z+DRAG_C*dragSc(d)});
+const DRAG_C=34,dragSc=d=>(0.95+(d.unit?0.4:1.0)*Math.min(1,(performance.now()-d.t0)/140))*K; /* 場のキャラは小さめに持つ(となりの置き場所を隠さない) */
+/* 場のキャラは、つかんだ所と指の位置関係をそのまま保つ(持った瞬間に足元がずれない) */
+const feetW=d=>d.unit?{x:cam.x+d.sx/Z+d.offX,y:cam.y+d.sy/Z+d.offY}:{x:cam.x+d.sx/Z,y:cam.y+d.sy/Z+DRAG_C*dragSc(d)};
+/* 場のキャラの行き先:足元が近い所と、指でさした所のどちらでも選べる。UNIT_R マスより遠ければなし */
+function unitCell(d){const f=feetW(d),g=fingerW(d),c0=Math.floor(g.x/T),r0=Math.floor(g.y/T);let best=null,bd=T*UNIT_R;
+ for(let r=r0-3;r<=r0+4;r++)for(let c=c0-3;c<=c0+3;c++){if(!canStand(c,r)||unitAt(c,r))continue;const x=(c+.5)*T,y=(r+1)*T,a=Math.hypot(x-f.x,y-f.y),b=Math.hypot(x-g.x,g.y>y?g.y-y:g.y<y-T*1.2?y-T*1.2-g.y:0)+T*0.12;
+  const q=Math.min(a,b)-(d.cur&&d.cur.c===c&&d.cur.r===r?T*0.08:0);if(q<bd){bd=q;best={c,r};}}
+ return best;}
 const fingerW=d=>({x:cam.x+d.sx/Z,y:cam.y+d.sy/Z});
-function dragTarget(d){if(d.sy>=PANEL)return null;const f=feetW(d);
+function dragTarget(d){if(d.sy>=PANEL)return null;if(d.unit)return d.cur=unitCell(d);const f=feetW(d);
  if(d.cur&&canStand(d.cur.c,d.cur.r)&&!unitAt(d.cur.c,d.cur.r)&&Math.hypot((d.cur.c+.5)*T-f.x,((d.cur.r+1)*T-f.y)*0.8)<T*0.58)return d.cur;
- d.cur=nearestCell(f.x,f.y,T*(d.unit?UNIT_R:2),false);return d.cur;}
+ d.cur=nearestCell(f.x,f.y,T*2,false);return d.cur;}
 function flickVel(d){const now=performance.now(),h=d.hist.filter(q=>now-q.t<110);if(h.length<2)return{vx:0,vy:0};const a=h[0],b=h[h.length-1],dt=Math.max(16,b.t-a.t)/1000;return{vx:(b.x-a.x)/dt,vy:(b.y-a.y)/dt};}
+let LSC=1.95;
 function launch(u,x0,y0,cell){const x1=(cell.c+.5)*T,y1=(cell.r+1)*T,dist=Math.hypot(x1-x0,y1-y0);u.c=cell.c;u.r=cell.r;
- u.fly={x0,y0,x1,y1,t:0,up:0.15+Math.min(0.12,dist/3500),hang:0.17,drop:0.13,dir:x1>=x0?1:-1,s0:1.95/hsOf(u.type)};u.flS=u.fly.s0;u.face=u.face||1;}
+ u.fly={x0,y0,x1,y1,t:0,up:0.15+Math.min(0.12,dist/3500),hang:0.17,drop:0.13,dir:x1>=x0?1:-1,s0:LSC/hsOf(u.type)};u.flS=u.fly.s0;u.face=u.face||1;}
 const canSkill=u=>!!u&&!(u.spT>0)&&!u.fly&&!isDrag(u)&&u.hp>0&&G.energy>=HEROES[u.type].spc;
 const skillUnit=type=>G.units.find(u=>u.type===type&&canSkill(u));
 function skillCaster(d){if(!d)return null;if(d.unit)return d.unit;return G.units.find(u=>u.type===d.type&&!isDrag(u)&&!u.fly&&u.hp>0)||null;}
 function skillHover(d){if(!d||d.sy>=PANEL)return null;const cs=skillCaster(d);if(!cs)return null;const g=fingerW(d);let best=null,bd=1e9;
  for(const u of G.units){if(isDrag(u)||u.fly||u.hp<=0)continue;if(d.unit&&u===d.unit)continue;
-  const dx=Math.abs(g.x-u.x),dy=g.y-(u.y-30*K);if(dx<T*0.72&&Math.abs(dy)<T*0.95&&dx+Math.abs(dy)*0.5<bd){bd=dx+Math.abs(dy)*0.5;best=u;}}
+  const dx=Math.abs(g.x-u.x),dy=g.y-(u.y-30*K);if(dx<T*(d.unit?0.5:0.72)&&Math.abs(dy)<T*0.95&&dx+Math.abs(dy)*0.5<bd){bd=dx+Math.abs(dy)*0.5;best=u;}}
  return best;}
 /* 必殺技の効果が出る範囲(重ねたときの表示用) */
 const SP_AT={xshion:1,xnoel:1,xeclair:1,xazura:1,xbrunhilde:1,brunhilde:1,lucre:1,seika:1,sylvia:1,oriha:1,shion:1,noel:1};
@@ -1075,9 +1082,9 @@ cv.addEventListener('pointerdown',ev=>{
   ptr={mode:'pan',sx:p.x,sy:p.y,cx:cam.x,cy:cam.y};
  }
 });
-/* 場のキャラは触るとすぐつかめる。間違えてつかんだときのために、QUICK秒より早く離すか、置ける場所の近く(UNIT_R)で離さなければ元の場所へもどす */
-const QUICK=0.22,UNIT_R=1.2;
-function grabUnit(u,p,wx,wy){if(u.fly){u.x=u.fly.x1;u.y=u.fly.y1;u.fly=null;u.spin=0;}drag={type:u.type,unit:u,cur:{c:u.c,r:u.r},from:{c:u.c,r:u.r},px:p.x,py:p.y,mv:0,sx:p.x,sy:p.y,offX:u.x-wx,offY:Math.max(10,u.y-wy),hist:[{x:p.x,y:p.y,t:performance.now()}],t0:performance.now()};}
+/* 場のキャラは触るとすぐつかめる。間違えてつかんだときのために、QUICK秒より早く遠くへ払ったとき(画面を動かすつもり)と、置ける場所の近くで離さなかったときは元の場所へもどす */
+const QUICK=0.15,UNIT_R=1;
+function grabUnit(u,p,wx,wy){if(u.fly){u.x=u.fly.x1;u.y=u.fly.y1;u.fly=null;u.spin=0;}drag={type:u.type,unit:u,cur:{c:u.c,r:u.r},from:{c:u.c,r:u.r},px:p.x,py:p.y,mv:0,sx:p.x,sy:p.y,offX:u.x-wx,offY:u.y-wy,hist:[{x:p.x,y:p.y,t:performance.now()}],t0:performance.now()};}
 cv.addEventListener('pointermove',ev=>{const p=pos(ev);
  if(pts.has(ev.pointerId))pts.set(ev.pointerId,p);
  if(ptr&&ptr.mode==='pinch'){if(pts.size>=2){const [a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
@@ -1093,11 +1100,13 @@ function endPtr(ev){
  ptr=null;if(!drag||!G)return;const d=drag;
  const f=feetW(d),v=flickVel(d),sp=Math.hypot(v.vx,v.vy);
  let cell=null;
- if(d.sy<PANEL||sp>1300){
-  if(sp>1300){const k=Math.min(0.14,T*3/sp);cell=nearestCell(f.x+v.vx*k,f.y+v.vy*k,T*(d.unit?UNIT_R:2),false);}
+ if(d.unit)cell=dragTarget(d); /* 場のキャラは勢いで飛ばさず、指の所に置く */
+ else if(d.sy<PANEL||sp>1300){
+  if(sp>1300){const k=Math.min(0.14,T*3/sp);cell=nearestCell(f.x+v.vx*k,f.y+v.vy*k,T*2,false);}
   if(!cell&&d.sy<PANEL)cell=dragTarget(d);
  }
  drag=null;
+ LSC=d.unit?1.35:1.95;
  if(d.unit){const u=d.unit;
   const tgt=d.sy<PANEL?skillHover(d):null;
   if(tgt){u.x=f.x;u.y=f.y;const h=HEROES[u.type];
@@ -1105,8 +1114,8 @@ function endPtr(ev){
    else if(G.energy<h.spc)addText(tgt.x,tgt.y-80*K,'エナジー不足','#ffb0ff');
    else{u.spPend=true;u.spAt={x:tgt.x,y:tgt.y};}
    launch(u,f.x,f.y,d.from);return;}
-  if((performance.now()-d.t0)/1000<QUICK){u.x=f.x;u.y=f.y;launch(u,f.x,f.y,d.from);return;}
-  if(d.sy>=PANEL&&sp<=1300){const back=Math.floor(HEROES[u.type].cost/2);G.energy=Math.min(EMAX,G.energy+back);addText(u.x,u.y-60,'回収 +'+back,'#e0b0ff');G.units=G.units.filter(x=>x!==u);return;}
+  if((performance.now()-d.t0)/1000<QUICK&&(d.sy>=PANEL||d.mv>T*2.2*Z)){u.x=f.x;u.y=f.y;launch(u,f.x,f.y,d.from);return;}
+  if(d.sy>=PANEL){const back=Math.floor(HEROES[u.type].cost/2);G.energy=Math.min(EMAX,G.energy+back);addText(u.x,u.y-60,'回収 +'+back,'#e0b0ff');G.units=G.units.filter(x=>x!==u);return;}
   u.x=f.x;u.y=f.y;
   if(cell&&!unitAt(cell.c,cell.r))launch(u,f.x,f.y,cell);
   else launch(u,f.x,f.y,d.from);
@@ -1889,7 +1898,7 @@ function frame(now){
  let dt=Math.min(0.05,(now-last)/1000);last=now;T0+=dt;
  if(scene==='play'&&!G.paused){for(let i=0;i<G.speed;i++){update(dt*(drag?0.12:1));if(scene!=='play')break;}}
  if(scene==='play'&&!G.paused)tickIntro(dt);
- if(scene==='play'&&drag){const s=420*dt/Z;if(drag.sx<36)cam.x-=s;if(drag.sx>W-36)cam.x+=s;if(drag.sy<80)cam.y-=s;if(drag.sy>PANEL-50&&drag.sy<PANEL)cam.y+=s;clampCam();}
+ if(scene==='play'&&drag&&(!drag.unit||drag.mv>24)){const s=420*dt/Z;if(drag.sx<36)cam.x-=s;if(drag.sx>W-36)cam.x+=s;if(drag.sy<80)cam.y-=s;if(drag.sy>PANEL-50&&drag.sy<PANEL)cam.y+=s;clampCam();}
  shake=Math.max(0,shake-dt);
  ctx.setTransform(S*DPR,0,0,S*DPR,0,0);
  if(scene==='home'){drawHome(T0);requestAnimationFrame(frame);return;}
@@ -1908,7 +1917,7 @@ function frame(now){
  if(G.fx.some(f=>f.k==='raiflash')){const f=G.fx.find(f=>f.k==='raiflash');ctx.fillStyle='rgba(225,200,255,'+(0.6*(1-f.t/f.max))+')';ctx.fillRect(0,0,W,H);}
  if(G.fx.some(f=>f.k==='flash')){const f=G.fx.find(f=>f.k==='flash');ctx.fillStyle='rgba(255,40,40,'+(0.35*(1-f.t/f.max))+')';ctx.fillRect(0,0,W,H);}
  drawIndicators();drawHUD(T0);
- if(drag){const sc=(dragSc(drag)+Math.sin(T0*10)*0.02)*Z,gx=drag.sx,gy=drag.sy+DRAG_C*dragSc(drag)*Z,shv=scene==='play'&&skillHover(drag),scs=shv&&skillCaster(drag),okv=shv&&scs&&!(scs.spT>0)&&G.energy>=HEROES[scs.type].spc;
+ if(drag){const sc=(dragSc(drag)+Math.sin(T0*10)*0.02)*Z,ft=feetW(drag),gx=(ft.x-cam.x)*Z,gy=(ft.y-cam.y)*Z,shv=scene==='play'&&skillHover(drag),scs=shv&&skillCaster(drag),okv=shv&&scs&&!(scs.spT>0)&&G.energy>=HEROES[scs.type].spc;
   ctx.save();ctx.globalAlpha=0.96;ctx.translate(gx,gy);ctx.rotate(Math.sin(T0*6)*0.05);if(okv){ctx.shadowColor='rgba(255,220,90,.95)';ctx.shadowBlur=18+8*Math.sin(T0*10);}drawHero(drag.type,0,0,sc,T0,0,drag.unit?drag.unit.face:1);ctx.restore();
   const nm=HEROES[drag.type].name;ctx.font='bold 15px '+FONT;const tw=ctx.measureText(nm).width+18;ctx.fillStyle='rgba(30,20,10,.75)';rr(gx-tw/2,gy-76*sc-24,tw,24,12);ctx.fill();txt(nm,gx,gy-76*sc-12,15,'#fff','center',null);}
  if(G.banner){const k=Math.min(1,G.banner.t*2);ctx.globalAlpha=k;const by=G.intro?-148:0;ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,300+by,W,96);if(G.banner.sub)txt(G.banner.sub,W/2,322+by,16,'#fff');txt(G.banner.text,W/2,(G.banner.sub?360:348)+by,36,G.banner.c||'#ffe05a','center','#3a1a08',7);ctx.globalAlpha=1;}
