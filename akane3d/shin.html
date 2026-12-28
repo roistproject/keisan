@@ -29,8 +29,8 @@ const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new 
 S.add(new T.HemisphereLight('#ffffff','#f1dfe0',2.1));const sun=new T.DirectionalLight('#fff3e4',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.56,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#c3ccd2'}));floor.position.y=-.003;S.add(floor);
 // 読み込み(進み具合つき)
-const r=await fetch('akane2.glb?v=0c5051a9');if(!r.ok)throw Error('akane2.glb '+r.status);
-const rd=r.body.getReader(),part=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;part.push(value);got+=value.length;msg.textContent='読み込み中 '+Math.min(100,Math.round(got/17612528*100))+'%'}
+const r=await fetch('akane2.glb?v=bd4efc90');if(!r.ok)throw Error('akane2.glb '+r.status);
+const rd=r.body.getReader(),part=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;part.push(value);got+=value.length;msg.textContent='読み込み中 '+Math.min(100,Math.round(got/17592288*100))+'%'}
 const g=await new GLTFLoader().parseAsync(await new Blob(part).arrayBuffer(),'');
 // アニメ調の2段の陰と、輪郭線
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
@@ -99,7 +99,7 @@ addEventListener('resize',size);size();
 const hd=new T.Vector3();let last=0;
 function step(dt){if(play){dt*=slow;MX.update(dt);sway(dt);const A=mv=='三連撃';ATK.t=A?act[mv].time:-1;slashes(dt);for(const q of['L','R']){const k=KT[q];k.w=cl((k.w||0)+(base(mv)=='三連撃'?dt:-dt)*8);k.visible=k.w>0;k.scale.setScalar(Math.max(.01,k.w))}}// 顔を見ているときは、頭の動きをゆっくり追う
 if(now=='顔'){bone.Head.getWorldPosition(hd);const d=(hd.y-1.70)-hy;const m=d*Math.min(1,dt*5);hy+=m;C.target.y+=m;cam.position.y+=m}}
-const hf=new T.Vector3(),hr=new T.Vector3(),hq=new T.Quaternion();function draw(ms){if(KAO.mayu){bone.Head.getWorldQuaternion(hq);hf.set(0,0,1).applyQuaternion(hq.multiply(HQ));const c=hf.dot(hd2.subVectors(cam.position,bone.Head.getWorldPosition(hd3)).normalize());KAO.mayu.material.opacity=.75*cl((c-.78)/.14);KAO.mayu.material.alphaTest=.01;KAO.mayu.visible=c>.78;hr.set(1,0,0).applyQuaternion(hq);const sd=hr.dot(hd2),as=Math.abs(sd);for(const o of KAO){const n=o.name;if(/maeyoko|hosoke|maegami|yokoge/.test(n))o.visible=as<.955;else if(/yokoS/.test(n))o.visible=as>=.955;else if(/tooge/.test(n))o.visible=as>.95&&(sd>0)==/R$/.test(n)}}if(ms!==undefined){const dt=Math.min(.05,(ms-last)/1000);last=ms;step(Math.max(0,dt))}C.update();sun.position.copy(cam.position).sub(C.target).normalize().multiplyScalar(3).add(new T.Vector3(.8,1.6,0).applyQuaternion(cam.quaternion));R.render(S,cam)}
+const hf=new T.Vector3(),hr=new T.Vector3(),hq=new T.Quaternion();function draw(ms){if(KAO.mayu){bone.Head.getWorldQuaternion(hq);hf.set(0,0,1).applyQuaternion(hq.multiply(HQ));const c=hf.dot(hd2.subVectors(cam.position,bone.Head.getWorldPosition(hd3)).normalize());KAO.mayu.material.opacity=.75*cl((c-.78)/.14);KAO.mayu.material.alphaTest=.01;KAO.mayu.visible=c>.78;hr.set(1,0,0).applyQuaternion(hq);const sd=hr.dot(hd2),as=Math.abs(sd),u=cl((as-.68)/.17),a=u*u*(3-2*u);for(const o of KAO){const n=o.name;let w=-1;if(/maeyoko|hosoke/.test(n))w=as>.985?0:cl(2-2*a);else if(/maegami|yokoge/.test(n))w=cl(2-2*a);else if(/yokoS/.test(n))w=cl(2*a);else if(/tooge/.test(n))w=(sd>0)==/R$/.test(n)?cl((as-.86)/.09):0;if(w>=0){o.visible=w>.01;const m=o.material;m.transparent=true;m.opacity=w;m.alphaTest=.4*Math.max(w,.02);o.renderOrder=w<1?3:2}}}if(ms!==undefined){const dt=Math.min(.05,(ms-last)/1000);last=ms;step(Math.max(0,dt))}C.update();sun.position.copy(cam.position).sub(C.target).normalize().multiplyScalar(3).add(new T.Vector3(.8,1.6,0).applyQuaternion(cam.quaternion));R.render(S,cam)}
 msg.remove();R.setAnimationLoop(draw);
 window.view={go,draw,step,motion,bone,line,act,MX,ATK,KT,C,cam,S,R,stop:()=>R.setAnimationLoop(null)};
 }catch(e){console.error(e);msg.textContent='表示できませんでした。ページを開き直してください。('+e.message+')'}
