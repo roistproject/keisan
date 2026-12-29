@@ -488,7 +488,7 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
     c.font = `600 ${fs - 1}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;
     for (const g of GATES) { const off = g.id == 'honmaru' ? [0, 10] : g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
     label('天守', mx(0), mz(-108) - fs - 2, '#cfe0ff');
-    if (opt.raids) { c.font = `700 ${fs - 2}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; for (const a of ATTACKS) { const [x, z] = a.route[0]; label('奇襲 ' + mmss(a.at), mx(x), mz(z) - fs * 2.6, '#ff9a8a'); } c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; }
+    if (opt.raids) { c.font = `700 ${fs - 2}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; for (const a of ATTACKS) { const [x, z] = a.route[a.id == 'kiba' ? 2 : 0]; label('奇襲 ' + mmss(a.at), mx(x) + (a.id == 'kiba' ? fs * 1.2 : 0), mz(z) - fs * 2.6, '#ff9a8a'); } c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; }
     label('堀', mx(-FACE - MOAT.gap - MOAT.w / 2), mz(-20), '#d6ecff');
     label('川', mx(riverX(-60)), mz(-60), '#d6ecff');
     label('森', mx(BOUNDS.x0 + 18), mz(100), '#cfe8c8');
