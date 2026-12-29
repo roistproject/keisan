@@ -89,7 +89,7 @@ const line=new T.SkinnedMesh(mesh.geometry,ink);line.frustumCulled=false;mesh.pa
 const C=new OrbitControls(cam,R.domElement);C.enableDamping=true;C.minDistance=.5;C.maxDistance=9;C.maxPolarAngle=1.72;C.autoRotateSpeed=2.5;
 // 動き:Meshyで付けた5つ。切り替えは0.25秒でなめらかにつなぐ
 const MX=new T.AnimationMixer(g.scene),MV={待機:['Idle_3',0],歩く:['Walking_Woman',1.1],歩く2:['Walking',1.2],月:['Idle_3',1.0]},act={};let mv='待機',play=true;
-for(const k in MV){act[k]=MX.clipAction(T.AnimationClip.findByName(g.animations,MV[k][0]));act[k].play().setEffectiveWeight(k==mv?1:0).setEffectiveTimeScale(k=='歩く'?.8:1)}
+for(const k in MV){act[k]=MX.clipAction(k=='月'?T.AnimationClip.findByName(g.animations,MV[k][0]).clone():T.AnimationClip.findByName(g.animations,MV[k][0]));act[k].play().setEffectiveWeight(k==mv?1:0).setEffectiveTimeScale(k=='歩く'?.8:1)}
 function motion(k){if(k!=mv){act[k].reset().play().setEffectiveWeight(1).crossFadeFrom(act[mv],.25,false);mv=k;C.maxPolarAngle=k=='月'?1.60:1.72;if(now)go(now)}play=true;mark()}
 // 髪と袖:骨の先をばねで追わせ、動きに少し遅れて揺らす。kは戻る強さ、cは揺れの収まり、gは重さ、limは傾きの上限
 const KD={hair:{k:190,c:14,g:0,wd:1.1,lim:.22},cape:{k:120,c:11,g:.6,wd:1.4,lim:.32},skirt:{k:120,c:11,g:.8,wd:.25,lim:.26}};
@@ -272,7 +272,7 @@ const br=Math.sin(ph*1.55);negi*=Math.exp(-dt*2.2);const ng=Math.sin(Math.min(1,
 for(const[n,a]of[['Spine1',1.1],['Spine2',1.4],['Neck',-.9]]){const b=bone[n];if(b)b.quaternion.multiply(Q().setFromAxisAngle(X1,-br*a*D*k))}
 g.scene.position.copy(cen).multiplyScalar(k);g.scene.position.y+=Math.sin(k*Math.PI)*.16;g.scene.quaternion.copy(I0).slerp(mq,k);g.scene.updateMatrixWorld(true);
 UL.uUp.value.set(0,1,0).applyQuaternion(s1q.copy(rq.Hips).invert()).applyQuaternion(bone.Hips.getWorldQuaternion(sq));if(k<.02)UL.uUp.value.set(0,1,0);UL.uUp.value.lerp(Y1,1-k).normalize();NE.v=ea((k-.5)*2);nuno.material.polygonOffset=k<.5;UM.uNe.value=ea((k-.85)/.15);UM.uMw.value.compose(cen,mq,v.set(1,1,1));UM.uMi.value.copy(UM.uMw.value).invert();WD.set(k,0,-(1-k))}};return N})();
-function step(dt){if(play){NO.mae();MX.update(dt);legs(dt);arms(dt);TU.run(dt);me(dt);NO.run(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt);NU(dt)}// 顔を見ているときは、頭の動きをゆっくり追う
+function step(dt){if(play&&dt>0){NO.mae();MX.update(dt);legs(dt);arms(dt);TU.run(dt);me(dt);NO.run(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt);NU(dt)}// 顔を見ているときは、頭の動きをゆっくり追う
 if(now=='顔'&&mv!='月'){bone.Head.getWorldPosition(hd);const d=(hd.y-HY0)-hy;const m=d*Math.min(1,dt*5);hy+=m;C.target.y+=m;cam.position.y+=m}}
 function draw(ms){if(ms!==undefined){const dt=Math.min(.05,(ms-last)/1000);last=ms;step(Math.max(0,dt))}for(let i=0;i<2;i++){UL.uHA.value[i].copy(LG[i][2]);UL.uKA.value[i].copy(LG[i][3])}C.update();sun.position.copy(cam.position).sub(C.target).normalize().multiplyScalar(3).add(new T.Vector3(.8,1.6,0).applyQuaternion(cam.quaternion));R.render(S,cam)}
 msg.remove();R.setAnimationLoop(draw);
