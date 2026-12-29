@@ -115,12 +115,24 @@ const boxPush = (o, r, b) => {
   if (i == 0) o.x = b[0] - r; else if (i == 1) o.x = b[1] + r; else if (i == 2) o.z = b[2] - r; else o.z = b[3] + r;
 };
 // o を (nx,nz) へ動かす。壁・柵・水に入らないように止める
+// 近くの当たり判定だけ調べるための升目(12m四方)
+let GRID = null; const GS = 12;
+function grid() {
+  const n = BOXES.length + CIRCS.length + RINGS.length;
+  if (GRID && GRID.n == n) return GRID;
+  const m = new Map(), put = (x0, x1, z0, z1, k, it) => { for (let gx = Math.floor((x0 - 2) / GS); gx <= Math.floor((x1 + 2) / GS); gx++) for (let gz = Math.floor((z0 - 2) / GS); gz <= Math.floor((z1 + 2) / GS); gz++) { const key = gx + ',' + gz; if (!m.has(key)) m.set(key, { b: [], c: [], r: [] }); m.get(key)[k].push(it); } };
+  for (const b of BOXES) put(b[0], b[1], b[2], b[3], 'b', b);
+  for (const c of CIRCS) put(c[0] - c[2], c[0] + c[2], c[1] - c[2], c[1] + c[2], 'c', c);
+  for (const g of RINGS) put(g.x - g.r - 1, g.x + g.r + 1, g.z - g.r - 1, g.z + g.r + 1, 'r', g);
+  return GRID = { m, n };
+}
+const EMPTY = { b: [], c: [], r: [] };
 export function collide(o, nx, nz, r = .4) {
-  const p = { x: nx, z: nz };
+  const p = { x: nx, z: nz }, cell = grid().m.get(Math.floor(nx / GS) + ',' + Math.floor(nz / GS)) || EMPTY;
   for (let it = 0; it < 2; it++) {
-    for (const b of BOXES) boxPush(p, r, b);
-    for (const c of CIRCS) { const dx = p.x - c[0], dz = p.z - c[1], d = Math.hypot(dx, dz), m = c[2] + r; if (d < m && d > 1e-4) { p.x = c[0] + dx / d * m; p.z = c[1] + dz / d * m; } }
-    for (const g of RINGS) {
+    for (const b of cell.b) boxPush(p, r, b);
+    for (const c of cell.c) { const dx = p.x - c[0], dz = p.z - c[1], d = Math.hypot(dx, dz), m = c[2] + r; if (d < m && d > 1e-4) { p.x = c[0] + dx / d * m; p.z = c[1] + dz / d * m; } }
+    for (const g of cell.r) {
       const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz);
       if (d > 0 && Math.abs(d - g.r) < .3 + r) {
         const a = Math.atan2(dx, dz);
@@ -350,7 +362,7 @@ export function buildMap(T, S, opt = {}) {
       // 攻城のための丸太(破城槌)
       for (const s of [-1, 1]) { const rx = p.x + s * 17, rz = p.z - 10, ry = H(rx, rz); box(2.6, .4, 6, rx, ry + .9, rz, WOOD2, true); for (const a of [-1, 1]) for (const b of [-2, 2]) { const w = cyl(.55, .55, .3, rx + a * 1.4, ry + .55, rz + b, WOOD, 10); w.rotation.z = Math.PI / 2; } const lg = cyl(.5, .5, 7, rx, ry + 1.7, rz, WOOD, 10); lg.rotation.x = Math.PI / 2; cone(.55, 1, rx, ry + 1.7, rz - 4, L('#5a5a62'), 10).rotation.x = -Math.PI / 2; }
     } else if (p.kind != 'boss') {
-      flag(p.x, y, p.z, p.side, 1.3);
+      p.flag = flag(p.x, y, p.z, p.side, 1.3); p.flag.material = p.flag.material.clone();
     }
     // 隊長がいる場所の印(赤い輪)。総大将は大きめの紫
     const mk = new T.Mesh(new T.RingGeometry(p.kind == 'boss' ? 3.4 : 1.9, p.kind == 'boss' ? 4 : 2.3, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: p.side == 'ally' ? '#3f86f0' : p.kind == 'boss' ? '#b04ae0' : '#ff4a3a', transparent: true, opacity: .75, depthWrite: false }));
@@ -451,7 +463,7 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
   // 天守
   c.fillStyle = '#3f5f96'; c.fillRect(mx(-13), mz(-108), 26 * s, 16 * s);
   // 門
-  for (const g of GATES) { c.fillStyle = '#ffd35c'; const a = g.w / 2 + 1; if (g.axis == 'z') c.fillRect(mx(g.x - a), mz(g.z) - Math.max(2, 2 * s), 2 * a * s, Math.max(4, 4 * s)); else c.fillRect(mx(g.x) - Math.max(2, 2 * s), mz(g.z - a), Math.max(4, 4 * s), 2 * a * s); }
+  for (const g of GATES) { c.fillStyle = opt.gateOpen ? (opt.gateOpen[g.id] ? '#5fe08a' : '#ff5a4a') : '#ffd35c'; const a = g.w / 2 + 1; if (g.axis == 'z') c.fillRect(mx(g.x - a), mz(g.z) - Math.max(2, 2 * s), 2 * a * s, Math.max(4, 4 * s)); else c.fillRect(mx(g.x) - Math.max(2, 2 * s), mz(g.z - a), Math.max(4, 4 * s), 2 * a * s); }
   // 拠点
   for (const p of PLACES) {
     const st = opt.state?.[p.id], side = st || p.side;
@@ -503,41 +515,42 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
 }
 
 // ---------------- 敵の配置 ----------------
-// 兵の種類
+// 兵の種類。model には3Dモデル(GLB)ができたらファイル名を書く(空なら仮の人形)
 export const UNITS = {
-  hei: { name: '兵士', hp: 2, body: '#9a6fd6', helm: '#7c8393', sc: 1 },
-  yumi: { name: '弓兵', hp: 2, body: '#6fae5a', helm: '#4e6b3f', sc: 1, range: 14, note: '遠くから矢を撃つ' },
-  tate: { name: '盾兵', hp: 5, body: '#8486ad', helm: '#55586f', sc: 1.15, note: '前からの攻撃をはじく。横や後ろから' },
-  mikata: { name: '味方の兵', hp: 3, body: '#4f8fe8', helm: '#d8dfe9', sc: 1 },
+  hei: { name: 'こん棒のゴブリン', hp: 2, body: '#7d8fb3', helm: '#7a5a3a', sc: 1, model: '' },
+  tate: { name: '剣と盾のゴブリン', hp: 5, body: '#7d8fb3', helm: '#8a8f99', sc: 1.1, model: '', note: '前からの攻撃をはじく。横や後ろから' },
+  yumi: { name: '弓のゴブリン', hp: 2, body: '#7d8fb3', helm: '#4e6b3f', sc: 1, range: 14, model: '', note: '遠くから矢を撃つ' },
+  okami: { name: '狼', hp: 2, body: '#8a8f98', helm: '#6d7179', sc: 1, model: '', note: '足が速く、飛びかかってくる' },
+  komori: { name: 'コウモリ', hp: 1, body: '#5a4470', helm: '#5a4470', sc: .75, model: '', note: '空を飛ぶ。弱いが数が多い' },
+  mikata: { name: '味方の兵', hp: 3, body: '#4f8fe8', helm: '#d8dfe9', sc: 1, model: '' },
 };
-// 隊長(拠点を守る。たおすとその拠点を落とせる)。将は二の丸の強い隊長
+// 隊長(拠点を守る。たおすとその拠点を落とせる)。strong の付いた隊長は「将」で、体力が1.5倍
 export const CAPTAINS = {
-  ken: { name: '剣の隊長', hp: 16, note: '近づくと3回切りつける' },
-  yari: { name: '槍の隊長', hp: 18, note: '遠くから一直線に突進してくる' },
-  yumi: { name: '弓の隊長', hp: 14, note: '離れて3本まとめて矢を撃つ' },
-  tate: { name: '大盾の隊長', hp: 26, note: '大きな盾で前を守る。かたい' },
-  jutsu: { name: '術の隊長', hp: 16, note: '地面に赤い輪を出して爆発させる。兵を呼ぶ' },
-  boss: { name: '敵の総大将', hp: 120, note: 'たたきつけ・突進・術。体力が半分で護衛を呼ぶ' },
+  orc: { name: '大槌のオーク', hp: 18, model: '', note: '大槌をふり上げてたたきつける' },
+  ookami: { name: '大狼', hp: 16, model: '', note: '遠くから一直線に突進してくる' },
+  harpy: { name: 'ハーピー', hp: 14, model: '', note: '空を飛び、羽を3本まとめて飛ばす。急降下もする' },
+  golem: { name: 'ゴーレム', hp: 28, model: '', note: '動きはおそいが、かたくて地面をたたく範囲が広い' },
+  dragon: { name: 'ドラゴン', hp: 120, model: '', note: '敵の総大将。たたきつけ・突進。体力が減ると手下を呼ぶ' },
 };
 // 配置。at は拠点、x,z は野や城壁の上。cap は隊長の種類、strong は将(強い隊長)
 // spawn は隊長が生きているあいだ、兵がわいてくる間隔(秒)と上限
 export const FORCES = [
   // 城の外の砦
-  { at: 'seki', cap: 'tate', hei: 8, tate: 6, spawn: [7, 12], note: '中央の道をふさぐ。左右の砦から回ってもよい' },
-  { at: 'mori', cap: 'yari', hei: 10, yumi: 2, spawn: [8, 12], note: '森の中から弓兵が狙ってくる' },
-  { at: 'kawa', cap: 'ken', hei: 12, spawn: [8, 12] },
-  { at: 'oka', cap: 'yumi', hei: 6, yumi: 6, spawn: [9, 10], note: '丘の上から下の道へ矢を撃つ' },
-  { at: 'fune', cap: 'jutsu', hei: 10, spawn: [6, 14], note: '舟で兵がどんどん来る。早めに落とす' },
+  { at: 'seki', cap: 'orc', hei: 8, tate: 6, spawn: [7, 12], note: '中央の道をふさぐ。左右の砦から回ってもよい' },
+  { at: 'mori', cap: 'ookami', hei: 6, okami: 4, yumi: 2, spawn: [8, 12], note: '森の中から弓兵が狙ってくる' },
+  { at: 'kawa', cap: 'golem', hei: 12, spawn: [8, 12] },
+  { at: 'oka', cap: 'harpy', hei: 6, yumi: 6, spawn: [9, 10], note: '丘の上から下の道へ矢を撃つ' },
+  { at: 'fune', cap: 'orc', hei: 8, komori: 4, spawn: [6, 14], note: '舟で兵がどんどん来る。早めに落とす' },
   // 二の丸
-  { at: 'musha', cap: 'tate', strong: true, hei: 10, tate: 8, spawn: [6, 14], note: '大手門を入ってすぐの大きな戦い' },
-  { at: 'nishi', cap: 'yari', strong: true, hei: 12, spawn: [7, 12] },
-  { at: 'higashi', cap: 'ken', strong: true, hei: 12, spawn: [7, 12] },
-  { at: 'hyoro', cap: 'ken', hei: 10, spawn: [8, 10], note: '落とすと食べ物が出て体力が戻る' },
-  { at: 'yumi', cap: 'yumi', strong: true, hei: 6, yumi: 8, spawn: [8, 10], note: '櫓の上から二の丸に矢がふる。落とすと止まる' },
+  { at: 'musha', cap: 'golem', strong: true, hei: 10, tate: 8, spawn: [6, 14], note: '大手門を入ってすぐの大きな戦い' },
+  { at: 'nishi', cap: 'ookami', strong: true, hei: 8, okami: 4, spawn: [7, 12] },
+  { at: 'higashi', cap: 'orc', strong: true, hei: 12, spawn: [7, 12] },
+  { at: 'hyoro', cap: 'orc', hei: 10, spawn: [8, 10], note: '落とすと食べ物が出て体力が戻る' },
+  { at: 'yumi', cap: 'harpy', strong: true, hei: 4, yumi: 8, komori: 4, spawn: [8, 10], note: '櫓の上から二の丸に矢がふる。落とすと止まる' },
   // 本丸
-  { at: 'taisho', cap: 'boss', guards: ['ken', 'yari'], hei: 8, tate: 6, note: '総大将と護衛の将2人' },
+  { at: 'taisho', cap: 'dragon', guards: ['golem', 'orc'], hei: 6, tate: 6, komori: 6, note: '総大将のドラゴンと護衛の将2人' },
   // 野の見回り
-  { name: '本陣前の見回り', x: 0, z: 80, R: 7, hei: 6, note: '最初の小さな戦い' },
+  { name: '本陣前の見回り', x: 0, z: 80, R: 7, hei: 4, okami: 2, note: '最初の小さな戦い' },
   { name: '西の道の見回り', x: -44, z: 82, R: 6, hei: 6 },
   { name: '東の道の見回り', x: 44, z: 82, R: 6, hei: 6 },
   { name: '大手橋の守り', x: 0, z: 24, R: 6, hei: 6, tate: 6 },
@@ -563,12 +576,12 @@ export function placeForces() {
   for (const f of FORCES) {
     const p = f.at ? byId[f.at] : null, cx = p ? capSpot(p).x : f.x, cz = p ? capSpot(p).z : f.z, R = p ? p.r - 2 : f.R, group = p ? p.name : f.name, side = f.side || 'enemy';
     if (p && f.cap) {
-      if (f.cap == 'boss') {
-        out.push({ k: 'boss', cap: 'boss', x: cx, z: cz, group, side, sc: 3.1 });
+      if (f.cap == 'dragon') {
+        out.push({ k: 'boss', cap: 'dragon', x: cx, z: cz, group, side, sc: 3.1 });
         (f.guards || []).forEach((g, i) => out.push({ k: 'cap', cap: g, strong: true, x: cx + (i ? 5 : -5), z: cz + 3, group, side, sc: 1.9 }));
       } else out.push({ k: 'cap', cap: f.cap, strong: !!f.strong, x: cx, z: cz, group, side, sc: f.strong ? 1.95 : 1.75 });
     }
-    for (const type of ['tate', 'yumi', 'hei', 'mikata']) {
+    for (const type of ['tate', 'yumi', 'hei', 'okami', 'komori', 'mikata']) {
       const n = f[type] || 0;
       for (let i = 0; i < n; i++) {
         if (f.wall) { // 壁の上:決めた点のあいだに等間隔
@@ -592,16 +605,18 @@ export function placeForces() {
 // 拠点の守りを短い文に(例:槍の隊長・兵12)
 export function forceLine(id) {
   const f = FORCES.find(f => f.at == id); if (!f) return '';
-  const n = (f.hei || 0) + (f.yumi || 0) + (f.tate || 0), cap = f.cap == 'boss' ? '総大将+護衛の将2' : CAPTAINS[f.cap].name.replace('隊長', f.strong ? '将' : '隊長');
-  return `${cap}・兵${n}`;
+  const n = (f.hei || 0) + (f.yumi || 0) + (f.tate || 0) + (f.okami || 0) + (f.komori || 0), cap = f.cap == 'dragon' ? 'ドラゴン+護衛の将2' : CAPTAINS[f.cap].name + (f.strong ? 'の将' : '');
+  return `${cap}・手下${n}`;
 }
 // 数のまとめ(地図の説明用)
 export function forceSummary() {
-  const s = { hei: 0, yumi: 0, tate: 0, cap: 0 };
-  for (const f of FORCES) { if (f.side == 'ally') continue; s.hei += f.hei || 0; s.yumi += f.yumi || 0; s.tate += f.tate || 0; if (f.cap) s.cap += 1 + (f.guards?.length || 0); }
+  const s = { hei: 0, yumi: 0, tate: 0, okami: 0, komori: 0, cap: 0 };
+  for (const f of FORCES) { if (f.side == 'ally') continue; for (const k of ['hei', 'yumi', 'tate', 'okami', 'komori']) s[k] += f[k] || 0; if (f.cap) s.cap += 1 + (f.guards?.length || 0); }
   return s;
 }
 
+// 隊長の仮の色 [体, 頭]
+export const CAPLOOK = { orc: ['#b0674e', '#6e4a35'], ookami: ['#8a8f98', '#5d6168'], harpy: ['#9a62b8', '#c9c9d6'], golem: ['#8d8a82', '#6f6c66'], dragon: ['#7a2e34', '#4a1e24'] };
 // 敵を3Dで立たせる(地図を見るための人形。動きはゲームで付ける)
 export function buildForces(T, S) {
   const list = placeForces();
@@ -614,8 +629,8 @@ export function buildForces(T, S) {
   const c = new T.Color();
   list.forEach((u, i) => {
     let b, h, e = '#1b1630';
-    if (u.k == 'boss') { b = '#4a3a78'; h = '#2d2840'; e = '#ff3a3a'; }
-    else if (u.k == 'cap') { b = u.strong ? '#b8323a' : '#e0524a'; h = '#e2b64a'; }
+    if (u.k == 'boss') { b = '#7a2e34'; h = '#4a1e24'; e = '#ffcc33'; }
+    else if (u.k == 'cap') { [b, h] = CAPLOOK[u.cap]; e = '#ffd24a'; }
     else { const U = UNITS[u.k]; b = U.body; h = U.helm; u.sc = U.sc; }
     body.setColorAt(i, c.set(b)); helm.setColorAt(i, c.set(h)); eyeL.setColorAt(i, c.set(e)); eyeR.setColorAt(i, c.set(e));
     u.ph = i * 1.7; u.yaw = Math.atan2(START.x - u.x, START.z - u.z);
@@ -626,23 +641,24 @@ export function buildForces(T, S) {
   const gold = new T.MeshToonMaterial({ color: '#f2c24a', gradientMap: ramp }), bone = new T.MeshToonMaterial({ color: '#fff4d0', gradientMap: ramp }), wood = new T.MeshToonMaterial({ color: '#8a5f42', gradientMap: ramp }), shield = new T.MeshToonMaterial({ color: '#b9bcd0', gradientMap: ramp });
   for (const u of list) {
     const g = new T.Group();
-    if (u.k == 'cap') for (const s of [-1, 1]) { const m = new T.Mesh(new T.ConeGeometry(.06, .3, 6), bone); m.position.set(s * .22, .66, .05); m.rotation.z = -s * .5; g.add(m); }
+    if (u.k == 'cap' && u.cap == 'orc') { for (const s of [-1, 1]) { const m = new T.Mesh(new T.ConeGeometry(.05, .18, 5), bone); m.position.set(s * .12, .12, .38); m.rotation.x = -.6; g.add(m); } const h = new T.Mesh(new T.BoxGeometry(.28, .22, .22), shield); h.position.set(.5, .75, .1); g.add(h); const st = new T.Mesh(new T.CylinderGeometry(.03, .03, .8, 5), wood); st.position.set(.5, .38, .1); g.add(st); }
+    if (u.k == 'cap' && u.cap == 'ookami' || u.k == 'okami') for (const s of [-1, 1]) { const m = new T.Mesh(new T.ConeGeometry(.09, .22, 4), new T.MeshToonMaterial({ color: '#5d6168', gradientMap: ramp })); m.position.set(s * .18, .66, 0); g.add(m); }
+    if (u.k == 'cap' && u.cap == 'harpy' || u.k == 'komori') for (const s of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(.9, .45), new T.MeshToonMaterial({ color: u.k == 'komori' ? '#3f2f52' : '#7d4a9a', gradientMap: ramp, side: 2 })); m.position.set(s * .6, .45, -.05); m.rotation.z = s * .35; g.add(m); }
+    if (u.k == 'cap' && u.cap == 'golem') { const m = new T.Mesh(new T.OctahedronGeometry(.1, 0), new T.MeshBasicMaterial({ color: '#c060ff' })); m.position.set(0, .2, .41); g.add(m); }
     if (u.k == 'boss') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, m = new T.Mesh(new T.ConeGeometry(.05, .18, 5), gold); m.position.set(Math.sin(a) * .2, .7, Math.cos(a) * .2); g.add(m); }
-    if (u.k == 'tate' || (u.k == 'cap' && u.cap == 'tate')) { const m = new T.Mesh(new T.BoxGeometry(.62, .7, .08), shield); m.position.set(0, .22, .46); g.add(m); }
-    if (u.k == 'yumi' || (u.k == 'cap' && u.cap == 'yumi')) { const m = new T.Mesh(new T.TorusGeometry(.32, .025, 4, 10, Math.PI), wood); m.position.set(.4, .25, .15); m.rotation.set(0, Math.PI / 2, Math.PI / 2); g.add(m); }
-    if (u.k == 'cap' && u.cap == 'yari') { const m = new T.Mesh(new T.CylinderGeometry(.03, .03, 1.6, 5), wood); m.position.set(.42, .45, .1); m.rotation.x = .3; g.add(m); const t = new T.Mesh(new T.ConeGeometry(.07, .25, 5), shield); t.position.set(.42, 1.25, .34); t.rotation.x = .3; g.add(t); }
-    if (u.k == 'cap' && u.cap == 'ken') { const m = new T.Mesh(new T.BoxGeometry(.06, .8, .02), shield); m.position.set(.45, .45, .2); g.add(m); }
-    if (u.k == 'cap' && u.cap == 'jutsu') { const m = new T.Mesh(new T.OctahedronGeometry(.12, 0), new T.MeshBasicMaterial({ color: '#ff7ad9' })); m.position.set(0, 1.05, 0); g.add(m); }
+    if (u.k == 'tate') { const m = new T.Mesh(new T.BoxGeometry(.62, .7, .08), shield); m.position.set(0, .22, .46); g.add(m); }
+    if (u.k == 'yumi') { const m = new T.Mesh(new T.TorusGeometry(.32, .025, 4, 10, Math.PI), wood); m.position.set(.4, .25, .15); m.rotation.set(0, Math.PI / 2, Math.PI / 2); g.add(m); }
+
     if (g.children.length) { u.g = g; extras.add(g); }
   }
-  const D = new T.Object3D(), M0 = new T.Matrix4();
+  const D = new T.Object3D();
   // 毎コマ:近くの敵はこちらを向いて、少しはねる
   const update = (t, me) => {
     for (let i = 0; i < n; i++) {
       const u = list[i], s = (u.sc || 1) * (u.k == 'boss' ? 1 : 1), d = me ? Math.hypot(me.x - u.x, me.z - u.z) : 99;
       if (me && d < 30 && u.side != 'ally') { const a = Math.atan2(me.x - u.x, me.z - u.z); u.yaw += Math.atan2(Math.sin(a - u.yaw), Math.cos(a - u.yaw)) * .08; }
       const hop = Math.abs(Math.sin(t * 3 + u.ph)) * .06 * s;
-      D.position.set(u.x, u.y + hop, u.z); D.rotation.set(0, u.yaw, 0); D.scale.set(s, s * (1 - hop * .5), s); D.updateMatrix();
+      D.position.set(u.x, u.y + hop + (u.k == 'komori' ? 1.5 : u.cap == 'harpy' ? 1.6 : 0), u.z); D.rotation.set(0, u.yaw, 0); D.scale.set(s, s * (1 - hop * .5), s); D.updateMatrix();
       body.setMatrixAt(i, D.matrix); helm.setMatrixAt(i, D.matrix); eyeL.setMatrixAt(i, D.matrix); eyeR.setMatrixAt(i, D.matrix);
       if (u.g) { u.g.position.copy(D.position); u.g.rotation.y = u.yaw; u.g.scale.copy(D.scale); }
     }
@@ -662,10 +678,10 @@ export const RULES = {
 // 本陣をねらう奇襲隊。at は出てくる時刻(秒)、unless の拠点を先に落としていれば来ない
 // when はゲーム本編での出てくるきっかけ(マップのページでは at の時刻で試す)
 export const ATTACKS = [
-  { id: 'mori', name: '西の森の奇襲隊', at: 90, unless: 'mori', cap: 'yari', hei: 8, route: [[-62, 66], [-28, 92], [0, 90], [0, 108]], note: '西の森の砦を先に落とせば来ない' },
-  { id: 'kawa', name: '東の川の奇襲隊', at: 180, unless: 'kawa', cap: 'ken', hei: 8, tate: 2, route: [[60, 64], [28, 92], [0, 90], [0, 108]], note: '東の川の砦を先に落とせば来ない' },
-  { id: 'fune', name: '舟の伏兵', at: 300, unless: 'fune', when: '大手門が開いたとき', cap: 'jutsu', hei: 10, route: [[88, 24], [76, 42], [60, 64], [28, 92], [0, 90], [0, 108]], note: '城に入ったころに後ろから本陣をねらう' },
-  { id: 'kiba', name: '西門の騎馬隊', at: 420, when: '総大将の体力が半分になったとき', cap: 'yari', hei: 6, fast: true, route: [[-72, -56], [-94, -56], [-95, -40], [-94, 4], [-64, 14], [-40, 26], [-50, 44], [-62, 66], [-28, 92], [0, 90], [0, 108]], note: '足が速い。最後のあせる場面' },
+  { id: 'mori', name: '西の森の奇襲隊', at: 90, unless: 'mori', cap: 'ookami', hei: 4, okami: 4, route: [[-62, 66], [-28, 92], [0, 90], [0, 108]], note: '西の森の砦を先に落とせば来ない' },
+  { id: 'kawa', name: '東の川の奇襲隊', at: 180, unless: 'kawa', cap: 'orc', hei: 8, tate: 2, route: [[60, 64], [28, 92], [0, 90], [0, 108]], note: '東の川の砦を先に落とせば来ない' },
+  { id: 'fune', name: 'コウモリの群れ', at: 300, unless: 'fune', when: '大手門が開いたとき', cap: 'harpy', komori: 10, route: [[88, 24], [76, 42], [60, 64], [28, 92], [0, 90], [0, 108]], note: '城に入ったころに後ろから本陣をねらう' },
+  { id: 'kiba', name: '西門の狼の群れ', at: 420, when: '総大将の体力が半分になったとき', cap: 'ookami', okami: 8, fast: true, route: [[-72, -56], [-94, -56], [-95, -40], [-94, 4], [-64, 14], [-40, 26], [-50, 44], [-62, 66], [-28, 92], [0, 90], [0, 108]], note: '足が速い。最後のあせる場面' },
 ];
 export const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -677,10 +693,10 @@ export function raidSim(opt = {}) {
   const say = m => S.events.push(m);
   S.fire = a => {
     S.fired.add(a.id); say(`${a.name}が本陣へ向かっている!`);
-    const kinds = [...Array(a.tate || 0).fill('tate'), ...Array(a.hei || 0).fill('hei')];
+    const kinds = ['tate', 'hei', 'okami', 'komori'].flatMap(t => Array(a[t] || 0).fill(t));
     const [sx, sz] = a.route[0];
     units.push({ k: 'cap', cap: a.cap, a, x: sx, z: sz, hp: 6, i: 1, ox: 0, oz: 0, sp: a.fast ? 6.5 : 2.6 });
-    kinds.forEach((kd, j) => { const ang = j * 2.4, r = 1.4 + (j % 3) * .9; units.push({ k: kd, a, x: sx + Math.sin(ang) * r, z: sz + Math.cos(ang) * r, hp: kd == 'tate' ? 4 : 2, i: 1, ox: Math.sin(ang) * r, oz: Math.cos(ang) * r, sp: (a.fast ? 6.5 : 2.6) * (.95 + (j % 4) * .03) }); });
+    kinds.forEach((kd, j) => { const ang = j * 2.4, r = 1.4 + (j % 3) * .9; units.push({ k: kd, a, x: sx + Math.sin(ang) * r, z: sz + Math.cos(ang) * r, hp: UNITS[kd].hp, i: 1, ox: Math.sin(ang) * r, oz: Math.cos(ang) * r, sp: (a.fast ? 6.5 : 2.6) * (.95 + (j % 4) * .03) }); });
   };
   S.next = () => ATTACKS.filter(a => !S.fired.has(a.id)).sort((p, q) => p.at - q.at)[0] || null;
   S.step = (dt, me) => {
@@ -727,11 +743,11 @@ export function buildRaids(T, S) {
     for (let i = 0; i < N; i++) {
       const u = sim.units[i];
       if (!u) { body.setMatrixAt(i, M0); helm.setMatrixAt(i, M0); continue; }
-      const s = (u.k == 'cap' ? 1.75 : u.k == 'tate' ? 1.15 : 1) * (u.dead ? Math.max(0, 1 - u.dead / .4) : 1), hop = Math.abs(Math.sin(t * 9 + i)) * .12;
-      D.position.set(u.x, groundY(u.x, u.z) + hop, u.z); D.rotation.set(0, u.yaw || 0, 0); D.scale.setScalar(Math.max(1e-3, s)); D.updateMatrix();
+      const s = (u.k == 'cap' ? 1.75 : UNITS[u.k].sc) * (u.dead ? Math.max(0, 1 - u.dead / .4) : 1), hop = Math.abs(Math.sin(t * 9 + i)) * .12;
+      D.position.set(u.x, groundY(u.x, u.z) + hop + (u.k == 'komori' ? 1.5 : 0), u.z); D.rotation.set(0, u.yaw || 0, 0); D.scale.setScalar(Math.max(1e-3, s)); D.updateMatrix();
       body.setMatrixAt(i, D.matrix); helm.setMatrixAt(i, D.matrix);
-      body.setColorAt(i, c.set(u.hit > .15 ? '#ffffff' : u.k == 'cap' ? '#e0524a' : u.k == 'tate' ? UNITS.tate.body : '#b05ad6'));
-      helm.setColorAt(i, c.set(u.k == 'cap' ? '#e2b64a' : UNITS[u.k].helm));
+      body.setColorAt(i, c.set(u.hit > .15 ? '#ffffff' : u.k == 'cap' ? CAPLOOK[u.cap][0] : UNITS[u.k].body));
+      helm.setColorAt(i, c.set(u.k == 'cap' ? CAPLOOK[u.cap][1] : UNITS[u.k].helm));
     }
     for (const o of [body, helm]) { o.instanceMatrix.needsUpdate = true; o.instanceColor.needsUpdate = true; }
   };

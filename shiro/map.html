@@ -42,10 +42,10 @@ button:focus-visible{outline:3px solid #ffd35c}
 <div id="load"><b>城攻めステージ</b><span id="msg">マップを作っています</span></div>
 <script type="module">
 const $=i=>document.getElementById(i);
-const condHTML=M=>{const s=M.forceSummary();return `<b>勝ち</b>:${M.RULES.win} <b>負け</b>:${M.RULES.lose}<br><span style="color:#ff9a8a">- - ▶</span> 本陣への奇襲(数字は出てくる時刻)<br>`+`<span style="color:#c9a6ff">●</span>兵士${s.hei} <span style="color:#c4c6e0">●</span>盾兵${s.tate} <span style="color:#7fd068">●</span>弓兵${s.yumi} <span style="color:#ffd35c">●</span>隊長と将${s.cap-1} <span style="color:#d08af0">●</span>総大将<br>`+M.GATES.map(g=>`<b>${g.name}</b>:${g.cond}`).join('<br>')};
+const condHTML=M=>{const s=M.forceSummary();return `<b>勝ち</b>:${M.RULES.win} <b>負け</b>:${M.RULES.lose}<br><span style="color:#ff9a8a">- - ▶</span> 本陣への奇襲(数字は出てくる時刻)<br>`+`<span style="color:#c9a6ff">●</span>ゴブリン${s.hei} <span style="color:#c4c6e0">●</span>盾ゴブリン${s.tate} <span style="color:#7fd068">●</span>弓ゴブリン${s.yumi} <span style="color:#c9a6ff">●</span>狼${s.okami}・コウモリ${s.komori} <span style="color:#ffd35c">●</span>隊長と将${s.cap-1} <span style="color:#d08af0">●</span>ドラゴン<br>`+M.GATES.map(g=>`<b>${g.name}</b>:${g.cond}`).join('<br>')};
 try{
 const T=await import('three');
-const M=await import('./map.js?v=7');
+const M=await import('./map.js?v=8');
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.domElement.id='gl';R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
 const S=new T.Scene();S.fog=new T.Fog('#cfe0ea',80,260);const cam=new T.PerspectiveCamera(50,1,.3,700);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?62:48;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
@@ -136,7 +136,7 @@ $('load').remove();
 let last=performance.now();R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);R.render(S,cam)});
 }catch(e){console.error(e);
  // 3Dが出せない端末では、全体の地図だけ見せる
- try{const M=await import('./map.js?v=7');$('load').remove();for(const n of['who','btns','mini','tip','stick'])$(n).style.display='none';$('close').style.display='none';$('raidb').style.display='none';$('bigbar').firstElementChild.textContent='全体の地図(3Dが使えないため地図だけ表示)';
+ try{const M=await import('./map.js?v=8');$('load').remove();for(const n of['who','btns','mini','tip','stick'])$(n).style.display='none';$('close').style.display='none';$('raidb').style.display='none';$('bigbar').firstElementChild.textContent='全体の地図(3Dが使えないため地図だけ表示)';
  const big=$('big'),bc=$('bigc'),bx=bc.getContext('2d');big.style.display='block';$('conds').innerHTML=condHTML(M);
  const draw=()=>{const d=Math.min(devicePixelRatio,2),w=innerWidth,h=innerHeight;bc.width=w*d;bc.height=h*d;bx.setTransform(d,0,0,d,0,0);M.drawMap2D(bx,6,56,w-12,h-56-$('legend').offsetHeight-18,{full:true,me:{x:M.START.x,z:M.START.z,yaw:Math.PI},units:M.placeForces(),raids:true})};draw();addEventListener('resize',draw)}
  catch(e2){$('msg').textContent='読み込めませんでした。ページを開き直してください('+(e?.message||e)+')'}}
