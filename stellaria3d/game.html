@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #ffd35c}
 </style></head><body>
 <div class="hud" id="who"><b>ステラリア</b><span id="score">たおした数 0</span></div>
 <a class="hud" href="./" style="right:12px;top:12px;min-height:44px;padding:11px 14px;border-radius:22px;background:#1b1f38c0;border:2px solid #ffffffb0;color:#fff;font-size:14px;text-decoration:none">じっくり見る</a>
-<div class="hud" id="tip">左で歩きます。いっぱいまで倒して1.5秒続けると、月のゆりかごに乗って速く進みます<br>「攻撃」を続けて押すと杖の3段攻撃。月に乗ったまま押すと、前の敵へ星が飛びます</div>
+<div class="hud" id="tip">左で歩きます。しっかり2秒歩き続けると、月のゆりかごに乗って速く進みます<br>「攻撃」を続けて押すと杖の3段攻撃。月に乗ったまま押すと、前の敵へ星が飛びます</div>
 <div class="hud" style="left:14px;bottom:6px;font-size:11px;opacity:.85">3Dモデル：Meshyで作成・改変あり</div>
 <div class="hud" id="stick"><div id="knob"></div></div>
 <div class="hud" id="acts"><button id="atk">攻撃</button></div>
@@ -381,7 +381,7 @@ const homing=[],oW=V3();let moonCD=0;
 // 月の上の星:進む向きの前(左右50度)で一番近い敵を1体だけ追う。いなければまっすぐ前へ
 const pick=()=>{let b=null,bs=1e9;for(const s of slimes){if(!(!s.dead))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz),a=Math.abs(wrap(Math.atan2(dx,dz)-P.yaw));if(d>14||a>.9)continue;const sc=d+a*6;if(sc<bs){bs=sc;b=s}}return b},upd=h=>{const s=h.s;if(s&&(!s.dead))toLocal(s,h.v);else if(h.wp)h.v.copy(h.wp).applyMatrix4(chI)};
 const fwd=(d)=>V3(Math.sin(P.yaw)*d+P.x,0,Math.cos(P.yaw)*d+P.z);
-const attack=()=>{$('tip').style.opacity=0;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
+const attack=()=>{$('tip').style.opacity=0;fastT=0;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
 if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.35;const s=pick(),w0=NO.on&&NO.tt>.6?.06:.70,v=V3(),f=fwd(10),tgt={s,wp:s?null:V3(f.x,H(f.x,f.z)+.5,f.z),v,until:clock+w0+.6};upd(tgt);homing.push(tgt);NO.tk.orb.getWorldPosition(oW).applyMatrix4(chI);const c=oW.clone().lerp(v,.45);c.y+=.25;NO.ichi(v,c);HQ.push({at:clock+w0+.45,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1});return}
 if(!KO.on){if(KO.hajime()){ST.motion('攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ
@@ -400,13 +400,13 @@ const letgo=()=>{st.id=ck.id=null;st.x=st.y=0;knob()};for(const n of['touchend',
 addEventListener('keydown',e=>{key[e.code]=1;if(e.code=='KeyJ'||e.code=='Space'&&e.target.tagName!='BUTTON'){attack();e.preventDefault()}});addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});document.addEventListener('contextmenu',e=>e.preventDefault());
 // 確かめ用:?demo=walk / ride / atk / moonatk で、指の代わりに自動で動かす
 const DEMO=new URLSearchParams(location.search).get('demo');
-const look=V3(),want=V3(),RIDE_T=1.5;let gBg='';let t=0,R0=4.8;
+const look=V3(),want=V3(),RIDE_T=2.0;let gBg='';let t=0,R0=4.8;
 function step(dt,snap){if(stop_>0){stop_-=dt;dt*=.06}t+=dt;clock+=dt;time.value=t;moonCD-=dt;
 const kb=key.ShiftLeft||key.ShiftRight?1:.5;let ix=st.x+((key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0))*kb,iy=st.y+((key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0))*kb;
 if(DEMO){const a=t*.35;if(DEMO=='walk'||DEMO=='atk'){ix=Math.sin(a)*.45;iy=-Math.cos(a)*.45;if(DEMO=='atk'){ix=iy=0;if(t%2.2<dt*1.01||(t%2.2>.45&&t%2.2-dt<.45)||(t%2.2>.9&&t%2.2-dt<.9))attack()}}else if(DEMO=='ride'||DEMO=='moonatk'){ix=Math.sin(a)*1;iy=-Math.cos(a)*1;if(DEMO=='moonatk'&&t>3&&t%1<dt*1.01)attack()}}
 let l=Math.min(1,Math.hypot(ix,iy));if(l<.12)l=0;
-// 月に乗る・降りる:大きく倒して0.3秒で乗り、止まって0.3秒で降りる
-fastT=l>.9?fastT+dt:Math.max(0,fastT-dt*3);stillT=l<.12?stillT+dt:0;
+// 月に乗る・降りる:しっかり歩き続けて2秒で乗り(攻撃するとやり直し)、止まって0.3秒で降りる
+fastT=!KO.on&&l>.62&&P.sp>1?fastT+dt:KO.on?0:Math.max(0,fastT-dt*3);stillT=l<.12?stillT+dt:0;
 if(!ride&&!KO.on&&fastT>RIDE_T){ride=true;fastT=0;ST.motion('月')}
 {const g=ride||fastT<.05?'':`conic-gradient(#ffd77ac8 ${Math.min(360,fastT/RIDE_T*360)|0}deg,#1b2c3a55 0)`;if(g!==gBg){gBg=g;$('stick').style.background=g}}
 if(ride&&stillT>.3&&!(DEMO=='ride'||DEMO=='moonatk')){ride=false;ST.motion('待機')}

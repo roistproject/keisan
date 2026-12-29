@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid #ffd35c}
 <div id="red"></div>
 <div id="end" hidden><b>城を落とした!</b><span id="res"></span><button id="again">もう一度</button><a href="../stellaria3d/game.html">草原へ</a></div>
 <a class="hud" href="../stellaria3d/" style="right:12px;top:12px;min-height:44px;padding:11px 14px;border-radius:22px;background:#1b1f38c0;border:2px solid #ffffffb0;color:#fff;font-size:14px;text-decoration:none">じっくり見る</a>
-<div class="hud" id="tip">砦の隊長をたおすと、その砦を落とせます。3つ落とすと城門が開きます<br>左で歩く・いっぱいまで倒して1.5秒続けると月に乗る/「攻撃」を続けて押すと3段攻撃</div>
+<div class="hud" id="tip">砦の隊長をたおすと、その砦を落とせます。3つ落とすと城門が開きます<br>左で歩く・しっかり2秒歩き続けると月に乗る/「攻撃」を続けて押すと3段攻撃</div>
 <div class="hud" style="left:14px;bottom:6px;font-size:11px;opacity:.85">3Dモデル：Meshyで作成・改変あり</div>
 <div class="hud" id="stick"><div id="knob"></div></div>
 <div class="hud" id="acts"><button id="atk">攻撃</button></div>
@@ -460,7 +460,7 @@ const homing=[],oW=V3();let moonCD=0;
 // 月の上の星:進む向きの前(左右50度)で一番近い敵を1体だけ追う。いなければまっすぐ前へ
 const pick=()=>{let b=null,bs=1e9;for(const s of foes){if(!(alive(s)))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz),a=Math.abs(wrap(Math.atan2(dx,dz)-P.yaw));if(d>14||a>.9)continue;const sc=d+a*6;if(sc<bs){bs=sc;b=s}}return b},upd=h=>{const s=h.s;if(s&&(alive(s)))toLocal(s,h.v);else if(h.wp)h.v.copy(h.wp).applyMatrix4(chI)};
 const fwd=(d)=>V3(Math.sin(P.yaw)*d+P.x,0,Math.cos(P.yaw)*d+P.z);
-const attack=()=>{$('tip').style.opacity=0;if(downT>0||endT>=0)return;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
+const attack=()=>{$('tip').style.opacity=0;fastT=0;if(downT>0||endT>=0)return;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
 if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.35;const s=pick(),w0=NO.on&&NO.tt>.6?.06:.70,v=V3(),f=fwd(10),tgt={s,wp:s?null:V3(f.x,H(f.x,f.z)+.5,f.z),v,until:clock+w0+.6};upd(tgt);homing.push(tgt);NO.tk.orb.getWorldPosition(oW).applyMatrix4(chI);const c=oW.clone().lerp(v,.45);c.y+=.25;NO.ichi(v,c);HQ.push({at:clock+w0+.45,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1});return}
 if(!KO.on){if(KO.hajime()){ST.motion('攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ(大勢を巻き込めるよう草原より広め)
@@ -551,14 +551,14 @@ function hud(){$('hp').firstElementChild.style.width=(P.hp/MAXHP*100)+'%';$('hp'
 const c=FORTS.filter(f=>f.captured).length;$('obj').textContent=phase==0?`砦を落とせ ${c}/3`:phase<3?'城の主をたおせ':'城を落とした!';
 const bb=$('bossbar');if(phase==2&&BOSS.act){bb.style.display='block';bb.querySelector('i').style.width=Math.max(0,BOSS.hp/BOSS.max*100)+'%'}else bb.style.display='none'}
 // ---- 1コマ ----
-const look=V3(),want=V3(),RIDE_T=1.5;let gBg='';let t=0,R0=4.8;
+const look=V3(),want=V3(),RIDE_T=2.0;let gBg='';let t=0,R0=4.8;
 function step(dt,snap){if(stop_>0){stop_-=dt;dt*=.06}t+=dt;clock+=dt;time.value=t;moonCD-=dt;P.inv-=dt;P.calm+=dt;if(banT>0){banT-=dt;if(banT<=0)$('ban').style.opacity=0}
 const kb=key.ShiftLeft||key.ShiftRight?1:.5;let ix=st.x+((key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0))*kb,iy=st.y+((key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0))*kb;
 if(DEMO){const a=t*.35;if(DEMO=='walk'||DEMO=='atk'){ix=Math.sin(a)*.45;iy=-Math.cos(a)*.45;if(DEMO=='atk'){ix=iy=0;if(t%2.2<dt*1.01||(t%2.2>.45&&t%2.2-dt<.45)||(t%2.2>.9&&t%2.2-dt<.9))attack()}}else if(DEMO=='ride'||DEMO=='moonatk'){ix=Math.sin(a)*1;iy=-Math.cos(a)*1;if(DEMO=='moonatk'&&t>3&&t%1<dt*1.01)attack()}}
 if(downT>0){downT-=dt;ix=iy=0;if(downT<=0)respawn()}if(endT>=0){endT+=dt;ix=iy=0;if(endT>2.2&&$('end').hidden){$('end').hidden=false;const m=Math.floor(clock/60),s=Math.floor(clock%60);$('res').textContent=`たおした数 ${kills} ・ かかった時間 ${m}分${s}秒`}}
 if(P.calm>5&&P.hp<MAXHP&&downT<=0)P.hp=Math.min(MAXHP,P.hp+2*dt);
 let l=Math.min(1,Math.hypot(ix,iy));if(l<.12)l=0;
-fastT=l>.9?fastT+dt:Math.max(0,fastT-dt*3);stillT=l<.12?stillT+dt:0;
+fastT=!KO.on&&l>.62&&P.sp>1?fastT+dt:KO.on?0:Math.max(0,fastT-dt*3);stillT=l<.12?stillT+dt:0;
 if(!ride&&!KO.on&&fastT>RIDE_T){ride=true;fastT=0;ST.motion('月')}
 {const g=ride||fastT<.05?'':`conic-gradient(#ffd77ac8 ${Math.min(360,fastT/RIDE_T*360)|0}deg,#1b2c3a55 0)`;if(g!==gBg){gBg=g;$('stick').style.background=g}}
 if(ride&&stillT>.3&&!(DEMO=='ride'||DEMO=='moonatk')){ride=false;ST.motion('待機')}
