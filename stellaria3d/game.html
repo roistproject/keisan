@@ -279,7 +279,7 @@ nage(h){hosi3.push({t:0,w:h.w||0,o:null,p:null,p0:h.p,c:h.c,e:h.e,R:h.R,L:h.L,bi
 kobore(p,n,s){for(let i=0;i<n;i++){const a=rd(0,6.3);deru(0,p,vv(Math.cos(a)*rd(.3,1)*s,rd(.2,1)*s,Math.sin(a)*rd(.3,1)*s),rd(.35,.6),rd(.018,.04),1.5)}},
 atsumaru(p){const a=rd(0,6.3),b=rd(-1.2,1.2),r=rd(.35,.75),d=vv(Math.cos(a)*Math.cos(b)*r,Math.sin(b)*r,Math.sin(a)*Math.cos(b)*r);deru(0,p.clone().add(d),d.clone().multiplyScalar(-2.6),.38,rd(.014,.032))},
 // 寝たまま星を3つ飛ばす(ゲームでは e=敵の位置にする)
-utsu(e){pw=1;negi=1;for(let i=0;i<3;i++){const d=[[-.95,.80,1.5],[-.45,.38,1.9],[-1.0,.32,1.1]][i];hosi3.push({t:0,w:(on&&t>.6?.10:.75)+i*.10,o:null,p:null,c:vv(-.55+i*.12,[2.75,2.45,1.75][i],.45),e:e?(Array.isArray(e)?(e[i]||vv(...d)):e.clone()):vv(...d)})}},
+utsu(e){pw=1;negi=1;for(let i=0;i<3;i++){const d=[[-.95,.80,1.5],[-.45,.38,1.9],[-1.0,.32,1.1]][i];hosi3.push({t:0,w:(on&&t>.6?.10:.75)+i*.10,o:null,p:null,R:.34,big:1,L:.55,c:vv(-.55+i*.12,[2.75,2.45,1.75][i],.45),e:e?(Array.isArray(e)?(e[i]||vv(...d)):e.clone()):vv(...d)})}},
 mae(){for(const[b,q]of moto)b.quaternion.copy(q);if(moto.size)bone.Hips.position.copy(hipM);moto.clear();g.scene.position.set(0,0,0);g.scene.quaternion.identity()},
 run(dt){kona(dt);const sg=TU.o.root,nori=mv=='月';if(nori!=on){on=nori;t=0;if(on){su.copy(sg.position);sr.copy(sg.quaternion)}}t+=dt;ph+=dt;if(dt>.2)t=9;k=on?ea((t-.10)/.36):1-ea(t/.42);
 if(k<=0&&!on){mo.visible=false;hk.material.opacity=0;const e=ea((t-.30)/.22);if(t<.6)sg.scale.setScalar(Math.max(.001,e*(1+Math.sin(e*Math.PI)*.12)));NE.v=0;nuno.material.polygonOffset=true;UM.uNe.value=0;UL.uUp.value.set(0,1,0);WD.set(0,0,-1);return}
@@ -367,15 +367,20 @@ let yawOff=0;
 // 当たり:あとで当たる星の予定
 const HQ=[];let stop_=0,shake=0;
 const hurt=(s,pw,kb,fx,fz)=>{if(s.dead)return;s.hp-=pw;s.fl=.14;const dx=s.x-fx,dz=s.z-fz,d=Math.hypot(dx,dz)||1;s.vx=dx/d*kb;s.vz=dz/d*kb;if(s.hp<=0){s.dead=.01;$('score').textContent='たおした数 '+ ++kills}};
-function hits(){for(let i=HQ.length-1;i>=0;i--){const h=HQ[i];if(clock<h.at)continue;HQ.splice(i,1);let x=h.x,z=h.z;if(h.s&&!h.s.dead){x=h.s.x;z=h.s.z}let n=0;for(const s of slimes){if(s.dead||Math.hypot(s.x-x,s.z-z)>h.r)continue;hurt(s,h.pw,h.kb,P.x,P.z);n++}if(n){stop_=Math.max(stop_,h.pw>1?.09:.04);shake=Math.max(shake,h.pw>1?.08:.03)}}}
+function hits(){for(let i=HQ.length-1;i>=0;i--){const h=HQ[i];if(clock<h.at)continue;HQ.splice(i,1);let x=h.x,z=h.z;if(h.s&&!h.s.dead){x=h.s.x;z=h.s.z}if(h.boom)boom(x,z,1);let n=0;for(const s of slimes){if(s.dead||Math.hypot(s.x-x,s.z-z)>h.r)continue;hurt(s,h.pw,h.kb,P.x,P.z);n++}if(n){stop_=Math.max(stop_,h.pw>1?.09:.04);shake=Math.max(shake,h.pw>1?.08:.03)}}}
 // 近いスライムを狙う(前にいるものを優先)
 const aim=(b=6)=>{let best=null,bs=1e9;for(const s of slimes){if(s.dead)continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>b)continue;const sc=d+Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))*1.6;if(sc<bs){bs=sc;best=s}}P.tg=best};
 const near=(n,b)=>slimes.filter(s=>!s.dead&&Math.hypot(s.x-P.x,s.z-P.z)<b).sort((a,c)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(c.x-P.x,c.z-P.z)).slice(0,n);
+// 爆発:光の玉と、地面に広がる輪(草原の座標に出す)
+const BM=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.18,'rgba(255,246,200,.95)');g.addColorStop(.45,'rgba(255,196,90,.55)');g.addColorStop(.75,'rgba(150,120,255,.18)');g.addColorStop(1,'rgba(120,100,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;
+const rg=new T.RingGeometry(.82,1,48).rotateX(-Math.PI/2);return Array.from({length:6},()=>{const f=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false})),r=new T.Mesh(rg,new T.MeshBasicMaterial({color:'#ffd77a',transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:2,fog:false}));f.visible=r.visible=false;f.renderOrder=r.renderOrder=22;S.add(f,r);return{f,r,l:9,s:1}})})();let bmi=0;
+const boom=(x,z,s=1)=>{const b=BM[bmi=(bmi+1)%BM.length];b.l=0;b.s=s;const y=H(x,z);b.f.position.set(x,y+.45*s,z);b.r.position.set(x,y+.04,z);b.f.visible=b.r.visible=true;shake=Math.max(shake,.05*s)};
+const booms=dt=>{for(const b of BM){if(b.l>8)continue;b.l+=dt;const u=b.l/.55;if(u>=1){b.f.visible=b.r.visible=false;b.l=9;continue}const e=1-(1-u)**3;b.f.scale.setScalar(b.s*(.6+2.9*e));b.f.material.opacity=(1-u)**1.5;b.r.scale.setScalar(b.s*(.3+2.2*e));b.r.material.opacity=.85*(1-u)}};
 // 月の上から飛ばす星は、敵を追いかける
 const homing=[];let moonCD=0;
 const fwd=(d)=>V3(Math.sin(P.yaw)*d+P.x,0,Math.cos(P.yaw)*d+P.z);
 const attack=()=>{$('tip').style.opacity=0;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
-if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.45;const ts=near(3,10),w0=NO.on&&NO.tt>.6?.10:.75,vs=[];for(let i=0;i<3;i++){const s=ts.length?ts[i%ts.length]:null,v=V3();if(s){toLocal(s,v);homing.push({s,v,until:clock+w0+i*.1+.75})}vs.push(s?v:null);const f=fwd(5+i);HQ.push({at:clock+w0+i*.1+.62,s,x:f.x,z:f.z,r:1.0,pw:1,kb:3})}NO.utsu(vs);return}
+if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.45;const ts=near(3,10),w0=NO.on&&NO.tt>.6?.10:.75,vs=[];for(let i=0;i<3;i++){const s=ts.length?ts[i%ts.length]:null,v=V3();if(s){toLocal(s,v);homing.push({s,v,until:clock+w0+i*.1+.70})}vs.push(s?v:null);const f=fwd(5+i);HQ.push({at:clock+w0+i*.1+.55,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1})}NO.utsu(vs);return}
 if(!KO.on){if(KO.hajime()){ST.motion('攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ
 const KH=[[.33,.42,1.0,1,2.4],[.72,.44,1.0,1,2.4],[.77,.44,1.0,1,2.4],[1.64,.40,2.0,3,7]];
@@ -423,7 +428,7 @@ ST.step(Math.max(dt,1e-4));
 CH.position.set(P.x,P.y,P.z);CH.rotation.set(0,P.yaw+yawOff,0);CH.scale.setScalar(KS);CH.updateMatrixWorld(true);ST.UM.uCH.value.copy(CH.matrixWorld);ST.UM.uCHi.value.copy(CH.matrixWorld).invert();
 // 杖の星の当たり
 if(KO.on&&KO.bk<0){const k1=KO.tt;for(const[ts,L,r,pw,kb]of KH)if(k0<ts&&k1>=ts){const f=P.tg&&!P.tg.dead?null:fwd(1.77);HQ.push({at:clock+L,s:f?null:P.tg,x:f?f.x:0,z:f?f.z:0,r,pw,kb})}}
-hits();
+hits();booms(dt);
 // 月で体当たり:近くのスライムをはじき飛ばす
 if(rk>.7)for(const s of slimes){if(s.dead||s.bump>0)continue;if(Math.hypot(s.x-P.x,s.z-P.z)<1.15){hurt(s,1,5+P.sp*.6,P.x,P.z);s.bump=.5;shake=Math.max(shake,.03)}}
 shake*=Math.exp(-dt*12);for(const s of slimes){s.bump=Math.max(0,(s.bump||0)-dt);s.fl=Math.max(0,(s.fl||0)-dt);s.o.children[0].material.emissive.setScalar(s.fl>0?.75:0)}
