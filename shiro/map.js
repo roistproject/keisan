@@ -354,7 +354,7 @@ export function buildMap(T, S, opt = {}) {
     }
     // 隊長がいる場所の印(赤い輪)。総大将は大きめの紫
     const mk = new T.Mesh(new T.RingGeometry(p.kind == 'boss' ? 3.4 : 1.9, p.kind == 'boss' ? 4 : 2.3, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: p.side == 'ally' ? '#3f86f0' : p.kind == 'boss' ? '#b04ae0' : '#ff4a3a', transparent: true, opacity: .75, depthWrite: false }));
-    mk.position.set(p.kind == 'saku' || p.kind == 'kuruwa' ? p.x + 0 : p.x, y + .06, p.kind == 'saku' ? p.z + 2.6 : p.z); mk.userData.p = p; S.add(mk); markers.push(mk);
+    mk.position.set(p.kind == 'saku' || p.kind == 'kuruwa' ? p.x + 0 : p.x, y + .06, p.kind == 'saku' || p.kind == 'kuruwa' ? p.z + 2.6 : p.z); mk.userData.p = p; S.add(mk); markers.push(mk);
   }
   // 柵の杭(1回でまとめて描く)
   {
@@ -462,11 +462,17 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
     if (p.kind == 'kuruwa') c.rect(mx(p.x) - r, mz(p.z) - r, r * 2, r * 2); else if (p.kind == 'boss') { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, l = i % 2 ? r * .5 : r * 1.25; c.lineTo(mx(p.x) + Math.sin(a) * l, mz(p.z) - Math.cos(a) * l); } c.closePath(); } else c.arc(mx(p.x), mz(p.z), r, 0, Math.PI * 2);
     c.fill(); c.stroke();
   }
+  // 敵ひとりひとり(小さな点)
+  if (opt.units) for (const u of opt.units) {
+    c.fillStyle = u.k == 'boss' ? '#d08af0' : u.k == 'cap' ? '#ffd35c' : u.k == 'yumi' ? '#7fd068' : u.k == 'tate' ? '#c4c6e0' : u.k == 'mikata' ? '#7ab8ff' : '#c9a6ff';
+    const r = u.k == 'cap' || u.k == 'boss' ? Math.max(2.2, 1.3 * s) : Math.max(1.1, .55 * s); c.beginPath(); c.arc(mx(u.x), mz(u.z), r, 0, 6.2832); c.fill();
+  }
   if (full) {
     const fs = Math.max(11, Math.min(15, w / 30));
     c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top';
     const label = (t, x, y, col = '#fff') => { c.lineWidth = 3.5; c.strokeStyle = '#0b1c2ae0'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
     for (const p of PLACES) { const r = Math.max(6, p.r * s); label(p.name, mx(p.x), mz(p.z) + r + 2, p.side == 'ally' ? '#bfe0ff' : '#fff'); }
+    if (opt.units) { c.font = `600 ${fs - 3}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; for (const p of PLACES) { const t = forceLine(p.id); if (t) label(t, mx(p.x), mz(p.z) + Math.max(6, p.r * s) + fs + 3, '#ffd9a0'); } c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; }
     c.font = `600 ${fs - 1}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;
     for (const g of GATES) { const off = g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
     label('天守', mx(0), mz(-108) - fs - 2, '#cfe0ff');
@@ -481,4 +487,154 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
   }
   c.restore();
   return { s, mx, mz, toWorld: (px, py) => ({ x: (px - ox - (w - W * s) / 2) / s + BOUNDS.x0 - 4, z: (py - oy - (h - Hh * s) / 2) / s + BOUNDS.z0 - 4 }) };
+}
+
+// ---------------- 敵の配置 ----------------
+// 兵の種類
+export const UNITS = {
+  hei: { name: '兵士', hp: 2, body: '#9a6fd6', helm: '#7c8393', sc: 1 },
+  yumi: { name: '弓兵', hp: 2, body: '#6fae5a', helm: '#4e6b3f', sc: 1, range: 14, note: '遠くから矢を撃つ' },
+  tate: { name: '盾兵', hp: 5, body: '#8486ad', helm: '#55586f', sc: 1.15, note: '前からの攻撃をはじく。横や後ろから' },
+  mikata: { name: '味方の兵', hp: 3, body: '#4f8fe8', helm: '#d8dfe9', sc: 1 },
+};
+// 隊長(拠点を守る。たおすとその拠点を落とせる)。将は二の丸の強い隊長
+export const CAPTAINS = {
+  ken: { name: '剣の隊長', hp: 16, note: '近づくと3回切りつける' },
+  yari: { name: '槍の隊長', hp: 18, note: '遠くから一直線に突進してくる' },
+  yumi: { name: '弓の隊長', hp: 14, note: '離れて3本まとめて矢を撃つ' },
+  tate: { name: '大盾の隊長', hp: 26, note: '大きな盾で前を守る。かたい' },
+  jutsu: { name: '術の隊長', hp: 16, note: '地面に赤い輪を出して爆発させる。兵を呼ぶ' },
+  boss: { name: '敵の総大将', hp: 120, note: 'たたきつけ・突進・術。体力が半分で護衛を呼ぶ' },
+};
+// 配置。at は拠点、x,z は野や城壁の上。cap は隊長の種類、strong は将(強い隊長)
+// spawn は隊長が生きているあいだ、兵がわいてくる間隔(秒)と上限
+export const FORCES = [
+  // 城の外の砦
+  { at: 'seki', cap: 'tate', hei: 8, tate: 6, spawn: [7, 12], note: '中央の道をふさぐ。左右の砦から回ってもよい' },
+  { at: 'mori', cap: 'yari', hei: 10, yumi: 2, spawn: [8, 12], note: '森の中から弓兵が狙ってくる' },
+  { at: 'kawa', cap: 'ken', hei: 12, spawn: [8, 12] },
+  { at: 'oka', cap: 'yumi', hei: 6, yumi: 6, spawn: [9, 10], note: '丘の上から下の道へ矢を撃つ' },
+  { at: 'fune', cap: 'jutsu', hei: 10, spawn: [6, 14], note: '舟で兵がどんどん来る。早めに落とす' },
+  // 二の丸
+  { at: 'musha', cap: 'tate', strong: true, hei: 10, tate: 8, spawn: [6, 14], note: '大手門を入ってすぐの大きな戦い' },
+  { at: 'nishi', cap: 'yari', strong: true, hei: 12, spawn: [7, 12] },
+  { at: 'higashi', cap: 'ken', strong: true, hei: 12, spawn: [7, 12] },
+  { at: 'hyoro', cap: 'ken', hei: 10, spawn: [8, 10], note: '落とすと食べ物が出て体力が戻る' },
+  { at: 'yumi', cap: 'yumi', strong: true, hei: 6, yumi: 8, spawn: [8, 10], note: '櫓の上から二の丸に矢がふる。落とすと止まる' },
+  // 本丸
+  { at: 'taisho', cap: 'boss', guards: ['ken', 'yari'], hei: 8, tate: 6, note: '総大将と護衛の将2人' },
+  // 野の見回り
+  { name: '本陣前の見回り', x: 0, z: 80, R: 7, hei: 6, note: '最初の小さな戦い' },
+  { name: '西の道の見回り', x: -44, z: 82, R: 6, hei: 6 },
+  { name: '東の道の見回り', x: 44, z: 82, R: 6, hei: 6 },
+  { name: '大手橋の守り', x: 0, z: 24, R: 6, hei: 6, tate: 6 },
+  { name: '堀の外の西', x: -95, z: -18, R: 5, hei: 6 },
+  { name: '堀の外の東', x: 94, z: -18, R: 5, hei: 6 },
+  { name: '本丸門の守り', x: 0, z: -52, R: 6, hei: 6, tate: 4 },
+  // 城壁の上の弓兵(壁の上に立つ)
+  { name: '大手門の上の弓兵', wall: [[-16, 0.2], [-10, 0.2], [10, 0.2], [16, 0.2]], h: OUTER.h, yumi: 4 },
+  { name: '西門の上の弓兵', wall: [[-OUTER.x - .2, -66], [-OUTER.x - .2, -46]], h: OUTER.h, yumi: 2 },
+  { name: '東門の上の弓兵', wall: [[OUTER.x + .2, -66], [OUTER.x + .2, -46]], h: OUTER.h, yumi: 2 },
+  { name: '本丸の壁の弓兵', wall: [[-14, INNER.zS], [-8, INNER.zS], [8, INNER.zS], [14, INNER.zS]], h: INNER.h, yumi: 4 },
+  // 味方
+  { name: '味方の兵', x: 0, z: 98, R: 5, mikata: 8, side: 'ally' },
+];
+// 隊長が立つ場所(柵の砦は旗の少し南、曲輪も同じ)
+export const capSpot = p => p.kind == 'boss' || p.kind == 'honjin' ? { x: p.x, z: p.z } : { x: p.x, z: p.z + 2.6 };
+// 一人ひとりの位置を決める(毎回同じ並びになる)
+export function placeForces() {
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(1234);
+  const byId = Object.fromEntries(PLACES.map(p => [p.id, p]));
+  const out = [];
+  const free = (x, z) => { const o = { x, z }; collide(o, x, z, .45); return o; };
+  for (const f of FORCES) {
+    const p = f.at ? byId[f.at] : null, cx = p ? capSpot(p).x : f.x, cz = p ? capSpot(p).z : f.z, R = p ? p.r - 2 : f.R, group = p ? p.name : f.name, side = f.side || 'enemy';
+    if (p && f.cap) {
+      if (f.cap == 'boss') {
+        out.push({ k: 'boss', cap: 'boss', x: cx, z: cz, group, side, sc: 3.1 });
+        (f.guards || []).forEach((g, i) => out.push({ k: 'cap', cap: g, strong: true, x: cx + (i ? 5 : -5), z: cz + 3, group, side, sc: 1.9 }));
+      } else out.push({ k: 'cap', cap: f.cap, strong: !!f.strong, x: cx, z: cz, group, side, sc: f.strong ? 1.95 : 1.75 });
+    }
+    for (const type of ['tate', 'yumi', 'hei', 'mikata']) {
+      const n = f[type] || 0;
+      for (let i = 0; i < n; i++) {
+        if (f.wall) { // 壁の上:決めた点のあいだに等間隔
+          const w = f.wall, t = n == 1 ? .5 : i / (n - 1), seg = Math.min(w.length - 2, Math.floor(t * (w.length - 1))), u = t * (w.length - 1) - seg;
+          const x = w[seg][0] + (w[seg + 1][0] - w[seg][0]) * u, z = w[seg][1] + (w[seg + 1][1] - w[seg][1]) * u;
+          out.push({ k: type, x, z, y: f.h, group, side, wall: true }); continue;
+        }
+        // 盾兵は前(南)に並べ、ほかはまわりに散らす
+        let x, z;
+        if (type == 'tate') { const a = (i / Math.max(1, n - 1) - .5) * 1.6; x = cx + Math.sin(a) * R * .8; z = cz + Math.cos(a) * R * .8; }
+        else if (f.at == 'yumi' && type == 'yumi' && i < 3) { out.push({ k: type, x: p.x - 1 + i, z: p.z - 3, y: 10.15, group, side, wall: true }); continue; }
+        else { const a = rnd() * 6.283, r = 2.6 + rnd() * Math.max(.5, R - 2.6); x = cx + Math.sin(a) * r; z = cz + Math.cos(a) * r; }
+        const o = free(x, z); if (isWater(o.x, o.z)) continue;
+        out.push({ k: type, x: o.x, z: o.z, group, side });
+      }
+    }
+  }
+  for (const u of out) if (u.y == null) u.y = groundY(u.x, u.z);
+  return out;
+}
+// 拠点の守りを短い文に(例:槍の隊長・兵12)
+export function forceLine(id) {
+  const f = FORCES.find(f => f.at == id); if (!f) return '';
+  const n = (f.hei || 0) + (f.yumi || 0) + (f.tate || 0), cap = f.cap == 'boss' ? '総大将+護衛の将2' : CAPTAINS[f.cap].name.replace('隊長', f.strong ? '将' : '隊長');
+  return `${cap}・兵${n}`;
+}
+// 数のまとめ(地図の説明用)
+export function forceSummary() {
+  const s = { hei: 0, yumi: 0, tate: 0, cap: 0 };
+  for (const f of FORCES) { if (f.side == 'ally') continue; s.hei += f.hei || 0; s.yumi += f.yumi || 0; s.tate += f.tate || 0; if (f.cap) s.cap += 1 + (f.guards?.length || 0); }
+  return s;
+}
+
+// 敵を3Dで立たせる(地図を見るための人形。動きはゲームで付ける)
+export function buildForces(T, S) {
+  const list = placeForces();
+  const ramp = (() => { const d = new Uint8Array([90, 170, 255]); const t = new T.DataTexture(d, 3, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
+  const sg = new T.SphereGeometry(.42, 12, 8); { const p = sg.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < -.2) p.setY(i, -.2); sg.translate(0, .2, 0); sg.computeVertexNormals(); }
+  const hg = new T.SphereGeometry(.34, 10, 5, 0, 6.2832, 0, 1.45).translate(0, .33, 0), eg = new T.SphereGeometry(.05, 6, 4).scale(1, 1.5, 1).translate(0, .32, .37);
+  const n = list.length;
+  const body = new T.InstancedMesh(sg, new T.MeshToonMaterial({ gradientMap: ramp }), n), helm = new T.InstancedMesh(hg, new T.MeshToonMaterial({ gradientMap: ramp }), n);
+  const eyeL = new T.InstancedMesh(eg.clone().translate(-.13, 0, 0), new T.MeshBasicMaterial({ color: '#1b1630' }), n), eyeR = new T.InstancedMesh(eg.clone().translate(.13, 0, 0), new T.MeshBasicMaterial({ color: '#1b1630' }), n);
+  const c = new T.Color();
+  list.forEach((u, i) => {
+    let b, h, e = '#1b1630';
+    if (u.k == 'boss') { b = '#4a3a78'; h = '#2d2840'; e = '#ff3a3a'; }
+    else if (u.k == 'cap') { b = u.strong ? '#b8323a' : '#e0524a'; h = '#e2b64a'; }
+    else { const U = UNITS[u.k]; b = U.body; h = U.helm; u.sc = U.sc; }
+    body.setColorAt(i, c.set(b)); helm.setColorAt(i, c.set(h)); eyeL.setColorAt(i, c.set(e)); eyeR.setColorAt(i, c.set(e));
+    u.ph = i * 1.7; u.yaw = Math.atan2(START.x - u.x, START.z - u.z);
+  });
+  for (const o of [body, helm, eyeL, eyeR]) { o.castShadow = o !== eyeL && o !== eyeR; o.frustumCulled = false; S.add(o); }
+  // 隊長のしるし:角、総大将は冠、盾兵の盾、弓兵の弓
+  const extras = new T.Group(); S.add(extras);
+  const gold = new T.MeshToonMaterial({ color: '#f2c24a', gradientMap: ramp }), bone = new T.MeshToonMaterial({ color: '#fff4d0', gradientMap: ramp }), wood = new T.MeshToonMaterial({ color: '#8a5f42', gradientMap: ramp }), shield = new T.MeshToonMaterial({ color: '#b9bcd0', gradientMap: ramp });
+  for (const u of list) {
+    const g = new T.Group();
+    if (u.k == 'cap') for (const s of [-1, 1]) { const m = new T.Mesh(new T.ConeGeometry(.06, .3, 6), bone); m.position.set(s * .22, .66, .05); m.rotation.z = -s * .5; g.add(m); }
+    if (u.k == 'boss') for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, m = new T.Mesh(new T.ConeGeometry(.05, .18, 5), gold); m.position.set(Math.sin(a) * .2, .7, Math.cos(a) * .2); g.add(m); }
+    if (u.k == 'tate' || (u.k == 'cap' && u.cap == 'tate')) { const m = new T.Mesh(new T.BoxGeometry(.62, .7, .08), shield); m.position.set(0, .22, .46); g.add(m); }
+    if (u.k == 'yumi' || (u.k == 'cap' && u.cap == 'yumi')) { const m = new T.Mesh(new T.TorusGeometry(.32, .025, 4, 10, Math.PI), wood); m.position.set(.4, .25, .15); m.rotation.set(0, Math.PI / 2, Math.PI / 2); g.add(m); }
+    if (u.k == 'cap' && u.cap == 'yari') { const m = new T.Mesh(new T.CylinderGeometry(.03, .03, 1.6, 5), wood); m.position.set(.42, .45, .1); m.rotation.x = .3; g.add(m); const t = new T.Mesh(new T.ConeGeometry(.07, .25, 5), shield); t.position.set(.42, 1.25, .34); t.rotation.x = .3; g.add(t); }
+    if (u.k == 'cap' && u.cap == 'ken') { const m = new T.Mesh(new T.BoxGeometry(.06, .8, .02), shield); m.position.set(.45, .45, .2); g.add(m); }
+    if (u.k == 'cap' && u.cap == 'jutsu') { const m = new T.Mesh(new T.OctahedronGeometry(.12, 0), new T.MeshBasicMaterial({ color: '#ff7ad9' })); m.position.set(0, 1.05, 0); g.add(m); }
+    if (g.children.length) { u.g = g; extras.add(g); }
+  }
+  const D = new T.Object3D(), M0 = new T.Matrix4();
+  // 毎コマ:近くの敵はこちらを向いて、少しはねる
+  const update = (t, me) => {
+    for (let i = 0; i < n; i++) {
+      const u = list[i], s = (u.sc || 1) * (u.k == 'boss' ? 1 : 1), d = me ? Math.hypot(me.x - u.x, me.z - u.z) : 99;
+      if (me && d < 30 && u.side != 'ally') { const a = Math.atan2(me.x - u.x, me.z - u.z); u.yaw += Math.atan2(Math.sin(a - u.yaw), Math.cos(a - u.yaw)) * .08; }
+      const hop = Math.abs(Math.sin(t * 3 + u.ph)) * .06 * s;
+      D.position.set(u.x, u.y + hop, u.z); D.rotation.set(0, u.yaw, 0); D.scale.set(s, s * (1 - hop * .5), s); D.updateMatrix();
+      body.setMatrixAt(i, D.matrix); helm.setMatrixAt(i, D.matrix); eyeL.setMatrixAt(i, D.matrix); eyeR.setMatrixAt(i, D.matrix);
+      if (u.g) { u.g.position.copy(D.position); u.g.rotation.y = u.yaw; u.g.scale.copy(D.scale); }
+    }
+    for (const o of [body, helm, eyeL, eyeR]) o.instanceMatrix.needsUpdate = true;
+  };
+  update(0, null);
+  return { list, update };
 }
