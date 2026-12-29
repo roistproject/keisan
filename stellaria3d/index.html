@@ -21,7 +21,7 @@ nav{grid-template-rows:46px 46px}
 <nav id="nav"></nav>
 <div id="msg" role="status">読み込み中</div>
 <script type="module">
-import{makeTsue}from'./tsue.js?v=09404656';const $=i=>document.getElementById(i),msg=$('msg');
+import{makeTsue}from'./tsue.js?v=b10081aa';const $=i=>document.getElementById(i),msg=$('msg');
 try{
 const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{OrbitControls}=await import('three/addons/controls/OrbitControls.js');
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2.5));$('stage').append(R.domElement);
@@ -73,7 +73,7 @@ const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(const s of SW){s.b.getWorldPos
 for(let i=0;i<n;i++){A1.subVectors(rt,s.x).multiplyScalar(s.k).addScaledVector(s.v,-s.c);A1.y-=s.g;A1.z-=wind*s.wd;s.v.addScaledVector(A1,h);s.x.addScaledVector(s.v,h);if(s.b.userData.kind=='skirt')push(s.x);A2.subVectors(s.x,p0).setLength(L);s.x.addVectors(p0,A2)}
 A1.subVectors(rt,p0).normalize();A2.subVectors(s.x,p0).normalize();const an=A1.angleTo(A2);if(an>1e-4){ax.crossVectors(A1,A2).normalize();const m=s.lim*Math.tanh(an/s.lim);dq.setFromAxisAngle(ax,m);s.b.parent.getWorldQuaternion(pq);s.b.quaternion.copy(pq.clone().invert().multiply(dq).multiply(pq).multiply(s.q))}}}
 let hy=0;const HY0=bone.Head.getWorldPosition(new T.Vector3()).y;const V={正面:[0,0],横:[-90,0],後ろ:[180,0],顔:[0,1],杖:[-14,2]};let now='正面';
-function go(k){now=k;hy=0;const[a,f]=V[k],w=cam.aspect,t=Math.tan(Math.PI*12/180),d=f?Math.max(.37,.31/w)/t:Math.max(1.22/t,.70/w/t),y=f?1.70:1.03,q=a*Math.PI/180;const X=f==2?-.50:0,Y=f==2?1.72:y,D=f==2?d*.95:d;C.target.set(X,Y,0);cam.position.set(X+Math.sin(q)*D,Y,Math.cos(q)*D);C.update();mark()}
+function go(k){now=k;hy=0;const[a,f]=V[k],w=cam.aspect,t=Math.tan(Math.PI*12/180),d=f?Math.max(.37,.31/w)/t:Math.max(1.22/t,.90/w/t),y=f?1.70:1.03,q=a*Math.PI/180;const X=f==2?-.53:0,Y=f==2?1.46:y,D=f==2?d*1.25:d;C.target.set(X,Y,0);cam.position.set(X+Math.sin(q)*D,Y,Math.cos(q)*D);C.update();mark()}
 const nav=$('nav');for(const k of[...Object.keys(V),'回す',...Object.keys(MV).filter(k=>k!='待機2'),'止める']){const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>{if(k=='止める'){play=!play;mark()}else if(MV[k])motion(k);else if(k=='回す'){C.autoRotate=!C.autoRotate;mark()}else go(k)};nav.append(b)}
 function mark(){for(const b of nav.children){const t=b.textContent;b.setAttribute('aria-pressed',t=='回す'?C.autoRotate:t=='止める'?!play:MV[t]?mv.startsWith(t)&&(t!='歩く'||mv=='歩く'):t==now)}}
 C.addEventListener('start',()=>{now='';mark()});
@@ -133,7 +133,10 @@ const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){f.subVectors(
 p.o.subVectors(p.x,p.r);const l=p.o.length();if(l>1e-5)p.o.multiplyScalar(p.m*Math.tanh(l/p.m)/l);if(p.o.z>.015)p.o.z=.015}}})();
 // 天球儀の杖:右手で握る。動きごとに 握る位置(p)・杖の向き(u)・体について動く割合(b)・ずらし(s)
 const TS={待機:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},待機2:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},歩く:{p:[-.485,1.25,.15],u:[-.04,1,.13],b:1,s:-.06,w:1},歩く2:{p:[-.50,1.26,.14],u:[-.02,1,.13],b:1,s:-.06,w:1},走る:{p:[-.45,1.20,.10],u:[-.02,.62,.8],b:1,s:.05,w:1},寝る:{w:0}};
-const TU=(()=>{const o=makeTsue(T);S.add(o.root);const B=mesh.skeleton,rq={},rp={};B.bones.forEach((b,i)=>{const m=B.boneInverses[i].clone().invert(),k=b.name.replace(/^mixamorig:?/,'');rp[k]=v3().setFromMatrixPosition(m);rq[k]=new T.Quaternion();m.decompose(v3(),rq[k],v3())});
+const KATA=new URLSearchParams(location.search).get('k')??'d';if(KATA){for(const k of['待機','待機2'])Object.assign(TS[k],{p:[-.51,1.15,.15],u:[-.07,1,.02]});Object.assign(TS.歩く,{p:[-.50,1.16,.15],u:[-.07,1,.10],s:.03});Object.assign(TS.歩く2,{p:[-.51,1.17,.14],u:[-.06,1,.10],s:.03})}
+if(KATA=='d'){for(const k of['待機','待機2'])if(TS[k])Object.assign(TS[k],{p:[-.52,1.112,.17],u:[-.09,1,.03]});Object.assign(TS.歩く,{p:[-.51,1.14,.17],u:[-.09,1,.10],s:.03});Object.assign(TS.歩く2,{p:[-.52,1.15,.16],u:[-.08,1,.10],s:.03})}
+const YAW=.45;
+const TU=(()=>{const o=makeTsue(T,KATA);S.add(o.root);const B=mesh.skeleton,rq={},rp={};B.bones.forEach((b,i)=>{const m=B.boneInverses[i].clone().invert(),k=b.name.replace(/^mixamorig:?/,'');rp[k]=v3().setFromMatrixPosition(m);rq[k]=new T.Quaternion();m.decompose(v3(),rq[k],v3())});
 const q=()=>new T.Quaternion(),mat=(F,K,N)=>new T.Matrix4().makeBasis(F,K,N.clone().negate()),P=v3().fromArray(TS.待機.p),U=v3().fromArray(TS.待機.u).normalize(),tp=v3(),tu=v3(),M=new T.Matrix4(),ib=B.boneInverses[B.bones.indexOf(bone.Spine2)],A=v3(),X=v3(),W=v3(),d=v3(),F=v3(),K=v3(),N=v3(),c=v3(),r=v3(),qa=q(),qb=q(),qh=q(),qs=q(),mq=q();
 const F0=rp.RightHandMiddle1.clone().sub(rp.RightHand).normalize(),K0=v3().set(0,0,1);K0.addScaledVector(F0,-K0.dot(F0)).normalize();const N0=v3().crossVectors(K0,F0),R0=q().setFromRotationMatrix(mat(F0,K0,N0)).invert();
 const L1=rp.RightArm.distanceTo(rp.RightForeArm),L2=rp.RightForeArm.distanceTo(rp.RightHand),u0=rp.RightForeArm.clone().sub(rp.RightArm).normalize(),f0=rp.RightHand.clone().sub(rp.RightForeArm).normalize();
@@ -141,7 +144,7 @@ const GP={palm:.058,out:.027,f:[[52,116,152],[54,120,156],[56,122,158],[58,124,1
 // 腕の骨を目標の向きへ(w=杖を持つ割合)
 const to=b=>{b.getWorldQuaternion(qs);setW(b,qs.slerp(qa,w))},cur=(k,a)=>{const b=bone[k];if(!b||!rq[k])return;qa.copy(qh).multiply(qb.setFromAxisAngle(K0,a*Math.PI/180)).multiply(rq[k]);to(b)};
 return{o,GP,run(dt){const t=TS[mv],e=dt>.2?1:Math.min(1,dt*7);w+=(t.w-w)*e;if(t.w&&w>.995)w=1;o.spin(dt);g.scene.updateMatrixWorld(true);
-if(t.w){M.multiplyMatrices(bone.Spine2.matrixWorld,ib);mq.setFromRotationMatrix(M);tp.fromArray(t.p);tu.fromArray(t.u).normalize();if(t.b){A.copy(tp);A.y-=.9496;A.applyMatrix4(M);tp.lerp(A,t.b);A.copy(tu).applyQuaternion(mq);tu.lerp(A,.5).normalize()}if(w<.15){P.copy(tp);U.copy(tu)}P.lerp(tp,Math.min(1,dt*(t.b?22:9)));U.lerp(tu,Math.min(1,dt*9)).normalize();sl+=((t.s??(o.LOW-P.y/U.y))-sl)*e}
+if(t.w){M.multiplyMatrices(bone.Spine2.matrixWorld,ib);mq.setFromRotationMatrix(M);tp.fromArray(t.p);tu.fromArray(t.u).normalize();if(t.b){A.copy(tp);A.y-=.9496;A.applyMatrix4(M);tp.lerp(A,t.b);A.copy(tu).applyQuaternion(mq);tu.lerp(A,.5).normalize()}if(w<.15){P.copy(tp);U.copy(tu)}P.lerp(tp,Math.min(1,dt*(t.b?22:9)));U.lerp(tu,Math.min(1,dt*9)).normalize();sl+=((t.s??(o.LOW-(P.y-.0)/U.y))-sl)*e}
 o.root.visible=w>.02;if(w<=.02)return;
 bone.RightArm.getWorldPosition(A);
 // 手の向き:親指側=杖の上、指=前腕の向き
@@ -154,7 +157,7 @@ r.subVectors(W,X).normalize();qa.setFromUnitVectors(f0,r);N.copy(K0).applyQuater
 qa.copy(qh).multiply(rq.RightHand);to(bone.RightHand);
 ['Index','Middle','Ring','Pinky'].forEach((n,i)=>{for(let j=0;j<3;j++)cur('RightHand'+n+(j+1),GP.f[i][j])});for(let j=0;j<3;j++)cur('RightHandThumb'+(j+1),GP.t[j]);
 // 杖を手の中へ
-bone.RightHand.getWorldPosition(W);N.crossVectors(U,F);o.root.position.copy(W).addScaledVector(F,GP.palm).addScaledVector(N,GP.out).addScaledVector(U,sl);o.root.quaternion.setFromUnitVectors(d.set(0,1,0),U);o.root.scale.setScalar(Math.min(1,w*1.2))}}})();
+bone.RightHand.getWorldPosition(W);N.crossVectors(U,F);o.root.position.copy(W).addScaledVector(F,GP.palm).addScaledVector(N,GP.out).addScaledVector(U,sl);o.root.quaternion.setFromUnitVectors(d.set(0,1,0),U);if(KATA=='d')o.root.quaternion.multiply(qb.setFromAxisAngle(d,YAW));o.root.scale.setScalar(Math.min(1,w*1.2))}}})();
 function step(dt){if(play){MX.update(dt);legs(dt);arms(dt);TU.run(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt);NU(dt)}// 顔を見ているときは、頭の動きをゆっくり追う
 if(now=='顔'){bone.Head.getWorldPosition(hd);const d=(hd.y-HY0)-hy;const m=d*Math.min(1,dt*5);hy+=m;C.target.y+=m;cam.position.y+=m}}
 function draw(ms){if(ms!==undefined){const dt=Math.min(.05,(ms-last)/1000);last=ms;step(Math.max(0,dt))}for(let i=0;i<2;i++){UL.uHA.value[i].copy(LG[i][2]);UL.uKA.value[i].copy(LG[i][3])}C.update();sun.position.copy(cam.position).sub(C.target).normalize().multiplyScalar(3).add(new T.Vector3(.8,1.6,0).applyQuaternion(cam.quaternion));R.render(S,cam)}
