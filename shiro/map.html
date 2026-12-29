@@ -121,5 +121,10 @@ const DBG=location.hash=='#dbg'?document.body.appendChild(Object.assign(document
 {const q=new URLSearchParams(location.search);const at=q.get('at');if(at){const[x,z]=at.split(',').map(Number);warp(x,z)}if(q.get('yaw'))camYaw=+q.get('yaw')*Math.PI/180;if(q.get('top')){topV=true;$('top').textContent='近くで見る'}if(q.get('pitch'))camP=+q.get('pitch')}
 $('load').remove();
 let last=performance.now();R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);R.render(S,cam)});
-}catch(e){$('msg').textContent='読み込めませんでした。ページを開き直してください('+(e?.message||e)+')';console.error(e)}
+}catch(e){console.error(e);
+ // 3Dが出せない端末では、全体の地図だけ見せる
+ try{const M=await import('./map.js?v=1');$('load').remove();for(const n of['who','btns','mini','tip','stick'])$(n).style.display='none';$('close').style.display='none';$('bigbar').firstElementChild.textContent='全体の地図(3Dが使えないため地図だけ表示)';
+ const big=$('big'),bc=$('bigc'),bx=bc.getContext('2d');big.style.display='block';$('conds').innerHTML='<br>'+M.GATES.map(g=>`<b>${g.name}</b>:${g.cond}`).join('<br>');
+ const draw=()=>{const d=Math.min(devicePixelRatio,2),w=innerWidth,h=innerHeight;bc.width=w*d;bc.height=h*d;bx.setTransform(d,0,0,d,0,0);M.drawMap2D(bx,6,56,w-12,h-56-$('legend').offsetHeight-18,{full:true,me:{x:M.START.x,z:M.START.z,yaw:Math.PI}})};draw();addEventListener('resize',draw)}
+ catch(e2){$('msg').textContent='読み込めませんでした。ページを開き直してください('+(e?.message||e)+')'}}
 </script></body></html>
