@@ -25,23 +25,24 @@ button:focus-visible{outline:3px solid #ffd35c}
 #err{position:fixed;z-index:9;left:8px;right:8px;top:70px;font-size:12px;color:#ffd;background:#600c;white-space:pre-wrap;pointer-events:none}
 #dbg{position:fixed;z-index:9;left:8px;top:64px;font-size:12px;pointer-events:none;text-shadow:0 1px 2px #000}
 #hp{width:150px;height:9px;border-radius:5px;background:#0007;border:1px solid #fff9;margin-top:5px;overflow:hidden}#hp i{display:block;height:100%;width:100%;background:#5fe08a}
-#obj{left:14px;top:84px;font-size:14px;font-weight:700;padding:3px 11px;border-radius:13px;background:#1b1f3888;pointer-events:none;white-space:nowrap}
+#hon{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;margin-top:4px}#honbar{width:110px;height:8px;border-radius:4px;background:#0007;border:1px solid #fff9;overflow:hidden}#honbar i{display:block;height:100%;width:100%;background:#5fa8f0}
+#obj{left:14px;top:104px;font-size:14px;font-weight:700;padding:3px 11px;border-radius:13px;background:#1b1f3888;pointer-events:none;white-space:nowrap}
 #bossbar{left:50%;top:120px;transform:translateX(-50%);width:min(300px,48vw);text-align:center;font-size:13px;font-weight:700;display:none;pointer-events:none}#bossbar div{height:10px;border-radius:5px;background:#0008;border:1px solid #fff9;overflow:hidden;margin-top:2px}#bossbar i{display:block;height:100%;width:100%;background:#e2455d}
 #ban{left:0;right:0;top:30%;text-align:center;font-size:clamp(22px,6.5vw,40px);font-weight:800;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 2px 10px #000d;padding:0 10px}
-#map{right:10px;top:66px;width:84px;height:136px;pointer-events:none;opacity:.92}
+#map{right:10px;top:66px;width:96px;height:120px;border-radius:9px;pointer-events:none;opacity:.92}
 #red{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#e01020a0 100%);transition:opacity .2s}
 #end{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;background:#1b1f38d8;padding:24px}#end[hidden]{display:none}#end b{font-size:34px}#end button,#end a{font:inherit;font-size:18px;min-width:180px;min-height:50px;border-radius:25px;color:#fff;border:2px solid #fff;background:#3c3f8f;text-decoration:none;display:grid;place-items:center}
 #tip{left:0;right:0;bottom:200px;text-align:center;font-size:14px;pointer-events:none;transition:opacity .6s}
 </style></head><body>
-<div class="hud" id="who"><b>ステラリア</b><span id="score">たおした数 0</span><div id="hp"><i></i></div></div>
-<div class="hud" id="obj">砦を落とせ 0/3</div>
-<div class="hud" id="bossbar">城の主<div><i></i></div></div>
+<div class="hud" id="who"><b>ステラリア</b><span id="score">たおした数 0</span><div id="hp"><i></i></div><div id="hon">本陣<div id="honbar"><i></i></div></div></div>
+<div class="hud" id="obj">大手門を開けよう 関所・森・川 0/3</div>
+<div class="hud" id="bossbar">敵の総大将 ドラゴン<div><i></i></div></div>
 <div class="hud" id="ban"></div>
-<canvas class="hud" id="map" width="84" height="136"></canvas>
+<canvas class="hud" id="map" width="192" height="240"></canvas>
 <div id="red"></div>
 <div id="end" hidden><b>城を落とした!</b><span id="res"></span><button id="again">もう一度</button><a href="../stellaria3d/game.html">草原へ</a></div>
 <a class="hud" href="../stellaria3d/" style="right:12px;top:12px;min-height:44px;padding:11px 14px;border-radius:22px;background:#1b1f38c0;border:2px solid #ffffffb0;color:#fff;font-size:14px;text-decoration:none">じっくり見る</a>
-<div class="hud" id="tip">砦の隊長をたおすと、その砦を落とせます。3つ落とすと城門が開きます<br>左で歩く・しっかり2秒歩き続けると月に乗る/「攻撃」を続けて押すと3段攻撃</div>
+<div class="hud" id="tip">拠点の隊長をたおすと、その拠点を落とせます。大手門を開けて城へ攻めこもう<br>本陣が落ちたら負け。左で歩く・しっかり2秒歩き続けると月に乗る/「攻撃」で3段攻撃</div>
 <div class="hud" style="left:14px;bottom:6px;font-size:11px;opacity:.85">3Dモデル：Meshyで作成・改変あり</div>
 <div class="hud" id="stick"><div id="knob"></div></div>
 <div class="hud" id="acts"><button id="atk">攻撃</button></div>
@@ -52,63 +53,15 @@ try{
 const{makeTsue}=await import('../stellaria3d/tsue.js?v=2194bb39');
 const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
-const S=new T.Scene();S.fog=new T.Fog('#cfe0ea',34,120);const cam=new T.PerspectiveCamera(50,1,.1,300);
+const S=new T.Scene();S.fog=new T.Fog('#cfe0ea',55,190);const cam=new T.PerspectiveCamera(50,1,.1,700);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?58:46;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
-// 戦場:南の入り口から北の城へ。途中に砦が3つ。城と砦のまわりは平ら
-const sm=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
-const roadX=z=>z>-30?Math.sin(z*.05)*5:0;
-const FORTS=[{x:-27,z:26,name:'西の砦',open:[Math.PI/2]},{x:27,z:6,name:'東の砦',open:[-Math.PI/2]},{x:0,z:-14,name:'門前の砦',open:[0,Math.PI]}];
-const inCastle=(x,z,m=0)=>Math.abs(x)<25+m&&z<-35+m&&z>-81-m;
-const H=(x,z)=>{let k=1-(1-sm(27,33,Math.abs(x)))*(1-sm(-33,-27,z));for(const f of FORTS)k*=sm(8,14,Math.hypot(x-f.x,z-f.z));k*=.35+.65*sm(2,5,Math.abs(x-roadX(z)));
-const u=.55*Math.sin(x*.11)+.5*Math.cos(z*.09+1)+.4*Math.sin((x+z)*.05)+.45;return k*u+(Math.max(0,Math.abs(x)-43)**2+Math.max(0,z-61)**2+Math.max(0,-86-z)**2)*.12};
-const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(77);
-{const g=new T.PlaneGeometry(124,176,110,150).rotateX(-Math.PI/2).translate(0,0,-10),p=g.attributes.position,c=[],a=new T.Color('#6fbf4f'),b=new T.Color('#a9d860'),q=new T.Color('#cdb98a'),st=new T.Color('#b5ada0'),st2=new T.Color('#9d958a'),dt=new T.Color('#c9b48a'),k=new T.Color();
-for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,H(x,z));k.lerpColors(a,b,.5+.5*Math.sin(x*.21+Math.cos(z*.17)*2));
-if(z>-36){const path=Math.abs(x-roadX(z));if(path<2.6)k.lerp(q,Math.min(1,(2.6-path)*.9));for(const f of FORTS){const d=Math.hypot(x-f.x,z-f.z);if(d<7)k.lerp(dt,Math.min(1,(7-d)*.6))}}
-if(inCastle(x,z,.5))k.copy(((Math.floor(x/2)+Math.floor(z/2))&1)?st:st2);c.push(k.r,k.g,k.b)}
-g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;S.add(m)}
-// 空
-S.add(new T.Mesh(new T.SphereGeometry(180,24,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;void main(){float h=clamp(v.y*1.6,0.,1.);gl_FragColor=vec4(mix(vec3(.86,.90,.93),vec3(.30,.55,.84),h),1.);}'})));
+// 戦場:城攻めマップ(map.js)。南の味方本陣から、北の城の天守へ
+const MAPM=await import('./map.js?v=9');
+const MAP=MAPM.buildMap(T,S,{low:/iPhone|iPad|Android/.test(navigator.userAgent)});
+const H=MAPM.groundY,trees=[],time={value:0},byId=Object.fromEntries(MAPM.PLACES.map(p=>[p.id,p]));
 S.add(new T.HemisphereLight('#eaf6ff','#9dbb74',2.1));const sun=new T.DirectionalLight('#fff0d4',2.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:60});sun.shadow.normalBias=.03;S.add(sun,sun.target);
-const D=new T.Object3D(),inst=(g,m,n,f,sh)=>{const o=new T.InstancedMesh(g,m,n);for(let i=0;i<n;i++){f(D,i);D.updateMatrix();o.setMatrixAt(i,D.matrix)}o.castShadow=!!sh;o.frustumCulled=false;S.add(o);return o};
-const L=c=>new T.MeshLambertMaterial({color:c,flatShading:true});
-{const cl=new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.92,fog:false});inst(new T.IcosahedronGeometry(1,2),cl,60,(d,i)=>{const a=(i/5|0)*.52,b=100+(i/5|0)%3*14;d.position.set(Math.cos(a)*b+(i%5-2)*6*Math.sin(a),34+(i/5|0)%4*7+rnd()*2,Math.sin(a)*b-(i%5-2)*6*Math.cos(a)-10);d.scale.set(6+rnd()*3,2.2+rnd()*1.8,5+rnd()*2)})}
-// 遠くの山
-inst(new T.ConeGeometry(1,1,7),L('#7d9a86'),16,(d,i)=>{const a=i/16*6.28,r=112+rnd()*14;d.position.set(Math.cos(a)*r,-1,Math.sin(a)*r-10);d.scale.set(16+rnd()*10,14+rnd()*16,16+rnd()*10);d.rotation.y=rnd()*3});
-// 木(戦場のはし)
-const trees=[];while(trees.length<70){const x=(rnd()-.5)*96,z=-84+rnd()*150;if(Math.abs(x)<34&&z<52&&z>-40)continue;if(inCastle(x,z,5)||Math.abs(x-roadX(z))<5||FORTS.some(f=>Math.hypot(x-f.x,z-f.z)<11))continue;trees.push([x,z,.8+rnd()*.8])}
-inst(new T.CylinderGeometry(.16,.28,2.4,7).translate(0,1.2,0),L('#8a5f42'),trees.length,(d,i)=>{const[x,z,s]=trees[i];d.position.set(x,H(x,z)-.1,z);d.rotation.set(0,i,0);d.scale.setScalar(s)},1);
-[[0,3,0,1.5,'#4f9a49'],[.8,2.6,.3,1,'#5dab4d'],[-.7,2.7,-.4,1.05,'#469045']].forEach(([a,b,c,r,k])=>inst(new T.IcosahedronGeometry(r,1).translate(a,b,c),L(k),trees.length,(d,i)=>{const[x,z,s]=trees[i];d.position.set(x,H(x,z)-.1,z);d.rotation.set(0,i,0);d.scale.setScalar(s)},1));
-const time={value:0};const wind=m=>{m.onBeforeCompile=s=>{s.uniforms.uT=time;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;vec4 iw=instanceMatrix*vec4(0.,0.,0.,1.);transformed.x+=sin(uT*2.+iw.x*.6+iw.z*.4)*.12*position.y;')};return m};
-{const g=new T.BufferGeometry();const v=[],n=[],c=[];for(let b=0;b<4;b++){const a=b*1.7,x=Math.cos(a)*.09,z=Math.sin(a)*.09,h=.2+b*.035,dx=Math.cos(a+1.2)*.025,dz=Math.sin(a+1.2)*.025;v.push(x-dx,0,z-dz,x+dx,0,z+dz,x*1.9,h,z*1.9);for(let k=0;k<3;k++){n.push(0,1,0);c.push(...(k<2?[.27,.52,.19]:[.62,.84,.32]))}}
-g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
-inst(g,wind(new T.MeshLambertMaterial({vertexColors:true,side:2})),7000,d=>{let x,z;do{x=(rnd()-.5)*88;z=-34+rnd()*96}while(Math.abs(x-roadX(z))<2.4||FORTS.some(f=>Math.hypot(x-f.x,z-f.z)<6.8));d.position.set(x,H(x,z)-.02,z);d.rotation.set(0,rnd()*6,0);d.scale.setScalar(.7+rnd()*.7)})}
-['#fff','#f27a9a','#ffd650'].forEach(k=>inst(new T.IcosahedronGeometry(.055,0).translate(0,.24,0),wind(new T.MeshLambertMaterial({color:k})),120,d=>{let x,z;do{x=(rnd()-.5)*84;z=-30+rnd()*90}while(Math.abs(x-roadX(z))<2.4);d.position.set(x,H(x,z),z);d.rotation.set(0,0,0);d.scale.setScalar(.8+rnd()*.6)}));
-// 城:石の城壁・角の塔・門・本丸(青い屋根)
-const STONE=L('#bdb5a8'),STONE2=L('#a39b8f'),WOOD=L('#7a5233'),ROOF=L('#3f5f96'),WHITE=L('#ece6da'),GOLD=L('#e2b64a');
-const box=(w,h,d,x,y,z,m,ry=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;S.add(o);return o};
-const cyl=(r1,r2,h,x,y,z,m,s=12,ry=0)=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,h,s),m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=true;o.receiveShadow=true;S.add(o);return o};
-const WH=6;box(20.8,WH,2,-13.6,WH/2,-36,STONE);box(20.8,WH,2,13.6,WH/2,-36,STONE);box(2,WH,44,-24,WH/2,-58,STONE);box(2,WH,44,24,WH/2,-58,STONE);box(50,WH,2,0,WH/2,-80,STONE);
-{const pts=[];for(let x=-23;x<=23;x+=1.6){if(Math.abs(x)>3.4)pts.push([x,-36]);pts.push([x,-80])}for(let z=-78;z<=-38;z+=1.6){pts.push([-24,z],[24,z])}
-inst(new T.BoxGeometry(.8,.9,2.2),STONE2,pts.length,(d,i)=>{const[x,z]=pts[i];d.position.set(x,WH+.45,z);d.rotation.set(0,Math.abs(z+36)<.1||Math.abs(z+80)<.1?0:Math.PI/2,0);d.scale.setScalar(1)},1)}
-for(const[x,z]of[[-24,-36],[24,-36],[-24,-80],[24,-80]]){cyl(3.2,3.4,10,x,5,z,STONE);cyl(3.5,3.5,1,x,10.4,z,STONE2);const r=new T.Mesh(new T.ConeGeometry(3.9,4.5,12),ROOF);r.position.set(x,13.1,z);r.castShadow=true;S.add(r)}
-for(const s of[-1,1]){box(3.6,8.5,3.6,s*5.2,4.25,-36,STONE);const r=new T.Mesh(new T.ConeGeometry(2.9,3,4),ROOF);r.position.set(s*5.2,10,-36);r.rotation.y=Math.PI/4;r.castShadow=true;S.add(r)}
-box(7,2,2.4,0,6,-36,STONE2);
-const doors=[-1,1].map(s=>{const p=new T.Group();p.position.set(s*3.2,0,-35.7);const d=new T.Mesh(new T.BoxGeometry(3.2,5,.45),WOOD);d.position.set(-s*1.6,2.5,0);d.castShadow=true;p.add(d);for(const y of[1.2,3.8]){const b=new T.Mesh(new T.BoxGeometry(3.1,.22,.55),L('#4b4b52'));b.position.set(-s*1.6,y,0);p.add(b)}S.add(p);return p});
-// 本丸
-box(16,5,11,0,2.5,-68,STONE);box(11.5,5,8,0,7.5,-68,WHITE);{const r=new T.Mesh(new T.ConeGeometry(9.2,3.6,4),ROOF);r.position.set(0,11.8,-68);r.rotation.y=Math.PI/4;r.scale.z=.72;r.castShadow=true;S.add(r)}
-box(6,3.6,4.6,0,14.6,-68,WHITE);{const r=new T.Mesh(new T.ConeGeometry(5,3.4,4),ROOF);r.position.set(0,18,-68);r.rotation.y=Math.PI/4;r.scale.z=.8;r.castShadow=true;S.add(r);const t=cyl(.12,.12,2,0,20.4,-68,GOLD,6);const b=new T.Mesh(new T.SphereGeometry(.35,10,8),GOLD);b.position.set(0,21.5,-68);S.add(b)}
-for(const x of[-3.5,0,3.5]){const w=new T.Mesh(new T.PlaneGeometry(1.1,1.5),L('#3a3040'));w.position.set(x,7.8,-63.99);S.add(w)}
-box(3,3.4,.4,0,1.7,-62.4,WOOD);
-// 城の旗
-const banner=(x,y,z,c)=>{const p=cyl(.07,.07,3.2,x,y+1.6,z,L('#5a4a3a'),6);const f=new T.Mesh(new T.PlaneGeometry(1.5,.95),new T.MeshLambertMaterial({color:c,side:2}));f.position.set(x+.78,y+2.7,z);S.add(f);return f};
-const castleFlags=[[-24,14.2,-36],[24,14.2,-36],[-5.2,11.5,-36],[5.2,11.5,-36]].map(([x,y,z])=>banner(x,y,z,'#c8423a'));
-// 砦:木の柵(入り口あり)と見張り台、まん中に旗
-{const posts=[];for(const f of FORTS){f.y=H(f.x,f.z);for(let i=0;i<40;i++){const a=i/40*6.2832;if(f.open.some(q=>Math.abs(Math.atan2(Math.sin(a-q),Math.cos(a-q)))<.5))continue;posts.push([f.x+Math.sin(a)*6.5,f.z+Math.cos(a)*6.5,a])}}
-const pg=new T.CylinderGeometry(.2,.2,2.2,6).translate(0,1.1,0),tg=new T.ConeGeometry(.2,.45,6).translate(0,2.42,0);
-for(const g of[pg,tg])inst(g,L('#8b6644'),posts.length,(d,i)=>{const[x,z]=posts[i];d.position.set(x,H(x,z)-.05,z);d.rotation.set(0,i,0);d.scale.set(1,.9+(i*7%5)*.05,1)},1);
-for(const f of FORTS){const tx=f.x+2.6,tz=f.z-2.6,y=f.y;for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])cyl(.13,.13,3.4,tx+a*.8,y+1.7,tz+b*.8,WOOD,6);box(2.1,.2,2.1,tx,y+3.4,tz,WOOD);const r=new T.Mesh(new T.ConeGeometry(1.7,1.2,4),L('#8f4a3a'));r.position.set(tx,y+4.6,tz);r.rotation.y=Math.PI/4;r.castShadow=true;S.add(r);
-cyl(.08,.08,4.4,f.x,y+2.2,f.z,L('#5a4a3a'),6);f.flag=new T.Mesh(new T.PlaneGeometry(1.8,1.1,6,1),new T.MeshLambertMaterial({color:'#c8423a',side:2}));f.flag.geometry.translate(.9,0,0);f.flag.position.set(f.x+.05,y+3.8,f.z);S.add(f.flag)}}
+// 城門:はじめは閉じている。拠点を落とすと開く
+const GATE_OPEN={},gateK={},GATEBOX={};for(const g of MAPM.GATES){GATE_OPEN[g.id]=false;gateK[g.id]=0;for(const d of MAP.doors[g.id])d.rotation.y=0;GATEBOX[g.id]=g.axis=='z'?[g.x-g.w/2-.3,g.x+g.w/2+.3,g.z-1.7,g.z+1.7]:[g.x-1.7,g.x+1.7,g.z-g.w/2-.3,g.z+g.w/2+.3]}
 // ステラリア(1.9mの体を1.6mにそろえる)
 const CH=new T.Group(),KS=.842;S.add(CH);
 const ST=await(async S=>{const msg={set textContent(t){$('msg').textContent=t;$('bar').firstElementChild.style.width=(t.match(/(\d+)%/)?.[1]||0)+'%'}};
@@ -404,43 +357,53 @@ return{g,bone,act,motion,get mv(){return mv},step,NO,KO,TU,TS,UM,mesh,hat,nuno,r
 {vec3 wn=inverseTransformDirection(normal,viewMatrix),Ld=normalize(vec3(.8,1.6,3.));reflectedLight.indirectDiffuse=diffuseColor.rgb*mix(${c('#f1dfe0')},vec3(1.),.5*wn.y+.5)*${(2.1/Math.PI).toFixed(4)};reflectedLight.directDiffuse=diffuseColor.rgb*getGradientIrradiance(normal,Ld)*${c('#fff3e4')}*${(1.5/Math.PI).toFixed(4)};}`)};m.customProgramCacheKey=()=>'hikari'+k})}
 for(const o of[ST.mesh,ST.hat,ST.nuno])o.castShadow=true;
 const{NO,KO,ramp}=ST,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),RN=Math.random;
-const WALK=1.25,WS=1.47,MOON=6.2,START={x:0,z:58},MAXHP=100;
-const P={x:START.x,z:START.z,y:0,yaw:Math.PI,sp:0,tg:null,hp:MAXHP,inv:0,kx:0,kz:0,calm:9};let camYaw=0,camP=.3,kills=0,ride=false,fastT=0,stillT=0,clock=0,phase=0,downT=0,gateT=-1,endT=-1;
+const WALK=1.25,WS=1.47,MOON=6.2,START={x:MAPM.START.x,z:MAPM.START.z},MAXHP=100;
+const P={x:START.x,z:START.z,_px:START.x,_pz:START.z,y:0,yaw:Math.PI,sp:0,tg:null,hp:MAXHP,inv:0,kx:0,kz:0,calm:9};let camYaw=0,camP=.3,kills=0,ride=false,fastT=0,stillT=0,clock=0,phase=0,downT=0,gateT=-1,endT=-1;let honHP=MAPM.RULES.honjinHP;
 // 声かけ(画面のまん中に出る文字)
 let banT=0;const say=(s,sec=2.4)=>{$('ban').textContent=s;$('ban').style.opacity=1;banT=sec};
-// ---- 当たり判定:城壁・門・砦の柵 ----
-const WALLS=[[-25,-3.2,-37,-35],[3.2,25,-37,-35],[-25,-23,-81,-35],[23,25,-81,-35],[-25,25,-81,-79],[-8,8,-73.5,-62.2],[-27.4,-20.6,-39.4,-32.6],[20.6,27.4,-39.4,-32.6],[-27.4,-20.6,-83.4,-76.6],[20.6,27.4,-83.4,-76.6],[-7.1,-3.3,-38,-34],[3.3,7.1,-38,-34]],GATE=[-3.3,3.3,-37.4,-34.6];
+// ---- 当たり判定:城壁・柵・木・水(map.js)と、閉じている城門 ----
 const boxPush=(o,r,b)=>{const cx=cl(o.x,b[0],b[1]),cz=cl(o.z,b[2],b[3]),dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz);if(d>=r)return;if(d>1e-4){o.x=cx+dx/d*r;o.z=cz+dz/d*r;return}const l=[o.x-b[0],b[1]-o.x,o.z-b[2],b[3]-o.z],i=l.indexOf(Math.min(...l));if(i==0)o.x=b[0]-r;else if(i==1)o.x=b[1]+r;else if(i==2)o.z=b[2]-r;else o.z=b[3]+r};
-const solid=(o,r)=>{if(o.z<-30&&Math.abs(o.x)<30){for(const b of WALLS)boxPush(o,r,b);if(gateT<1)boxPush(o,r,GATE)}
-for(const f of FORTS){const dx=o.x-f.x,dz=o.z-f.z,d=Math.hypot(dx,dz);if(d>0&&Math.abs(d-6.5)<.3+r){const a=Math.atan2(dx,dz);if(!f.open.some(q=>Math.abs(wrap(a-q))<.5)){const t=d<6.5?6.2-r:6.8+r;o.x=f.x+dx/d*t;o.z=f.z+dz/d*t}}}
-o.x=cl(o.x,-43,43);o.z=cl(o.z,-78,61)};
+const solid=(o,r)=>{const p={x:o._px??o.x,z:o._pz??o.z};MAPM.collide(p,o.x,o.z,r);o.x=p.x;o.z=p.z;for(const g of MAPM.GATES)if(gateK[g.id]<.6)boxPush(o,r,GATEBOX[g.id]);o._px=o.x;o._pz=o.z};
 // ---- 敵:たくさんの兵(1つの描き方でまとめて描く)、砦の隊長、城の主 ----
 const sg=new T.SphereGeometry(.42,14,10);{const p=sg.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)<-.2)p.setY(i,-.2);sg.translate(0,.2,0);sg.computeVertexNormals()}
 const eg=new T.SphereGeometry(.05,8,6).scale(1,1.5,1),hg=new T.SphereGeometry(.34,12,6,0,6.2832,0,1.45).translate(0,.33,0);
-const NS=90,SB=new T.InstancedMesh(sg,new T.MeshToonMaterial({gradientMap:ramp}),NS),SE=new T.InstancedMesh(eg,new T.MeshBasicMaterial({color:'#1b1630'}),NS*2),SH=new T.InstancedMesh(hg,new T.MeshToonMaterial({color:'#7c8393',gradientMap:ramp}),NS);
-for(const o of[SB,SE,SH]){o.frustumCulled=false;S.add(o)}SB.castShadow=SH.castShadow=true;
+const NS=110,SB=new T.InstancedMesh(sg,new T.MeshToonMaterial({gradientMap:ramp}),NS),SE=new T.InstancedMesh(eg,new T.MeshBasicMaterial({color:'#1b1630'}),NS*2),SH=new T.InstancedMesh(hg,new T.MeshToonMaterial({color:'#7c8393',gradientMap:ramp}),NS);
+const SS=new T.InstancedMesh(new T.BoxGeometry(.62,.7,.08).translate(0,.22,.46),new T.MeshToonMaterial({color:'#b9bcd0',gradientMap:ramp}),NS);SS.castShadow=true;for(const o of[SB,SE,SH,SS]){o.frustumCulled=false;S.add(o)}SB.castShadow=SH.castShadow=true;
 const EL=[-1,1].map(s=>new T.Matrix4().makeTranslation(s*.13,.32,.37)),M0=new T.Matrix4().makeScale(0,0,0),mm=new T.Matrix4(),me=new T.Matrix4(),qq=new T.Quaternion(),vp=V3(),vs=V3(),cc=new T.Color(),WHT=new T.Color('#fff'),RED=new T.Color('#ff4a3a');
 for(let i=0;i<NS;i++){SB.setMatrixAt(i,M0);SH.setMatrixAt(i,M0);SE.setMatrixAt(i*2,M0);SE.setMatrixAt(i*2+1,M0);SB.setColorAt(i,WHT)}
-const SOLC=['#9a6fd6','#8a5cc8','#b07ee0','#7d63d0'].map(c=>new T.Color(c));
+const UCOL=Object.fromEntries(Object.entries(MAPM.UNITS).map(([k,u])=>[k,[new T.Color(u.body),new T.Color(u.helm)]]));SH.material.color.set('#fff');for(let i=0;i<NS;i++){SH.setColorAt(i,WHT);SS.setMatrixAt(i,M0)}
 const foes=[];
-for(let i=0;i<NS;i++)foes.push({k:0,i,act:false,x:0,z:0,hp:2,max:2,r:.42,sc:1,dead:0,fl:0,wind:0,cd:0,vx:0,vz:0,yaw:0,t:RN()*3,home:null,aggro:9,zone:'',col:SOLC[i%4],poof:0,wx:0,wz:0,wt:0,lunge:0});
+for(let i=0;i<NS;i++)foes.push({k:0,i,act:false,x:0,z:0,hp:2,max:2,r:.42,sc:1,dead:0,fl:0,wind:0,cd:0,vx:0,vz:0,yaw:0,t:RN()*3,home:null,aggro:9,zone:'',col:UCOL.hei[0],hcol:UCOL.hei[1],ty:'hei',poof:0,wx:0,wz:0,wt:0,lunge:0});
 const big=(body,helm,sc,eye)=>{const o=new T.Group(),b=new T.Mesh(sg,new T.MeshToonMaterial({color:body,gradientMap:ramp}));b.castShadow=true;o.add(b);const h=new T.Mesh(hg,new T.MeshToonMaterial({color:helm,gradientMap:ramp}));h.castShadow=true;o.add(h);for(const s of[-1,1]){const e=new T.Mesh(eg,new T.MeshBasicMaterial({color:eye}));e.position.set(s*.13,.32,.37);o.add(e)}o.scale.setScalar(sc);o.visible=false;S.add(o);return{o,b,h}};
-// 隊長:赤い体に金のかぶと(角つき)
-FORTS.forEach((f,n)=>{const g=big('#e0524a','#e2b64a',1.75,'#1b1630');for(const s of[-1,1]){const c=new T.Mesh(new T.ConeGeometry(.06,.3,6),new T.MeshToonMaterial({color:'#fff4d0',gradientMap:ramp}));c.position.set(s*.22,.66,.05);c.rotation.z=-s*.5;g.o.add(c)}
-f.cap={k:1,g,o:g.o,act:true,x:f.x,z:f.z,hp:16,max:16,r:.75,sc:1.75,dead:0,fl:0,wind:0,cd:1,vx:0,vz:0,yaw:0,t:0,home:f,aggro:10,fort:n,name:f.name+'の隊長'};f.captured=false;f.spawnT=0;foes.push(f.cap)});
-// 城の主:大きな黒むらさきの体、金の冠、赤く光る目
-const BOSS=(()=>{const g=big('#4a3a78','#2d2840',3.1,'#ff3a3a');for(let i=0;i<6;i++){const a=i/6*6.2832,c=new T.Mesh(new T.ConeGeometry(.05,.18,5),new T.MeshToonMaterial({color:'#f2c24a',gradientMap:ramp}));c.position.set(Math.sin(a)*.2,.7,Math.cos(a)*.2);g.o.add(c)}
-return{k:2,g,o:g.o,act:true,x:0,z:-58,hp:90,max:90,r:1.4,sc:3.1,dead:0,fl:0,wind:0,cd:2,vx:0,vz:0,yaw:0,t:0,mode:'',dash:0,dx:0,dz:0,call:[.7,.4],name:'城の主'}})();foes.push(BOSS);
+// 隊長と将:拠点ごとに1人。いまは仮の人形で、3Dモデルができたら map.js の model に書いて差し替える
+const CAPSC={orc:1,ookami:1,harpy:.95,golem:1.25,dragon:1};
+const capParts=(g,cap)=>{const M=c=>new T.MeshToonMaterial({color:c,gradientMap:ramp}),add=(m,x,y,z)=>{m.position.set(x,y,z);m.castShadow=true;g.o.add(m);return m};
+ if(cap=='orc'){for(const s of[-1,1])add(new T.Mesh(new T.ConeGeometry(.05,.18,5),M('#fff4d0')),s*.12,.12,.38).rotation.x=-.6;add(new T.Mesh(new T.BoxGeometry(.28,.22,.22),M('#9a9a9e')),.5,.75,.1);add(new T.Mesh(new T.CylinderGeometry(.03,.03,.8,5),M('#8a5f42')),.5,.38,.1)}
+ if(cap=='ookami'){for(const s of[-1,1])add(new T.Mesh(new T.ConeGeometry(.09,.22,4),M('#5d6168')),s*.18,.68,0);add(new T.Mesh(new T.ConeGeometry(.12,.3,6),M('#8a8f98')),0,.22,.48).rotation.x=Math.PI/2}
+ if(cap=='harpy'||cap=='dragon'){g.wings=[-1,1].map(s=>{const w=add(new T.Mesh(new T.PlaneGeometry(cap=='dragon'?1.1:.9,cap=='dragon'?.6:.45),new T.MeshToonMaterial({color:cap=='dragon'?'#9a3a3a':'#7d4a9a',gradientMap:ramp,side:2})),s*.62,.5,-.1);w.rotation.z=s*.35;return w})}
+ if(cap=='golem'){add(new T.Mesh(new T.OctahedronGeometry(.1,0),new T.MeshBasicMaterial({color:'#c060ff'})),0,.2,.41);for(const s of[-1,1])add(new T.Mesh(new T.DodecahedronGeometry(.2,0),M('#8d8a82')),s*.45,.15,0)}
+ if(cap=='dragon'){for(const s of[-1,1])add(new T.Mesh(new T.ConeGeometry(.05,.3,5),M('#e8d9b0')),s*.15,.68,-.05).rotation.x=-.5;add(new T.Mesh(new T.ConeGeometry(.12,.7,6),M('#7a2e34')),0,.1,-.6).rotation.x=-Math.PI/2+.3}};
+const capObj=(cap,strong,home,name)=>{const C=MAPM.CAPTAINS[cap],Lk=MAPM.CAPLOOK[cap],k=CAPSC[cap],sc=(strong?1.95:1.75)*k,g=big(Lk[0],Lk[1],sc,'#ffd24a');capParts(g,cap);const hp=Math.round(C.hp*(strong?1.5:1));
+ return{k:1,cap,g,o:g.o,act:true,x:home.x,z:home.z,_px:home.x,_pz:home.z,hp,max:hp,r:.75*k*(strong?1.1:1),sc,dead:0,fl:0,wind:0,cd:1,vx:0,vz:0,yaw:0,t:0,home,aggro:10,name,mode:'',fly:cap=='harpy'?1.7:0}};
+// 拠点の守り:map.js の FORCES と placeForces の並びどおり
+const PF=MAPM.placeForces(),GROUPS=[],G=id=>GROUPS.find(g=>g.id==id),UOK=['hei','tate','yumi','okami','komori'];
+for(const f of MAPM.FORCES){if(f.side=='ally')continue;const p=f.at?byId[f.at]:null,sp=p?MAPM.capSpot(p):{x:f.x,z:f.z},name=p?p.name:f.name;
+ const gr={id:f.at||f.name,name,f,p,x:sp.x,z:sp.z,R:p?p.r-2:f.R,cap:null,spawnT:0,captured:false};
+ gr.left=PF.filter(u=>u.group==name&&UOK.includes(u.k)).map(u=>({k:u.k,x:u.x,z:u.z,y:u.wall?u.y:null}));
+ if(p&&f.cap&&f.cap!='dragon'){gr.cap=capObj(f.cap,f.strong,{x:sp.x,z:sp.z,R:gr.R},MAPM.CAPTAINS[f.cap].name+(f.strong?'の将':''));gr.cap.grp=gr;foes.push(gr.cap)}
+ GROUPS.push(gr)}
+// 敵の総大将:ドラゴン。左右に護衛の将
+const TP=byId.taisho,BOSS=(()=>{const Lk=MAPM.CAPLOOK.dragon,g=big(Lk[0],Lk[1],3.1,'#ffcc33');capParts(g,'dragon');const hp=MAPM.CAPTAINS.dragon.hp;
+return{k:2,cap:'dragon',g,o:g.o,act:true,x:TP.x,z:TP.z,_px:TP.x,_pz:TP.z,hp,max:hp,r:1.4,sc:3.1,dead:0,fl:0,wind:0,cd:2,vx:0,vz:0,yaw:0,t:0,mode:'',dash:0,dx:0,dz:0,call:[.7,.4],name:'敵の総大将'}})();foes.push(BOSS);
+{const TG=G('taisho');TG.guards=(TG.f.guards||[]).map((c,i)=>{const o=capObj(c,true,{x:TP.x+(i?5:-5),z:TP.z+3,R:4},MAPM.CAPTAINS[c].name+'の将');o.grp=TG;o.guard=true;foes.push(o);return o})}
 // 地面に出る「ここに来るぞ」の赤い輪
 const RG=new T.Group(),rgA=new T.Mesh(new T.RingGeometry(.9,1,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#ff3b30',transparent:true,depthWrite:false,side:2,fog:false})),rgB=new T.Mesh(new T.CircleGeometry(1,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#ff3b30',transparent:true,opacity:.18,depthWrite:false,side:2,fog:false}));RG.add(rgA,rgB);RG.visible=false;RG.renderOrder=20;S.add(RG);
 const warn=[];// {x,z,r,t,end}
 const free=()=>foes.find(f=>f.k==0&&!f.act);
-const spawn=(x,z,zone,home,aggro)=>{const s=free();if(!s)return null;Object.assign(s,{act:true,x,z,hp:2,dead:0,fl:0,wind:0,cd:.8+RN(),vx:0,vz:0,zone,home,aggro,poof:0,wt:0,lunge:0,yaw:Math.atan2(P.x-x,P.z-z),born:.35});return s};
+const spawn=(x,z,zone,home,aggro,ty='hei',fy=null)=>{const s=free();if(!s)return null;const U=MAPM.UNITS[ty];Object.assign(s,{act:true,x,z,_px:x,_pz:z,hx:x,hz:z,ty,fy,hp:U.hp,max:U.hp,r:.42*U.sc,sc:U.sc,col:UCOL[ty][0],hcol:UCOL[ty][1],dead:0,fl:0,wind:0,cd:.8+RN(),vx:0,vz:0,zone,home,aggro,poof:0,wt:0,lunge:0,yaw:Math.atan2(P.x-x,P.z-z),born:.35,raid:null,sh:0});return s};
 const count=zone=>{let n=0;for(const f of foes)if(f.k==0&&f.act&&!f.dead&&!f.poof&&f.zone==zone)n++;return n};
 const fortOf=s=>s.home&&s.home.cap?s.home:null;
-// 最初の兵:それぞれの砦に8、道に少し
-FORTS.forEach((f,n)=>{for(let i=0;i<8;i++){const a=RN()*6.28,r=1.5+RN()*3.5;spawn(f.x+Math.sin(a)*r,f.z+Math.cos(a)*r,'f'+n,f,10)}});
-for(let i=0;i<10;i++){const z=48-i*5,x=roadX(z)+(RN()-.5)*14;spawn(x,z,'field',{x,z,R:5},9)}
+// 兵は、ステラリアが拠点に近づくと出てくる(reinforce)
 // キャラの置き場所(この行列で、グループの中の座標と草原の座標を行き来する)
 const chM=new T.Matrix4(),chI=new T.Matrix4(),chQ=new T.Quaternion(),Y1=V3(0,1,0),chS=V3(KS,KS,KS),tmp=V3();
 const setCH=(yo)=>{chM.compose(tmp.set(P.x,P.y,P.z),chQ.setFromAxisAngle(Y1,P.yaw+yo),chS);chI.copy(chM).invert()};
@@ -448,8 +411,8 @@ const toLocal=(s,v,h=.3)=>v.set(s.x,H(s.x,s.z)+h*(s.sc||1),s.z).applyMatrix4(chI
 let yawOff=0;
 // ---- こちらの攻撃 ----
 const HQ=[];let stop_=0,shake=0;
-const hurt=(s,pw,kb,fx,fz)=>{if(!s.act||s.dead||s.poof)return;s.hp-=pw;s.fl=.14;const dx=s.x-fx,dz=s.z-fz,d=Math.hypot(dx,dz)||1,m=s.k==0?1:s.k==1?.35:.06;s.vx=dx/d*kb*m;s.vz=dz/d*kb*m;if(s.k==0&&s.wind>0)s.wind=0;
-if(s.hp<=0){s.dead=.01;kills++;$('score').textContent='たおした数 '+kills;if(kills%50==0)say(kills+'たおした!',1.6);if(s.k==1)fortFall(s.fort);if(s.k==2)bossDown()}};
+const hurt=(s,pw,kb,fx,fz)=>{if(!s.act||s.dead||s.poof)return;if(s.ty=='tate'&&s.k==0&&pw<3&&Math.abs(wrap(Math.atan2(fx-s.x,fz-s.z)-s.yaw))<.9){pw*=.34;s.sh=.25}s.hp-=pw;s.fl=.14;const dx=s.x-fx,dz=s.z-fz,d=Math.hypot(dx,dz)||1,m=s.k==0?1:s.k==1?.35:.06;s.vx=dx/d*kb*m;s.vz=dz/d*kb*m;if(s.k==0&&s.wind>0)s.wind=0;
+if(s.hp<=0){s.dead=.01;kills++;$('score').textContent='たおした数 '+kills;if(kills%50==0)say(kills+'たおした!',1.6);if(s.k==1&&s.grp&&!s.guard)fortFall(s.grp);if(s.k==2)bossDown()}};
 function hits(){for(let i=HQ.length-1;i>=0;i--){const h=HQ[i];if(clock<h.at)continue;HQ.splice(i,1);let x=h.x,z=h.z;if(h.s&&!h.s.dead&&h.s.act){x=h.s.x;z=h.s.z}if(h.boom)boom(x,z,h.boom);let n=0;for(const s of foes){if(!s.act||s.dead||s.poof||Math.hypot(s.x-x,s.z-z)>h.r+s.r*.6)continue;hurt(s,h.pw,h.kb,P.x,P.z);n++}if(n){stop_=Math.max(stop_,h.pw>1?.09:.04);shake=Math.max(shake,h.pw>1?.08:.03)}}}
 const alive=s=>s.act&&!s.dead&&!s.poof;
 const aim=(b=6)=>{let best=null,bs=1e9;for(const s of foes){if(!alive(s))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz)-s.r;if(d>b)continue;const sc=d+Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))*1.6-(s.k?1:0);if(sc<bs){bs=sc;best=s}}P.tg=best};
@@ -476,12 +439,28 @@ SWP=[[.31,2.8,1.5,1,5],[.71,2.8,1.5,1,5]];
 // ---- こちらがやられる ----
 const hitMe=(dmg,fx,fz,kb=4)=>{if(P.inv>0||downT>0||endT>=0)return;P.hp=Math.max(0,P.hp-dmg);P.inv=.7;P.calm=0;const dx=P.x-fx,dz=P.z-fz,d=Math.hypot(dx,dz)||1;P.kx=dx/d*kb;P.kz=dz/d*kb;shake=Math.max(shake,.07);$('red').style.opacity=1;setTimeout(()=>$('red').style.opacity=0,160);
 if(P.hp<=0){downT=2.6;ride=false;if(KO.on)ST.motion('待機');say('たおれてしまった…',2.4)}};
-const respawn=()=>{let p=START;if(phase>=1)p={x:0,z:-26};else{const c=FORTS.filter(f=>f.captured).pop();if(c)p={x:c.x,z:c.z+(c.z<0?3:-3)}}
-P.x=p.x;P.z=p.z;P.hp=MAXHP;P.inv=2;P.sp=0;P.kx=P.kz=0;for(const s of foes)if(s.k==0&&alive(s)&&Math.hypot(s.x-P.x,s.z-P.z)<7)s.poof=.01;say('もう一度!',1.4)};
-// ---- 砦を落とす・門が開く・城の主 ----
-function fortFall(n){const f=FORTS[n];f.captured=true;f.flag.material.color.set('#3f86f0');P.hp=Math.min(MAXHP,P.hp+30);for(const s of foes)if(s.k==0&&alive(s)&&s.zone=='f'+n)s.poof=.01-RN()*.8;
-const c=FORTS.filter(f=>f.captured).length;say(f.name+'を落とした!',2.4);if(c==3){phase=1;gateT=0;setTimeout(()=>say('城門が開いた! 城の主をたおそう',2.8),2400)}}
-function bossDown(){phase=3;endT=0;RG.visible=false;warn.length=0;for(let i=0;i<5;i++)setTimeout(()=>boom(BOSS.x+(RN()-.5)*3,BOSS.z+(RN()-.5)*3,1.8),i*180);for(const s of foes)if(s.k==0&&alive(s))s.poof=.01-RN()*.6;say('城を落とした!',3)}
+const respawn=()=>{const c=[byId.honjin,...GROUPS.filter(g=>g.captured&&g.p).map(g=>g.p)];let p=c[0],bd=1e9;for(const q of c){const d=Math.hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;p=q}}
+P.x=P._px=p.x;P.z=P._pz=p.z+(p.id=='honjin'?-4:3);P.hp=MAXHP;P.inv=2;P.sp=0;P.kx=P.kz=0;for(const s of foes)if(s.k==0&&alive(s)&&Math.hypot(s.x-P.x,s.z-P.z)<7)s.poof=.01;say('もう一度!',1.4)};
+// ---- 拠点を落とす・門が開く・総大将 ----
+const NINO=['musha','nishi','higashi','hyoro','yumi'];
+function fortFall(gr,quiet){if(!gr||gr.captured)return;gr.captured=true;const p=gr.p;if(p.flag)p.flag.material.color.set('#3f86f0');for(const m of MAP.markers)if(m.userData.p==p)m.material.color.set('#3f86f0');
+ P.hp=Math.min(MAXHP,P.hp+(p.id=='hyoro'?MAXHP:30));for(const s of foes)if(s.k==0&&alive(s)&&s.zone==gr.id)s.poof=.01-RN()*.8;gr.left.length=0;
+ if(p.id=='yumi'){const w=G('本丸の壁の弓兵');if(w){w.captured=true;w.left.length=0;for(const s of foes)if(s.k==0&&alive(s)&&s.zone==w.id)s.poof=.01}}
+ if(!quiet)say(p.name+'を落とした!'+(p.id=='hyoro'?' 体力が全部もどった':p.id=='yumi'?' 本丸の矢が止まった':''),2.6);checkGates(quiet)}
+function openGate(id,quiet){if(GATE_OPEN[id])return;GATE_OPEN[id]=true;const g=MAPM.GATES.find(g=>g.id==id);if(!quiet)setTimeout(()=>say(g.name+'が開いた!',2.6),2000);if(id=='ote')raidAfter('fune',20)}
+function checkGates(q){const c=ids=>ids.filter(i=>G(i).captured).length;if(c(['seki','mori','kawa'])==3)openGate('ote',q);if(G('oka').captured)openGate('nishimon',q);if(G('fune').captured)openGate('higashimon',q);if(c(NINO)>=3)openGate('honmaru',q)}
+function bossDown(){phase=3;endT=0;RG.visible=false;warn.length=0;for(let i=0;i<5;i++)setTimeout(()=>boom(BOSS.x+(RN()-.5)*3,BOSS.z+(RN()-.5)*3,1.8),i*180);for(const s of foes)if(s.k==0&&alive(s))s.poof=.01-RN()*.6;say('総大将をたおした! 城を落とした!',3)}
+// ---- 本陣への奇襲:決まった時刻やきっかけで本陣へ向かう。本陣に入った敵が本陣の体力を減らす ----
+const raidFired=new Set(),raidQ=[];
+const raidAfter=(id,sec)=>{if(!raidFired.has(id))raidQ.push({id,at:clock+sec})};
+function fireRaid(id){if(raidFired.has(id))return;raidFired.add(id);const a=MAPM.ATTACKS.find(a=>a.id==id);if(!a||a.unless&&G(a.unless).captured)return;
+ const i0=MAPM.inCastle(...a.route[0])?1:0,[sx,sz]=a.route[i0];say(a.name+'が本陣へ向かっている!',2.8);
+ const c=capObj(a.cap,false,{x:sx,z:sz,R:4},MAPM.CAPTAINS[a.cap].name);c.raid={route:a.route,i:i0+1,fast:a.fast};c.aggro=8;foes.push(c);
+ let j=0;for(const t of['tate','hei','okami','komori'])for(let n=0;n<(a[t]||0);n++,j++){const an=j*2.4,r=1.4+(j%3)*.9,ox=Math.sin(an)*r,oz=Math.cos(an)*r,s=spawn(sx+ox,sz+oz,'raid',null,7,t);if(s)s.raid={route:a.route,i:i0+1,ox,oz,fast:a.fast}}}
+function raids(dt){if(endT>=0)return;for(const a of MAPM.ATTACKS)if(!a.when&&clock>=a.at)fireRaid(a.id);for(let i=raidQ.length-1;i>=0;i--)if(clock>=raidQ[i].at){fireRaid(raidQ[i].id);raidQ.splice(i,1)}
+ if(BOSS.hp<BOSS.max*.5)fireRaid('kiba');
+ const hj=byId.honjin;for(const s of foes){if(!s.raid||!alive(s))continue;if(Math.hypot(s.x-hj.x,s.z-hj.z)<hj.r-1){const h0=honHP;honHP-=dt*(s.k==1?.7:.18);if(h0>50&&honHP<=50)say('本陣が危ない! もどって守ろう',2.6);if(s.k==0&&RN()<dt*.12)hurt(s,1,0,s.x,s.z)}}
+ if(honHP<=0){honHP=0;endT=0;RG.visible=false;$('end').querySelector('b').textContent='本陣が落ちた…';say('本陣が落ちた…',3)}}
 // ---- 操作 ----
 const key={},st={id:null,x:0,y:0,ox:0,oy:0},ck={id:null};const knob=()=>$('knob').style.transform=`translate(${st.x*38}px,${st.y*38}px)`;
 const cv=R.domElement;cv.addEventListener('pointerdown',e=>{$('tip').style.opacity=0;try{cv.setPointerCapture(e.pointerId)}catch{}if(e.clientX<innerWidth*.45&&e.clientY>innerHeight*.4&&e.pointerType!='mouse'){const r=$('stick').getBoundingClientRect();st.id=e.pointerId;const near=Math.hypot(e.clientX-r.x-62,e.clientY-r.y-62)<90;st.ox=near?r.x+62:e.clientX;st.oy=near?r.y+62:e.clientY;mv(e)}else{ck.id=e.pointerId;ck.x=e.clientX;ck.y=e.clientY}});
@@ -494,27 +473,50 @@ addEventListener('keydown',e=>{key[e.code]=1;if(e.code=='KeyJ'||e.code=='Space'&
 $('again').addEventListener('click',()=>location.reload());
 // 確かめ用:?demo=walk / ride / atk / moonatk / gate
 const DEMO=new URLSearchParams(location.search).get('demo');
-if(DEMO=='gate'){for(let n=0;n<3;n++){FORTS[n].cap.hp=0;FORTS[n].cap.dead=.01;fortFall(n)}P.x=0;P.z=-22}
+if(DEMO=='gate'||DEMO=='boss'){for(const id of['seki','mori','kawa'])fortFall(G(id),true);if(DEMO=='boss')for(const id of['musha','nishi','higashi'])fortFall(G(id),true);for(const g of MAPM.GATES)if(GATE_OPEN[g.id])gateK[g.id]=.99;const q=DEMO=='boss'?{x:0,z:-56}:{x:0,z:10};P.x=P._px=q.x;P.z=P._pz=q.z}
+if(DEMO=='raid')clock=85;
 // ---- 敵の動き ----
 let tokens=0;
+// 矢と羽:まっすぐ飛び、ステラリアに当たると体力が減る
+const AR=Array.from({length:30},()=>{const m=new T.Mesh(new T.CylinderGeometry(.03,.03,.75,4).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:'#5a3a22'}));m.visible=false;S.add(m);return{m,l:9,x:0,y:0,z:0,vx:0,vy:0,vz:0,dmg:4}});let ari=0;
+const shoot=(s,y0,spd=15,dmg=4,turn=0,col='#5a3a22')=>{const a=AR[ari=(ari+1)%AR.length],tx=P.x+Math.sin(P.yaw)*P.sp*.4,tz=P.z+Math.cos(P.yaw)*P.sp*.4,dx=tx-s.x,dz=tz-s.z,dy=P.y+.9-y0,d=Math.hypot(dx,dz,dy)||1,ca=Math.cos(turn),sa=Math.sin(turn);
+ Object.assign(a,{l:0,x:s.x,y:y0,z:s.z,vx:(dx*ca-dz*sa)/d*spd,vy:dy/d*spd,vz:(dx*sa+dz*ca)/d*spd,dmg});a.m.material.color.set(col);a.m.visible=true};
+function arrows(dt){for(const a of AR){if(a.l>2)continue;a.l+=dt;if(a.l>2){a.m.visible=false;continue}a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt;a.m.position.set(a.x,a.y,a.z);a.m.lookAt(a.x+a.vx,a.y+a.vy,a.z+a.vz);
+ if(Math.hypot(a.x-P.x,a.z-P.z)<.6&&Math.abs(a.y-(P.y+.9))<1.1){hitMe(a.dmg,a.x-a.vx,a.z-a.vz,2);a.l=9;a.m.visible=false}else if(a.y<H(a.x,a.z)-.2){a.l=9;a.m.visible=false}}}
 function foeStep(s,dt){const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz),live=downT<=0&&endT<0;s.t+=dt;
 if(s.k==0){
  if(s.poof){s.poof+=dt;if(s.poof>0){const k=s.poof/.3;if(k>1){s.act=false;return}}else{s.x-=dx/(d||1)*2.5*dt;s.z-=dz/(d||1)*2.5*dt}return}
- s.born=Math.max(0,(s.born||0)-dt);
- const home=s.home,leash=home&&home.cap?Math.hypot(s.x-home.x,s.z-home.z)<20:true;const alert=live&&d<s.aggro&&leash;
- if(s.wind>0){s.wind-=dt;if(s.wind<=0){s.wind=0;tokens--;s.lunge=.2;if(d<1.55)hitMe(4,s.x,s.z,3.5);s.cd=1.3+RN()*1.4}}
+ s.born=Math.max(0,(s.born||0)-dt);s.sh=Math.max(0,(s.sh||0)-dt);
+ const ty=s.ty,home=s.home,leash=home&&home.cap?Math.hypot(s.x-home.x,s.z-home.z)<20:true;const alert=live&&d<s.aggro&&leash;
+ // 城壁の上の弓のゴブリン:動かずに撃つ
+ if(s.fy!=null){s.yaw+=wrap(Math.atan2(dx,dz)-s.yaw)*dt*4;s.cd-=dt;if(s.wind>0){s.wind-=dt;if(s.wind<=0)shoot(s,s.fy+.6,16,4)}else if(live&&d<17&&s.cd<=0){s.wind=.7;s.cd=2.4+RN()*1.6}return}
+ const SPD=ty=='okami'?2.3:ty=='komori'?1.8:ty=='tate'?.8:1;
+ if(s.wind>0){s.wind-=dt;if(s.wind<=0){s.wind=0;if(ty=='yumi'){shoot(s,H(s.x,s.z)+.6,15,4);s.cd=2+RN()*1.5}else{tokens--;s.lunge=ty=='okami'?.35:.2;if(d<(ty=='okami'?2.2:1.55))hitMe(ty=='okami'?5:4,s.x,s.z,3.5);s.cd=1.3+RN()*1.4}}}
  else{s.cd-=dt;let tx,tz,spd;
-  if(alert){tx=P.x;tz=P.z;spd=d>.95?1.55:0;if(d<1.3&&s.cd<=0&&tokens<3&&!s.born){s.wind=.6;tokens++}}
+  if(alert&&ty=='yumi'){const w=d<6?-1:d>11?1:0;tx=s.x+dx/(d||1)*w*3;tz=s.z+dz/(d||1)*w*3;spd=w?1.2:0;if(d<15&&s.cd<=0&&!s.born)s.wind=.8}
+  else if(alert){tx=P.x;tz=P.z;spd=d>.95?1.55:0;if(d<(ty=='okami'?2.4:1.3)&&s.cd<=0&&tokens<4&&!s.born){s.wind=ty=='okami'?.45:.6;tokens++}}
+  else if(s.raid){const r=s.raid,pt=r.route[Math.min(r.i,r.route.length-1)];tx=pt[0]+r.ox;tz=pt[1]+r.oz;if(Math.hypot(tx-s.x,tz-s.z)<1.5&&r.i<r.route.length-1)r.i++;spd=r.fast?2:1.3}
   else{s.wt-=dt;if(s.wt<=0){const R=home?home.R||5:5;s.wx=(home?home.x:s.x)+(RN()-.5)*2*R;s.wz=(home?home.z:s.z)+(RN()-.5)*2*R;s.wt=2+RN()*3}tx=s.wx;tz=s.wz;spd=.55}
-  const ex=tx-s.x,ez=tz-s.z,e=Math.hypot(ex,ez),h=Math.abs(Math.sin(s.t*3));if(e>.3&&spd){s.x+=ex/e*h*spd*1.6*dt;s.z+=ez/e*h*spd*1.6*dt}
+  const ex=tx-s.x,ez=tz-s.z,e=Math.hypot(ex,ez),h=ty=='komori'||ty=='okami'?1:Math.abs(Math.sin(s.t*3));if(e>.3&&spd){s.x+=ex/e*h*spd*SPD*1.6*dt;s.z+=ez/e*h*spd*SPD*1.6*dt}
   s.yaw+=wrap((alert?Math.atan2(dx,dz):Math.atan2(ex,ez))-s.yaw)*dt*5}
- if(s.lunge>0){s.lunge-=dt;if(d>.5){s.x+=dx/d*3*dt;s.z+=dz/d*3*dt}}
+ if(s.lunge>0){s.lunge-=dt;if(d>.5){const k=ty=='okami'?7:3;s.x+=dx/d*k*dt;s.z+=dz/d*k*dt}}
  if(d<.75&&d>0){s.x-=dx/d*2.5*dt;s.z-=dz/d*2.5*dt}
 }else if(s.k==1){
- const hd=Math.hypot(P.x-s.home.x,P.z-s.home.z),alert=live&&hd<16&&d<12;s.cd-=dt;
- if(s.wind>0){s.wind-=dt;if(s.wind<=0){boom(s.x,s.z,1.3,'#ff8a5a');if(d<2.7)hitMe(9,s.x,s.z,6);s.cd=2.2+RN()}}
- else{let tx=alert?P.x:s.home.x,tz=alert?P.z:s.home.z;const ex=tx-s.x,ez=tz-s.z,e=Math.hypot(ex,ez);if(e>(alert?1.5:.5)){const h=.5+.5*Math.abs(Math.sin(s.t*2.4));s.x+=ex/e*1.45*h*dt;s.z+=ez/e*1.45*h*dt}s.yaw+=wrap(Math.atan2(alert?dx:ex,alert?dz:ez)-s.yaw)*dt*4;
-  if(alert&&d<2.5&&s.cd<=0){s.wind=.85;warn.push({x:s.x,z:s.z,r:2.6,t:0,end:.85})}}
+ // 隊長と将:拠点のまわりを守る(奇襲の隊長は本陣へ向かう)。種類ごとに技がちがう
+ const hd=s.raid?0:Math.hypot(P.x-s.home.x,P.z-s.home.z),alert=live&&hd<16&&d<(s.raid?9:12),cap=s.cap,slow=cap=='golem'?.65:1;s.cd-=dt;
+ if(s.mode=='slam'){s.wind-=dt;if(s.wind<=0){s.mode='';const R=cap=='golem'?3.4:2.6;boom(s.x,s.z,cap=='golem'?1.8:1.3,'#ff8a5a');if(d<R+.1)hitMe(cap=='golem'?12:9,s.x,s.z,6);s.cd=(cap=='golem'?2.8:2.2)+RN()}}
+ else if(s.mode=='aim'){s.wind-=dt;s.yaw+=wrap(Math.atan2(dx,dz)-s.yaw)*dt*6;if(s.wind<=0){s.mode='dash';s.dash=cap=='harpy'?.5:.6;s.dx=Math.sin(s.yaw);s.dz=Math.cos(s.yaw);s.hitP=0}}
+ else if(s.mode=='dash'){s.dash-=dt;const v=cap=='harpy'?11:9;s.x+=s.dx*v*dt;s.z+=s.dz*v*dt;if(d<s.r+.8&&!s.hitP){s.hitP=1;hitMe(8,s.x,s.z,7)}if(s.dash<=0){s.mode='';s.cd=2.2+RN()}}
+ else if(s.mode=='shoot'){s.wind-=dt;s.yaw+=wrap(Math.atan2(dx,dz)-s.yaw)*dt*6;if(s.wind<=0){s.mode='';for(const k of[-.18,0,.18])shoot(s,H(s.x,s.z)+s.fly+.6,14,5,k,'#c79ae8');s.cd=2.2+RN()}}
+ else{let tx,tz,want=cap=='harpy'&&alert?5.5:1.5;
+  if(alert){tx=P.x;tz=P.z}else if(s.raid){const r=s.raid,pt=r.route[Math.min(r.i,r.route.length-1)];tx=pt[0];tz=pt[1];want=.5;if(Math.hypot(tx-s.x,tz-s.z)<1.5&&r.i<r.route.length-1)r.i++}else{tx=s.home.x;tz=s.home.z;want=.5}
+  const ex=tx-s.x,ez=tz-s.z,e=Math.hypot(ex,ez)||1,sp=(s.raid&&!alert?(s.raid.fast?4.5:1.9):1.45)*slow;
+  if(e>want){const h=.5+.5*Math.abs(Math.sin(s.t*2.4));s.x+=ex/e*sp*h*dt;s.z+=ez/e*sp*h*dt}else if(cap=='harpy'&&alert&&e<want-1.5){s.x-=ex/e*1.4*dt;s.z-=ez/e*1.4*dt}
+  s.yaw+=wrap(Math.atan2(alert?dx:ex,alert?dz:ez)-s.yaw)*dt*4;
+  if(alert&&s.cd<=0){
+   if(cap=='ookami'){if(d>3&&d<11){s.mode='aim';s.wind=.55}else if(d<2.6){s.mode='slam';s.wind=.6;warn.push({x:s.x,z:s.z,r:2.6,t:0,end:.6})}}
+   else if(cap=='harpy'){if(RN()<.35&&d<9){s.mode='aim';s.wind=.6}else if(d<13){s.mode='shoot';s.wind=.7}}
+   else if(d<(cap=='golem'?3.2:2.5)){s.mode='slam';s.wind=cap=='golem'?1.1:.85;warn.push({x:s.x,z:s.z,r:cap=='golem'?3.4:2.6,t:0,end:s.wind})}}}
 }else{
  if(phase<2)return;s.cd-=dt;
  if(s.mode=='slam'){s.wind-=dt;if(s.wind<=0){s.mode='';boom(s.x,s.z,2.4,'#ff6a4a');if(d<4.9)hitMe(12,s.x,s.z,8);s.cd=2.4+RN()}}
@@ -522,39 +524,33 @@ if(s.k==0){
  else if(s.mode=='dash'){s.dash-=dt;s.x+=s.dx*10*dt;s.z+=s.dz*10*dt;if(d<s.r+.7)hitMe(10,s.x,s.z,9);if(s.dash<=0){s.mode='';s.cd=2.6+RN()}}
  else if(live){const h=.5+.5*Math.abs(Math.sin(s.t*1.8));if(d>s.r+1.2){s.x+=dx/d*1.25*h*dt;s.z+=dz/d*1.25*h*dt}s.yaw+=wrap(Math.atan2(dx,dz)-s.yaw)*dt*3;
   if(s.cd<=0){if(d<5.5){s.mode='slam';s.wind=1.1;warn.push({x:s.x,z:s.z,r:4.8,t:0,end:1.1})}else if(d<18){s.mode='aim';s.wind=.7}}}
- for(let i=0;i<s.call.length;i++)if(s.hp/s.max<s.call[i]){s.call.splice(i,1);say('城の主が手下を呼んだ!',1.8);for(let j=0;j<7;j++){const a=j/7*6.28;spawn(s.x+Math.sin(a)*3.5,s.z+Math.cos(a)*3.5,'court',{x:s.x,z:s.z,R:6},14)}break}
+ for(let i=0;i<s.call.length;i++)if(s.hp/s.max<s.call[i]){s.call.splice(i,1);say('総大将が手下を呼んだ!',1.8);for(let j=0;j<7;j++){const a=j/7*6.28;spawn(s.x+Math.sin(a)*3.5,s.z+Math.cos(a)*3.5,'taisho',G('taisho'),14,RN()<.4?'komori':'hei')}break}
 }
-s.x+=s.vx*dt;s.z+=s.vz*dt;s.vx*=Math.exp(-dt*6);s.vz*=Math.exp(-dt*6);solid(s,s.r*.9)}
-// 兵を増やす:砦は落とすまで、道ばたはずっと、城の中は門が開いてから
-let fieldT=0,courtT=0;
-function reinforce(dt){fieldT-=dt;courtT-=dt;
-FORTS.forEach((f,n)=>{if(f.captured)return;f.spawnT-=dt;if(f.spawnT<=0&&Math.hypot(P.x-f.x,P.z-f.z)<38&&count('f'+n)<11){f.spawnT=1.1;const a=RN()*6.28,r=1.5+RN()*3.5;spawn(f.x+Math.sin(a)*r,f.z+Math.cos(a)*r,'f'+n,f,10)}});
-if(phase<2&&fieldT<=0&&P.z>-30&&count('field')<14){fieldT=.6;for(let k=0;k<6;k++){const a=RN()*6.28,r=15+RN()*9,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(Math.abs(x)>41||z>59||z<-30||FORTS.some(f=>Math.hypot(x-f.x,z-f.z)<8.5))continue;spawn(x,z,'field',{x,z,R:4},9);break}}
-for(const s of foes)if(s.k==0&&s.zone=='field'&&alive(s)&&Math.hypot(s.x-P.x,s.z-P.z)>42)s.act=false;
-if(phase==1&&gateT>=0&&!courtT0){courtT0=1;for(let i=0;i<18;i++){const x=(RN()-.5)*36,z=-40-RN()*18;spawn(x,z,'court',{x,z,R:4},13)}}
-if(phase==2&&courtT<=0&&count('court')<12){courtT=1.6;const x=(RN()-.5)*36,z=-40-RN()*20;spawn(x,z,'court',{x,z,R:4},14)}}
-let courtT0=0;
+s.x+=s.vx*dt;s.z+=s.vz*dt;s.vx*=Math.exp(-dt*6);s.vz*=Math.exp(-dt*6);if(s.fly||s.ty=='komori'){s._px=s.x;s._pz=s.z}else solid(s,s.r*.9)}
+// 兵を出す:近づくと拠点の兵が出てきて、遠くなるとしまう(また近づくと戻る)。隊長が生きているあいだは兵がわく
+function reinforce(dt){for(const g of GROUPS){if(g.captured)continue;const d=Math.hypot(P.x-g.x,P.z-g.z);
+ if(d<50){while(g.left.length){const u=g.left[g.left.length-1],s=spawn(u.x,u.z,g.id,g,u.y!=null?18:(g.cap?10:9),u.k,u.y);if(!s)break;g.left.pop()}}
+ else if(d>72){for(const s of foes)if(s.k==0&&alive(s)&&s.zone==g.id&&!s.raid){s.act=false;g.left.push({k:s.ty,x:s.hx,z:s.hz,y:s.fy})}}
+ const sp=g.f.spawn;if(sp&&g.cap&&alive(g.cap)&&d<45){g.spawnT-=dt;if(g.spawnT<=0&&count(g.id)<sp[1]){g.spawnT=sp[0]/3;const a=RN()*6.28,r=1.5+RN()*Math.max(1,g.R-1.5),tl=['hei','hei',...(g.f.okami?['okami']:[]),...(g.f.komori?['komori']:[]),...(g.f.tate?['tate']:[])];spawn(g.x+Math.sin(a)*r,g.z+Math.cos(a)*r,g.id,g,11,tl[RN()*tl.length|0])}}}}
 // 敵どうしが重ならないように押し合う
-function spread(){const a=foes.filter(alive);for(let i=0;i<a.length;i++){const p=a[i];for(let j=i+1;j<a.length;j++){const q=a[j],dx=q.x-p.x,dz=q.z-p.z,m=(p.r+q.r)*.95;if(Math.abs(dx)>m||Math.abs(dz)>m)continue;const d=Math.hypot(dx,dz);if(d<m&&d>1e-4){const o=(m-d)/d*.5,wp=p.k?.15:1,wq=q.k?.15:1,w=wp+wq;p.x-=dx*o*2*wp/w;p.z-=dz*o*2*wp/w;q.x+=dx*o*2*wq/w;q.z+=dz*o*2*wq/w}}}}
+function spread(){const a=foes.filter(s=>alive(s)&&s.fy==null);for(let i=0;i<a.length;i++){const p=a[i];for(let j=i+1;j<a.length;j++){const q=a[j],dx=q.x-p.x,dz=q.z-p.z,m=(p.r+q.r)*.95;if(Math.abs(dx)>m||Math.abs(dz)>m)continue;const d=Math.hypot(dx,dz);if(d<m&&d>1e-4){const o=(m-d)/d*.5,wp=p.k?.15:1,wq=q.k?.15:1,w=wp+wq;p.x-=dx*o*2*wp/w;p.z-=dz*o*2*wp/w;q.x+=dx*o*2*wq/w;q.z+=dz*o*2*wq/w}}}}
 // 描く
-function drawFoes(dt){for(const s of foes){if(s.k==0){const i=s.i;if(!s.act){SB.setMatrixAt(i,M0);SH.setMatrixAt(i,M0);SE.setMatrixAt(i*2,M0);SE.setMatrixAt(i*2+1,M0);continue}
- let sx,sy,sz,y=H(s.x,s.z);if(s.dead){s.dead+=dt;const k=s.dead/.35;sx=sz=1+k;sy=Math.max(.02,1-k);if(k>1){s.act=false;s.dead=0}}else if(s.poof>0){const k=1-s.poof/.3;sx=sy=sz=Math.max(.01,k)}else{const h=s.wind>0?0:Math.abs(Math.sin(s.t*3));y+=h*.25;sx=sz=1.1-h*.18+(s.wind>0?.18:0);sy=.84+h*.28-(s.wind>0?.2:0)}
- const b=s.born?1-s.born/.35:1;qq.setFromAxisAngle(Y1,s.yaw);mm.compose(vp.set(s.x,y,s.z),qq,vs.set(sx*b,sy*b,sz*b));SB.setMatrixAt(i,mm);SH.setMatrixAt(i,mm);SE.setMatrixAt(i*2,me.multiplyMatrices(mm,EL[0]));SE.setMatrixAt(i*2+1,me.multiplyMatrices(mm,EL[1]));
- cc.copy(s.col);if(s.wind>0)cc.lerp(RED,.55*(1-s.wind/.6)+.2*Math.sin(s.t*30)**2);if(s.fl>0)cc.lerp(WHT,.8);SB.setColorAt(i,cc)}
- else{const o=s.o;if(!s.act||(s.dead&&s.dead>.5)){o.visible=false;continue}o.visible=true;let y=H(s.x,s.z),k=1;
- if(s.dead){s.dead+=dt;k=1-s.dead/.5;o.scale.set(s.sc*(2-k),s.sc*Math.max(.02,k),s.sc*(2-k))}else{const up=s.k==1&&s.wind>0?Math.sin((1-s.wind/.85)*Math.PI)*1.4:s.k==2&&s.mode=='slam'?Math.sin((1-s.wind/1.1)*Math.PI)*2.2:0,h=Math.abs(Math.sin(s.t*(s.k==1?2.4:1.8)));y+=up+h*.15*s.sc;o.scale.set(s.sc*(1.06-h*.08),s.sc*(.9+h*.14),s.sc*(1.06-h*.08))}
- o.position.set(s.x,y,s.z);o.rotation.y=s.yaw;s.g.b.material.emissive.setScalar(s.fl>0?.7:0);s.g.b.material.emissive.r=s.fl>0?.7:(s.wind>0||s.mode=='aim'?.35+.25*Math.sin(s.t*24):0)}}
-SB.instanceMatrix.needsUpdate=SH.instanceMatrix.needsUpdate=SE.instanceMatrix.needsUpdate=true;SB.instanceColor.needsUpdate=true}
+function drawFoes(dt){for(const s of foes){if(s.k==0){const i=s.i;if(!s.act){SB.setMatrixAt(i,M0);SH.setMatrixAt(i,M0);SS.setMatrixAt(i,M0);SE.setMatrixAt(i*2,M0);SE.setMatrixAt(i*2+1,M0);continue}
+ let sx,sy,sz,y=s.fy!=null?s.fy:H(s.x,s.z);if(s.ty=='komori')y+=1.5+Math.sin(s.t*6)*.25;if(s.dead){s.dead+=dt;const k=s.dead/.35;sx=sz=1+k;sy=Math.max(.02,1-k);if(k>1){s.act=false;s.dead=0}}else if(s.poof>0){const k=1-s.poof/.3;sx=sy=sz=Math.max(.01,k)}else{const h=s.wind>0?0:Math.abs(Math.sin(s.t*3));y+=h*.25;sx=sz=1.1-h*.18+(s.wind>0?.18:0);sy=.84+h*.28-(s.wind>0?.2:0)}
+ const b=s.born?1-s.born/.35:1;qq.setFromAxisAngle(Y1,s.yaw);mm.compose(vp.set(s.x,y,s.z),qq,vs.set(sx*b,sy*b,sz*b));SB.setMatrixAt(i,mm);SH.setMatrixAt(i,mm);SS.setMatrixAt(i,s.ty=='tate'?mm:M0);SE.setMatrixAt(i*2,me.multiplyMatrices(mm,EL[0]));SE.setMatrixAt(i*2+1,me.multiplyMatrices(mm,EL[1]));
+ cc.copy(s.col);if(s.wind>0)cc.lerp(RED,.55*(1-s.wind/.6)+.2*Math.sin(s.t*30)**2);if(s.fl>0)cc.lerp(WHT,.8);SB.setColorAt(i,cc);SH.setColorAt(i,s.sh>0?WHT:s.hcol)}
+ else{const o=s.o;if(!s.act||(s.dead&&s.dead>.5)){o.visible=false;continue}o.visible=true;let y=H(s.x,s.z)+(s.fly?s.fly+Math.sin(s.t*3)*.2:0),k=1;
+ if(s.dead){s.dead+=dt;k=1-s.dead/.5;o.scale.set(s.sc*(2-k),s.sc*Math.max(.02,k),s.sc*(2-k))}else{const up=s.k==1&&s.mode=='slam'?Math.sin((1-s.wind/(s.cap=='golem'?1.1:.85))*Math.PI)*1.4:s.k==2&&s.mode=='slam'?Math.sin((1-s.wind/1.1)*Math.PI)*2.2:0,h=Math.abs(Math.sin(s.t*(s.k==1?2.4:1.8)));y+=up+h*.15*s.sc;o.scale.set(s.sc*(1.06-h*.08),s.sc*(.9+h*.14),s.sc*(1.06-h*.08))}
+ o.position.set(s.x,y,s.z);o.rotation.y=s.yaw;if(s.g.wings)s.g.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.35+Math.sin(s.t*(s.fly?12:3))*(s.fly?.5:.12)));s.g.b.material.emissive.setScalar(s.fl>0?.7:0);s.g.b.material.emissive.r=s.fl>0?.7:(s.wind>0||s.mode=='aim'?.35+.25*Math.sin(s.t*24):0)}}
+SB.instanceMatrix.needsUpdate=SH.instanceMatrix.needsUpdate=SE.instanceMatrix.needsUpdate=SS.instanceMatrix.needsUpdate=true;SB.instanceColor.needsUpdate=SH.instanceColor.needsUpdate=true}
 function drawWarn(dt){let w=null;for(let i=warn.length-1;i>=0;i--){const a=warn[i];a.t+=dt;if(a.t>a.end){warn.splice(i,1);continue}if(!w||a.r>w.r)w=a}RG.visible=!!w&&endT<0;if(w){const u=w.t/w.end;RG.position.set(w.x,H(w.x,w.z)+.05,w.z);RG.scale.setScalar(w.r);rgA.material.opacity=.5+.5*Math.sin(w.t*20)**2;rgB.material.opacity=.12+.3*u}}
-// 小さな地図(上が城)
-const MC=$('map').getContext('2d'),MW=84,MH=136,mx=x=>(x+46)/92*MW,mz=z=>(z+84)/148*MH;let mapT=0;
-function drawMap(){const c=MC;c.clearRect(0,0,MW,MH);c.fillStyle='#1b2a1fb0';c.beginPath();c.roundRect?c.roundRect(0,0,MW,MH,9):c.rect(0,0,MW,MH);c.fill();c.strokeStyle='#d8d0c0';c.lineWidth=2;c.strokeRect(mx(-24),mz(-80),mx(24)-mx(-24),mz(-36)-mz(-80));c.fillStyle=gateT>=1?'#5fe08a':'#e05050';c.fillRect(mx(-3),mz(-37),mx(3)-mx(-3),3);
-for(const f of FORTS){c.fillStyle=f.captured?'#3f86f0':'#e0524a';c.beginPath();c.arc(mx(f.x),mz(f.z),5,0,7);c.fill()}
-c.fillStyle='#c9a2ff';for(const s of foes)if(s.k==0&&alive(s))c.fillRect(mx(s.x)-1,mz(s.z)-1,2,2);
-if(BOSS.act&&!BOSS.dead){c.fillStyle='#ff4040';c.beginPath();c.arc(mx(BOSS.x),mz(BOSS.z),4,0,7);c.fill()}
-c.save();c.translate(mx(P.x),mz(P.z));c.rotate(-P.yaw+Math.PI);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-5);c.lineTo(3.5,4);c.lineTo(-3.5,4);c.fill();c.restore()}
+// 小さな地図(上が城)。味方になった拠点は青、開いた門は緑、本陣へ向かう奇襲隊は赤
+const MC=$('map').getContext('2d');let mapT=0;
+function drawMap(){MC.clearRect(0,0,192,240);const state={},us=[],rs=[];for(const g of GROUPS)if(g.captured&&g.p)state[g.p.id]='ally';for(const s of foes){if(!alive(s))continue;const u={k:s.k==0?s.ty:s.k==1?'cap':'boss',x:s.x,z:s.z};(s.raid?rs:us).push(u)}
+MAPM.drawMap2D(MC,0,0,192,240,{me:P,state,gateOpen:GATE_OPEN,units:us,raidUnits:rs})}
+const objText=()=>{const c=ids=>ids.filter(i=>G(i).captured).length;if(phase>=3)return '城を落とした!';if(!GATE_OPEN.ote)return `大手門を開けよう 関所・森・川 ${c(['seki','mori','kawa'])}/3`;if(!GATE_OPEN.honmaru)return `本丸門を開けよう 二の丸 ${Math.min(3,c(NINO))}/3`;return '敵の総大将をたおせ'};
 function hud(){$('hp').firstElementChild.style.width=(P.hp/MAXHP*100)+'%';$('hp').firstElementChild.style.background=P.hp<30?'#f0504a':'#5fe08a';
-const c=FORTS.filter(f=>f.captured).length;$('obj').textContent=phase==0?`砦を落とせ ${c}/3`:phase<3?'城の主をたおせ':'城を落とした!';
+$('obj').textContent=objText();{const hb=$('honbar').firstElementChild;hb.style.width=Math.max(0,honHP)+'%';hb.style.background=honHP<30?'#f0504a':honHP<60?'#f0b84a':'#5fa8f0'}
 const bb=$('bossbar');if(phase==2&&BOSS.act){bb.style.display='block';bb.querySelector('i').style.width=Math.max(0,BOSS.hp/BOSS.max*100)+'%'}else bb.style.display='none'}
 // ---- 1コマ ----
 const look=V3(),want=V3(),RIDE_T=2.0;let gBg='';let t=0,R0=4.8;
@@ -578,9 +574,9 @@ for(const[x,z,s]of trees){const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz),m=.28*s+.3
 for(const s of foes){if(s.k==0||!alive(s))continue;const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz),m=s.r+.35;if(d<m&&d>0){P.x=s.x+dx/d*m;P.z=s.z+dz/d*m}}
 solid(P,.35+rk*.4);P.y=H(P.x,P.z);
 // 門と城の主
-if(gateT>=0&&gateT<1){gateT=Math.min(1,gateT+dt/2.4);const e=1-(1-gateT)**3;doors[0].rotation.y=1.45*e;doors[1].rotation.y=-1.45*e}
-if(phase==1&&P.z<-39){phase=2;BOSS.cd=1.5;say('城の主があらわれた!',2.4)}
-for(const f of FORTS)f.flag.rotation.y=Math.sin(t*2+f.x)*.25;for(const f of castleFlags)f.rotation.y=Math.sin(t*1.7+f.position.x)*.2;
+for(const g of MAPM.GATES)if(GATE_OPEN[g.id]&&gateK[g.id]<1){gateK[g.id]=Math.min(1,gateK[g.id]+dt/2.4);const e=1-(1-gateK[g.id])**3;for(const d of MAP.doors[g.id])d.rotation.y=d.userData.open*e}
+if(phase<2&&GATE_OPEN.honmaru&&Math.abs(P.x)<MAPM.INNER.x&&P.z<MAPM.INNER.zS-2){phase=2;BOSS.cd=1.5;say('敵の総大将ドラゴンがあらわれた!',2.4)}
+MAP.update(t);raids(dt);arrows(dt);
 if(!ride&&!busy){const m=ST.mv;if(m!='月'||rk<.02){if(P.sp>.15&&m!='歩く')ST.motion('歩く');else if(P.sp<.06&&m!='待機')ST.motion('待機')}}
 ST.act['歩く'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));
 yawOff=rk*(Math.PI/2+.6);setCH(yawOff);
@@ -605,7 +601,7 @@ sun.position.set(P.x+8,P.y+16,P.z+7);sun.target.position.set(P.x,P.y,P.z);
 if(DBG)DBG.textContent=`${ST.mv} hp:${P.hp|0} ph:${phase} foes:${foes.filter(alive).length} pos:${P.x.toFixed(1)},${P.z.toFixed(1)} fps:${(1/Math.max(dt,1e-3)).toFixed(0)}`}
 const DBG=DEMO||location.hash=='#dbg'?document.body.appendChild(Object.assign(document.createElement('div'),{id:'dbg'})):null;
 if(DBG)addEventListener('error',e=>{const d=$('err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'err'}));d.textContent+=e.message+'\n'});
-window.__G={P,foes,FORTS,BOSS,step,attack,get phase(){return phase},get gate(){return gateT},get kills(){return kills},get camYaw(){return camYaw},key,st};
+window.__G={P,foes,GROUPS,BOSS,G,fortFall,fireRaid,step,attack,get phase(){return phase},get gate(){return GATE_OPEN},get honHP(){return honHP},get kills(){return kills},get camYaw(){return camYaw},key,st};
 step(.001,true);$('load').remove();let last=performance.now(),bad=0;
 R.setAnimationLoop(n=>{const dt=Math.min(.05,Math.max(0,(n-last)/1000));last=n;try{step(dt);R.render(S,cam)}catch(e){if(bad++<3){console.error(e);if(DBG){const d=$('err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'err'}));d.textContent+=(e.stack||e)+'\n'}}}});
 }catch(e){console.error(e);fail(e)}

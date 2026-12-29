@@ -709,7 +709,7 @@ export function raidSim(opt = {}) {
       const pt = u.a.route[Math.min(u.i, u.a.route.length - 1)], tx = pt[0] + u.ox, tz = pt[1] + u.oz, dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
       const inHon = Math.hypot(u.x - honjin.x, u.z - honjin.z) < honjin.r - 1;
       if (u.i >= u.a.route.length - 1 && d < 1.5 || inHon) { // 本陣の中:体力を減らす
-        inside++; S.hp -= dt * (u.k == 'cap' ? 1 : .25);
+        inside++; S.hp -= dt * (u.k == 'cap' ? .7 : .18);
         if (Math.random() < dt * .12) u.hp -= 1; // 本陣の守りの兵がすこしずつ押し返す
       } else {
         if (d < 1.2) u.i++;
