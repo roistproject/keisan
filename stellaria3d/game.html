@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #ffd35c}
 </style></head><body>
 <div class="hud" id="who"><b>ステラリア</b><span id="score">たおした数 0</span></div>
 <a class="hud" href="./" style="right:12px;top:12px;min-height:44px;padding:11px 14px;border-radius:22px;background:#1b1f38c0;border:2px solid #ffffffb0;color:#fff;font-size:14px;text-decoration:none">じっくり見る</a>
-<div class="hud" id="tip">左で歩きます。大きく倒し続けると、月のゆりかごに乗って速く進みます<br>「攻撃」を続けて押すと杖の3段攻撃。月に乗ったまま押すと星を飛ばします</div>
+<div class="hud" id="tip">左で歩きます。いっぱいまで倒して1.5秒続けると、月のゆりかごに乗って速く進みます<br>「攻撃」を続けて押すと杖の3段攻撃。月に乗ったまま押すと、前の敵へ星が飛びます</div>
 <div class="hud" style="left:14px;bottom:6px;font-size:11px;opacity:.85">3Dモデル：Meshyで作成・改変あり</div>
 <div class="hud" id="stick"><div id="knob"></div></div>
 <div class="hud" id="acts"><button id="atk">攻撃</button></div>
@@ -279,7 +279,7 @@ nage(h){hosi3.push({t:0,w:h.w||0,o:null,p:null,p0:h.p,c:h.c,e:h.e,R:h.R,L:h.L,bi
 kobore(p,n,s){for(let i=0;i<n;i++){const a=rd(0,6.3);deru(0,p,vv(Math.cos(a)*rd(.3,1)*s,rd(.2,1)*s,Math.sin(a)*rd(.3,1)*s),rd(.35,.6),rd(.018,.04),1.5)}},
 atsumaru(p){const a=rd(0,6.3),b=rd(-1.2,1.2),r=rd(.35,.75),d=vv(Math.cos(a)*Math.cos(b)*r,Math.sin(b)*r,Math.sin(a)*Math.cos(b)*r);deru(0,p.clone().add(d),d.clone().multiplyScalar(-2.6),.38,rd(.014,.032))},
 // 寝たまま星を3つ飛ばす(ゲームでは e=敵の位置にする)
-utsu(e){pw=1;negi=1;for(let i=0;i<3;i++){const d=[[-.95,.80,1.5],[-.45,.38,1.9],[-1.0,.32,1.1]][i];hosi3.push({t:0,w:(on&&t>.6?.10:.75)+i*.10,o:null,p:null,R:.34,big:1,L:.55,c:vv(-.55+i*.12,[2.75,2.45,1.75][i],.45),e:e?(Array.isArray(e)?(e[i]||vv(...d)):e.clone()):vv(...d)})}},
+ichi(e,c){pw=1;negi=1;hosi3.push({t:0,w:on&&t>.6?.06:.70,o:null,p:null,R:.40,big:1,L:.45,c,e})},utsu(e){pw=1;negi=1;for(let i=0;i<3;i++){const d=[[-.95,.80,1.5],[-.45,.38,1.9],[-1.0,.32,1.1]][i];hosi3.push({t:0,w:(on&&t>.6?.10:.75)+i*.10,o:null,p:null,R:.34,big:1,L:.55,c:vv(-.55+i*.12,[2.75,2.45,1.75][i],.45),e:e?(Array.isArray(e)?(e[i]||vv(...d)):e.clone()):vv(...d)})}},
 mae(){for(const[b,q]of moto)b.quaternion.copy(q);if(moto.size)bone.Hips.position.copy(hipM);moto.clear();g.scene.position.set(0,0,0);g.scene.quaternion.identity()},
 run(dt){kona(dt);const sg=TU.o.root,nori=mv=='月';if(nori!=on){on=nori;t=0;if(on){su.copy(sg.position);sr.copy(sg.quaternion)}}t+=dt;ph+=dt;if(dt>.2)t=9;k=on?ea((t-.10)/.36):1-ea(t/.42);
 if(k<=0&&!on){mo.visible=false;hk.material.opacity=0;const e=ea((t-.30)/.22);if(t<.6)sg.scale.setScalar(Math.max(.001,e*(1+Math.sin(e*Math.PI)*.12)));NE.v=0;nuno.material.polygonOffset=true;UM.uNe.value=0;UL.uUp.value.set(0,1,0);WD.set(0,0,-1);return}
@@ -377,10 +377,12 @@ const rg=new T.RingGeometry(.82,1,48).rotateX(-Math.PI/2);return Array.from({len
 const boom=(x,z,s=1)=>{const b=BM[bmi=(bmi+1)%BM.length];b.l=0;b.s=s;const y=H(x,z);b.f.position.set(x,y+.45*s,z);b.r.position.set(x,y+.04,z);b.f.visible=b.r.visible=true;shake=Math.max(shake,.05*s)};
 const booms=dt=>{for(const b of BM){if(b.l>8)continue;b.l+=dt;const u=b.l/.55;if(u>=1){b.f.visible=b.r.visible=false;b.l=9;continue}const e=1-(1-u)**3;b.f.scale.setScalar(b.s*(.6+2.9*e));b.f.material.opacity=(1-u)**1.5;b.r.scale.setScalar(b.s*(.3+2.2*e));b.r.material.opacity=.85*(1-u)}};
 // 月の上から飛ばす星は、敵を追いかける
-const homing=[];let moonCD=0;
+const homing=[],oW=V3();let moonCD=0;
+// 月の上の星:進む向きの前(左右50度)で一番近い敵を1体だけ追う。いなければまっすぐ前へ
+const pick=()=>{let b=null,bs=1e9;for(const s of slimes){if(!(!s.dead))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz),a=Math.abs(wrap(Math.atan2(dx,dz)-P.yaw));if(d>14||a>.9)continue;const sc=d+a*6;if(sc<bs){bs=sc;b=s}}return b},upd=h=>{const s=h.s;if(s&&(!s.dead))toLocal(s,h.v);else if(h.wp)h.v.copy(h.wp).applyMatrix4(chI)};
 const fwd=(d)=>V3(Math.sin(P.yaw)*d+P.x,0,Math.cos(P.yaw)*d+P.z);
 const attack=()=>{$('tip').style.opacity=0;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
-if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.45;const ts=near(3,10),w0=NO.on&&NO.tt>.6?.10:.75,vs=[];for(let i=0;i<3;i++){const s=ts.length?ts[i%ts.length]:null,v=V3();if(s){toLocal(s,v);homing.push({s,v,until:clock+w0+i*.1+.70})}vs.push(s?v:null);const f=fwd(5+i);HQ.push({at:clock+w0+i*.1+.55,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1})}NO.utsu(vs);return}
+if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.35;const s=pick(),w0=NO.on&&NO.tt>.6?.06:.70,v=V3(),f=fwd(10),tgt={s,wp:s?null:V3(f.x,H(f.x,f.z)+.5,f.z),v,until:clock+w0+.6};upd(tgt);homing.push(tgt);NO.tk.orb.getWorldPosition(oW).applyMatrix4(chI);const c=oW.clone().lerp(v,.45);c.y+=.25;NO.ichi(v,c);HQ.push({at:clock+w0+.45,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1});return}
 if(!KO.on){if(KO.hajime()){ST.motion('攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ
 const KH=[[.33,.42,1.0,1,2.4],[.72,.44,1.0,1,2.4],[.77,.44,1.0,1,2.4],[1.64,.40,2.0,3,7]];
@@ -396,14 +398,15 @@ const letgo=()=>{st.id=ck.id=null;st.x=st.y=0;knob()};for(const n of['touchend',
 addEventListener('keydown',e=>{key[e.code]=1;if(e.code=='KeyJ'||e.code=='Space'&&e.target.tagName!='BUTTON'){attack();e.preventDefault()}});addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});document.addEventListener('contextmenu',e=>e.preventDefault());
 // 確かめ用:?demo=walk / ride / atk / moonatk で、指の代わりに自動で動かす
 const DEMO=new URLSearchParams(location.search).get('demo');
-const look=V3(),want=V3();let t=0,R0=4.8;
+const look=V3(),want=V3(),RIDE_T=1.5;let gBg='';let t=0,R0=4.8;
 function step(dt,snap){if(stop_>0){stop_-=dt;dt*=.06}t+=dt;clock+=dt;time.value=t;moonCD-=dt;
 const kb=key.ShiftLeft||key.ShiftRight?1:.5;let ix=st.x+((key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0))*kb,iy=st.y+((key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0))*kb;
 if(DEMO){const a=t*.35;if(DEMO=='walk'||DEMO=='atk'){ix=Math.sin(a)*.45;iy=-Math.cos(a)*.45;if(DEMO=='atk'){ix=iy=0;if(t%2.2<dt*1.01||(t%2.2>.45&&t%2.2-dt<.45)||(t%2.2>.9&&t%2.2-dt<.9))attack()}}else if(DEMO=='ride'||DEMO=='moonatk'){ix=Math.sin(a)*1;iy=-Math.cos(a)*1;if(DEMO=='moonatk'&&t>3&&t%1<dt*1.01)attack()}}
 let l=Math.min(1,Math.hypot(ix,iy));if(l<.12)l=0;
 // 月に乗る・降りる:大きく倒して0.3秒で乗り、止まって0.3秒で降りる
-fastT=l>.62?fastT+dt:0;stillT=l<.12?stillT+dt:0;
-if(!ride&&!KO.on&&fastT>.3){ride=true;ST.motion('月')}
+fastT=l>.9?fastT+dt:Math.max(0,fastT-dt*3);stillT=l<.12?stillT+dt:0;
+if(!ride&&!KO.on&&fastT>RIDE_T){ride=true;fastT=0;ST.motion('月')}
+{const g=ride||fastT<.05?'':`conic-gradient(#ffd77ac8 ${Math.min(360,fastT/RIDE_T*360)|0}deg,#1b2c3a55 0)`;if(g!==gBg){gBg=g;$('stick').style.background=g}}
 if(ride&&stillT>.3&&!(DEMO=='ride'||DEMO=='moonatk')){ride=false;ST.motion('待機')}
 const busy=KO.on,rk=NO.k;
 const go=busy?0:ride?(l?mix(2.6,MOON,cl((l-.3)/.5))*cl((rk-.3)/.5):0):(l?mix(.45,WALK,cl((l-.12)/.45)):0);
@@ -420,7 +423,7 @@ ST.act['歩く'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));
 yawOff=rk*(Math.PI/2+.6);setCH(yawOff);
 // 星の行き先(グループの中の座標)
 if(P.tg&&!P.tg.dead)toLocal(P.tg,KO.MATO,.3);else KO.MATO.set(0,.45,2.1);
-for(let i=homing.length-1;i>=0;i--){const h=homing[i];if(clock>h.until){homing.splice(i,1);continue}if(!h.s.dead)toLocal(h.s,h.v)}
+for(let i=homing.length-1;i>=0;i--){const h=homing[i];if(clock>h.until){homing.splice(i,1);continue}upd(h)}
 const k0=KO.on?KO.tt:-9;
 // キャラの計算は、グループを原点に戻して行う
 CH.position.set(0,0,0);CH.rotation.set(0,0,0);CH.scale.setScalar(1);CH.updateMatrixWorld(true);
@@ -441,6 +444,6 @@ if(DBG)DBG.textContent=`${ST.mv} ride:${ride} k:${rk.toFixed(2)} sp:${P.sp.toFix
 const DBG=DEMO||location.hash=='#dbg'?document.body.appendChild(Object.assign(document.createElement('div'),{id:'dbg'})):null;
 if(DBG)addEventListener('error',e=>{const d=$('err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'err'}));d.textContent+=e.message+'\n'});
 step(.001,true);$('load').remove();let last=performance.now(),bad=0;
-R.setAnimationLoop(n=>{const dt=Math.min(.05,(n-last)/1000);last=n;try{step(dt);R.render(S,cam)}catch(e){if(bad++<3){console.error(e);if(DBG){const d=$('err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'err'}));d.textContent+=(e.stack||e)+'\n'}}}});
+R.setAnimationLoop(n=>{const dt=Math.min(.05,Math.max(0,(n-last)/1000));last=n;try{step(dt);R.render(S,cam)}catch(e){if(bad++<3){console.error(e);if(DBG){const d=$('err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'err'}));d.textContent+=(e.stack||e)+'\n'}}}});
 }catch(e){console.error(e);fail(e)}
 </script></body></html>
