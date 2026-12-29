@@ -1,7 +1,7 @@
 // 天球儀の杖。makeTsue(T) → {root, spin(秒), H:長さなど}。原点=握る所、上=+Y
 // k: ''=金と銀、'a'=枝が抱える、'b'=三日月の枝、'c'=2本よりの枝、'd'=Geminiの絵(三日月+金のつる+宝石)
 export function makeTsue(T,k=''){
-const root=new T.Group(),LOW=1.13,UP=k=='d'?.166:k?.162:.50,R=k=='d'?.162:k?.175:.150;   // 握る所から下端、輪の土台まで、いちばん外の輪の半径
+const root=new T.Group(),LOW=1.13,UP=k=='d'||k=='m'?.166:k?.162:.50,R=k=='m'?.172:k=='d'?.162:k?.175:.150;   // 握る所から下端、輪の土台まで、いちばん外の輪の半径
 // 金属の見え方(アニメ風の縦すじの光)
 const mat=stops=>{const n=128,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),d=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=(x+.5)/n*2-1,v=1-(y+.5)/n*2,k=u*.86-v*.42;let i=0;while(i<stops.length-2&&k>stops[i+1][0])i++;const[a,A]=stops[i],[b,B]=stops[i+1],t=Math.max(0,Math.min(1,(k-a)/(b-a))),s=t*t*(3-2*t),o=(y*n+x)*4,l=1+v*.10;for(let j=0;j<3;j++)d.data[o+j]=Math.min(255,(A[j]+(B[j]-A[j])*s)*l);d.data[o+3]=255}g.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshMatcapMaterial({matcap:t})};
 const gold=mat([[-1,[150,88,30]],[-.72,[214,146,52]],[-.45,[255,214,120]],[-.33,[255,246,205]],[-.2,[246,186,82]],[.15,[212,138,46]],[.45,[140,78,28]],[.62,[118,62,26]],[.8,[206,134,54]],[1,[236,176,86]]]);
@@ -10,7 +10,7 @@ const line=new T.MeshBasicMaterial({color:'#3a2114',side:T.BackSide});
 const inkOf=(g,w)=>{const m=line.clone();m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position+normal*${w.toFixed(5)};`)};return new T.Mesh(g,m)};
 const add=(p,g,m,w=.0016)=>{const a=new T.Mesh(g,m);a.frustumCulled=false;p.add(a);if(w){const i=inkOf(g,w);i.userData.w=w;i.frustumCulled=false;p.add(i)}return a};
 const lathe=(p,q,m,seg=28)=>{q=q.slice().sort((a,b)=>a[1]-b[1]);const c=new T.CatmullRomCurve3(q.map(([r,y])=>new T.Vector3(r,y,0)),false,'centripetal');return add(p,new T.LatheGeometry((q.length<5?c.points:c.getPoints(q.length*4)).map(v=>new T.Vector2(Math.max(v.x,.0001),v.y)),seg),m)};
-let sage=null;const g1p=new T.Group();
+let sage=null,sagari=[],lamp=null;const g1p=new T.Group();
 if(!k){// 柄(銀)
 lathe(root,[[.0112,-LOW+.30],[.0118,-.2],[.0118,.2],[.0112,UP-.155]],silver);
 // 上の細工(金)
@@ -33,7 +33,7 @@ for(let i=0;i<stud;i++){const s=new T.SphereGeometry(.0032,8,6),a=(i+.5)/stud*Ma
 const fin=(p,a,r)=>{const g=new T.Group();const q=(x,y,z)=>{const o=new T.OctahedronGeometry(1,0);o.scale(x,y,z);return o};const A=q(.034,.0065,.0065);A.translate(r+.024,0,0);const B1=q(.0065,.022,.0055);B1.translate(r+.020,0,0);const C=q(.0055,.0055,.016);C.translate(r+.020,0,0);for(const o of[A,B1,C]){o.computeVertexNormals();add(g,o,gold,.0014)}g.rotation.y=a;p.add(g)};
 const g1=new T.Group(),g2=new T.Group(),g3=new T.Group(),g4=new T.Group();orb.add(g1,g2,g3,g4);g1.add(g1p);
 const b1=band(R,.024,.007,20);b1.rotation.x=Math.PI/2;if(!k)for(const a of[0,Math.PI,-Math.PI/2])fin(b1,a,R);g1.add(b1);                       // たての大きな輪
-const b2=band(R*.90,.020,.006,18);b2.rotation.set(1.25,0,.5);if(k!='d')fin(b2,.6,R*.90);if(k!='d')fin(b2,.6+Math.PI,R*.90);g2.add(b2);     // ななめの輪
+const b2=band(R*.90,.020,.006,18);b2.rotation.set(1.25,0,.5);if(k!='d'&&k!='m')fin(b2,.6,R*.90);if(k!='d'&&k!='m')fin(b2,.6+Math.PI,R*.90);g2.add(b2);     // ななめの輪
 const b3=band(R*.79,.016,.0055,14);b3.rotation.set(.30,0,-.45);g3.add(b3);
 const b4=band(R*.66,.012,.005,0);b4.rotation.set(1.0,.4,.9);g4.add(b4);
 // 軸と光る玉
@@ -60,6 +60,39 @@ const wa=(y,r,x=0,z=0)=>{const a=[[r*.8,y-.012],[r*1.12,y-.010],[r*1.12,y-.004],
 const ha=(x,y,z,r,ry,rz)=>{const G=new T.SphereGeometry(1,10,8);G.scale(r*.42,r,r*.12);G.translate(0,r,0);G.rotateZ(rz);G.rotateY(ry);G.translate(x,y,z);add(root,G,leaf,.0011)};
 const leaf=mat([[-1,[70,150,120]],[-.4,[150,226,190]],[0,[104,196,158]],[.5,[52,130,116]],[1,[84,164,140]]]);
 
+if(k=='m'){// 月のゆりかご。中心が原点、外の半径1m。H=絵の画素の位置
+const Q=.0036,ZS=1.25,H=(x,y,z=0)=>V((x-355)*Q,(355-y)*Q,z);
+const RT=mat([[-1,[128,78,58]],[-.6,[186,122,88]],[-.32,[226,166,124]],[-.08,[190,126,92]],[.25,[142,88,66]],[.55,[96,58,50]],[.85,[112,70,62]],[1,[138,90,76]]]);RT.map=mp;wood=RT;
+const em=mat([[-1,[20,110,90]],[-.5,[70,200,160]],[-.3,[220,255,240]],[-.1,[60,186,146]],[.3,[24,130,104]],[.7,[10,82,72]],[1,[50,160,130]]]),lf=mat([[-1,[86,150,70]],[-.45,[150,206,110]],[-.2,[122,186,92]],[.25,[84,148,74]],[.7,[52,108,62]],[1,[80,140,74]]]);lf.side=T.DoubleSide;const ll=line.clone();ll.polygonOffset=true;ll.polygonOffsetFactor=2;ll.polygonOffsetUnits=500;ll.side=T.DoubleSide;
+
+const D=Math.PI/180,A0=83*D,A1=375*D,wt=t=>.215*Math.max(0,Math.cos((t*2-1)*Math.PI/2))+.006;
+class Arc extends T.Curve{getPoint(t,o=V()){const a=A0+(A1-A0)*t,r=1-wt(t);return o.set(Math.cos(a)*r,Math.sin(a)*r,0)}}
+const arc=new Arc();arc.arcLengthDivisions=400;const u2t=u=>arc.getUtoTmapping(u);
+{const n=260,m=36,P=[],U=[],I=[],q=V(),t=V(),e=V();for(let i=0;i<=n;i++){const u=i/n;arc.getPoint(u,q);arc.getTangent(u,t);e.set(t.y,-t.x,0);const w=wt(u);for(let j=0;j<=m;j++){const a=j/m*Math.PI*2,b=w*(1+.045*Math.sin(a*3+u*17)+.05*(Math.abs(Math.sin(a*4.0-u*15+Math.sin(u*31)*.8))-.6)+.03*Math.sin(u*47+a));P.push(q.x+e.x*Math.cos(a)*b,q.y+e.y*Math.cos(a)*b,Math.sin(a)*b*ZS);U.push(j/m*3+u*4,u*3.2);if(i<n&&j<m){const k=i*(m+1)+j;I.push(k,k+1,k+m+1,k+1,k+m+2,k+m+1)}}}
+const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();const N=G.attributes.normal;for(let i=0;i<=n;i++){const a=i*(m+1),b=a+m,x=N.getX(a)+N.getX(b),y=N.getY(a)+N.getY(b),z=N.getZ(a)+N.getZ(b),l=Math.hypot(x,y,z)||1;N.setXYZ(a,x/l,y/l,z/l);N.setXYZ(b,x/l,y/l,z/l)}
+const c=V();arc.getPoint(.1,c);const p0=G.attributes.position,ii=26*(m+1);if((p0.getX(ii)-c.x)*N.getX(ii)+(p0.getY(ii)-c.y)*N.getY(ii)<0){for(let i=0;i<I.length;i+=3){const x=I[i];I[i]=I[i+1];I[i+1]=x}G.setIndex(I);for(let i=0;i<N.count;i++)N.setXYZ(i,-N.getX(i),-N.getY(i),-N.getZ(i))}add(root,G,wood,.0028)}
+const ko=(r,...p)=>eda(S(...p),t=>r*(1-t*.8)*Q,{n:24,m:10,rib:1,ink:.0022});
+ko(18,H(212,170),H(226,142),H(240,120),H(250,97));ko(18,H(128,470),H(98,446),H(76,424),H(62,393));ko(13,H(596,440),H(618,424),H(630,410),H(636,392));ko(10,H(330,118),H(334,104),H(330,92));ko(12,H(560,515),H(590,520),H(604,508));
+let li=0;const ha2=(x0,y0,x1,y1,z=0)=>{const a=H(x0,y0,z),b=H(x1,y1,z+((li++%3)-1)*.012),L=a.distanceTo(b),n=8,P=[],I=[];for(let i=0;i<=n;i++){const u=i/n,w=L*.27*Math.sin(Math.PI*u**.75)**.85,y=u*L,z=Math.sin(u*Math.PI)*L*.10;P.push(-w,y,z+w*.35, 0,y,z+.0007, w,y,z+w*.35, 0,y,z-.0012);if(i<n)for(let j=0;j<4;j++){const p=i*4+j,q=i*4+(j+1)%4;I.push(p,p+4,q,q,p+4,q+4)}}
+let G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setIndex(I);const dy=b.clone().sub(a).normalize(),dz=V(0,0,1).addScaledVector(dy,-dy.z).normalize(),dx=V().crossVectors(dy,dz);G.applyMatrix4(new T.Matrix4().makeBasis(dx,dy,dz).setPosition(a));G.computeVertexNormals();const K=G.clone();{const p=G.attributes.position,X=[],J=[];for(const[a,b]of[[0,1],[1,2],[2,3],[3,0]]){const o=X.length/3;for(let i=0;i<=n;i++)for(const c of[a,b])X.push(p.getX(i*4+c),p.getY(i*4+c),p.getZ(i*4+c));for(let i=0;i<n;i++){const k=o+i*2;J.push(k,k+2,k+1,k+1,k+2,k+3)}}G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(X,3));G.setIndex(J);G.computeVertexNormals();add(root,G,lf,0)}
+const kp=K.attributes.position,kn=K.attributes.normal,mid=a.clone().lerp(b,.5);for(let i=0;i<kp.count;i++){const v=V(kp.getX(i),kp.getY(i),kp.getZ(i)),e=v.clone().sub(mid);e.addScaledVector(dz,-e.dot(dz)).normalize();kp.setXYZ(i,v.x+e.x*.0017+kn.getX(i)*.0004,v.y+e.y*.0017+kn.getY(i)*.0004,v.z+e.z*.0017+kn.getZ(i)*.0004)}root.add(new T.Mesh(K,ll))};
+const F=t=>wt(t)*ZS;
+for(const q of[[190,150,158,136],[188,150,190,122],[186,152,160,158,.05],[330,100,344,90],[262,168,280,152],[182,228,164,186,.16],[182,230,214,226,.18],[184,232,198,250,.18],[118,232,116,208,.10],[96,250,68,238,.08],[94,254,64,276,.08],[98,250,92,282,.10],[112,318,92,312,.24],[126,316,134,306,.25],[146,464,146,440,.27],[108,486,90,522,.18],[106,484,88,488,.18],[152,574,148,586,.10],[216,592,198,566,.20],[218,596,198,614,.18],[222,598,232,622,.18],[284,558,304,566,.26],[280,556,262,542,.26],[372,632,368,654,.06],[402,590,394,582,.24],[414,586,438,578,.24],[456,620,444,632,.10],[466,620,480,650,.08],[472,618,494,622,.08],[588,452,628,442,.12],[596,380,582,368,.05],[632,378,636,366,.0],[634,384,650,388,.0],[602,506,610,514,.06]]){// 根元を木の表面へ寄せる
+let[x0,y0,x1,y1,z=0]=q;const X=(x0-355)*Q,Y=(355-y0)*Q;let a=Math.atan2(Y,X);if(a<30*D)a+=Math.PI*2;const t=Math.max(.02,Math.min(.98,(a-A0)/(A1-A0))),w=wt(t),rr=Math.hypot(X,Y),dr=Math.max(-w*.93,Math.min(w*.93,rr-(1-w))),kk=(1-w+dr)/rr,nx=X*kk/Q+355,ny=355-Y*kk/Q;z=(z>0?1:-1)*Math.sqrt(Math.max(0,1-(dr/w)**2))*w*ZS*.98;ha2(nx,ny,x1+nx-x0,y1+ny-y0,z);if(Math.abs(dr)<w*.6)ha2(nx,ny,x1+nx-x0,y1+ny-y0,-z)}
+const tsuru=(c,r,t0,t1,a0,tn,w,n)=>{const p=[],q=V(),t=V(),z=V(0,0,1),e=V(),f=V();for(let i=0;i<=n;i++){const u=i/n,k=t0+(t1-t0)*u,a=a0+u*tn*Math.PI*2;c.getPointAt(k,q);c.getTangentAt(k,t);e.crossVectors(t,z).normalize();f.crossVectors(e,t);const l=r(k)*1.03+w*.35;p.push(q.clone().addScaledVector(e,Math.cos(a)*l).addScaledVector(f,Math.sin(a)*l*ZS))}const C=S(...p),G=new T.TubeGeometry(C,n*5,w,8);{const P=G.attributes.position,N=G.attributes.normal,m=9,k=n*5;for(let i=0;i<P.count;i++){const u=Math.floor(i/m)/k,s=.25+.75*Math.min(1,Math.min(u,1-u)*9);P.setXYZ(i,P.getX(i)-N.getX(i)*w*(1-s),P.getY(i)-N.getY(i)*w*(1-s),P.getZ(i)-N.getZ(i)*w*(1-s))}}add(root,G,gold,.0013)};
+tsuru(arc,t=>wt(u2t(t)),.03,.97,1.2,3.2,.0115,110);tsuru(arc,t=>wt(u2t(t)),.16,.88,3.9,2.5,.0085,90);
+const okta=(x,y,z,w,h,d,rz,m,i)=>{const G=new T.OctahedronGeometry(1,0);G.scale(w,h,d);G.rotateZ(rz);G.translate(x,y,z);G.computeVertexNormals();add(root,G,m,0);if(i){const O=new T.OctahedronGeometry(1,0);O.scale(w+i*1.5,h+i*1.8,d+i);O.rotateZ(rz);O.translate(x,y,z);root.add(new T.Mesh(O,line))}};
+const ishi=(t,h)=>{const p=arc.getPoint(t),z=wt(t)*ZS*.985,a=A0+(A1-A0)*t+Math.PI/2;for(const s of[1,-1]){okta(p.x,p.y,s*z,h*.62,h,.022,a-Math.PI/2,gold,.0024);okta(p.x,p.y,s*(z+.012),h*.36,h*.58,.022,a-Math.PI/2,em,.001)}};
+ishi(.20,.062);ishi(.335,.075);ishi(.50,.085);ishi(.665,.075);ishi(.80,.060);
+for(const s of[1,-1])for(const[t,r]of[[.265,.062],[.415,.070],[.59,.066],[.735,.056]]){const p=arc.getPoint(t);hosi(p.x,p.y,s*(wt(t)*ZS+.004),r,.3)}
+const by=new Map();for(const o of[...root.children]){if(!o.isMesh)continue;const w=o.userData.w||0,M=w?line:o.material;if(!by.has(M))by.set(M,[]);by.get(M).push([o.geometry,w]);root.remove(o)}
+for(const[M,l]of by){const P=[],N=[],UV=[];for(let[G,w]of l){if(G.index)G=G.toNonIndexed();const p=G.attributes.position,n=G.attributes.normal||(G.computeVertexNormals(),G.attributes.normal),q=G.attributes.uv;for(let i=0;i<p.count;i++){P.push(p.getX(i)+n.getX(i)*w,p.getY(i)+n.getY(i)*w,p.getZ(i)+n.getZ(i)*w);N.push(n.getX(i),n.getY(i),n.getZ(i));UV.push(q?q.getX(i):0,q?q.getY(i):0)}}const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setAttribute('uv',new T.Float32BufferAttribute(UV,2));const m=new T.Mesh(G,M);m.frustumCulled=false;root.add(m)}
+
+// ぶら下がる小さな星と、天球儀のランプ
+sagari=[];const ku=(x,y,l,r)=>{const p=new T.Group();p.position.copy(H(x,y));{let a=Math.atan2(p.position.y,p.position.x);if(a<30*D)a+=Math.PI*2;const w=wt((a-A0)/(A1-A0)),rr=p.position.length(),dr=Math.max(-w*.9,Math.min(w*.9,rr-(1-w)));p.position.multiplyScalar((1-w+dr)/rr)}const G=new T.CylinderGeometry(.0022,.0022,l*Q,6);G.translate(0,-l*Q/2,0);add(p,G,gold,.0012);const B=new T.SphereGeometry(.009,10,8);B.translate(0,-l*Q*.5,0);add(p,B,gold,.0013);hosi(0,-l*Q-r*.8,0,r,0,p);root.add(p);sagari.push(p)};
+ku(249,166,24,.032);ku(588,486,46,.028);ku(180,572,26,.028);ku(98,470,34,.028);
+lamp=new T.Group();lamp.position.copy(H(318,120));{const l=(230-120)*Q-R-.012;for(let i=0;i<9;i++){const G=new T.TorusGeometry(.0105,.0034,6,14);G.scale(.75,1.25,1);G.rotateY(i%2*Math.PI/2);G.translate(0,-(i+.5)*l/9,0);add(lamp,G,gold,.0013)}const W=new T.TorusGeometry(wt(.055)+.012,.008,8,24);W.rotateY(Math.PI/2);W.translate(0,wt(.055)*.6,0);add(lamp,W,gold,.0015)}root.add(lamp);
+return}
 if(k=='d'){const Q=R/222,H=(x,y,z=0)=>V((x-1143)*Q,cy+(437-y)*Q,z);   // H=絵の画素の位置
 const RT=mat([[-1,[128,78,58]],[-.6,[186,122,88]],[-.32,[226,166,124]],[-.08,[190,126,92]],[.25,[142,88,66]],[.55,[96,58,50]],[.85,[112,70,62]],[1,[138,90,76]]]);RT.map=mp;wood=RT;
 const em=mat([[-1,[20,110,90]],[-.5,[70,200,160]],[-.3,[220,255,240]],[-.1,[60,186,146]],[.3,[24,130,104]],[.7,[10,82,72]],[1,[50,160,130]]]),lf=mat([[-1,[86,150,70]],[-.45,[150,206,110]],[-.2,[122,186,92]],[.25,[84,148,74]],[.7,[52,108,62]],[1,[80,140,74]]]);lf.side=T.DoubleSide;const ll=line.clone();ll.polygonOffset=true;ll.polygonOffsetFactor=2;ll.polygonOffsetUnits=500;ll.side=T.DoubleSide;
@@ -131,4 +164,5 @@ const c=S(...p),L=c.getLength();eda(c,t=>{const q=Math.max(0,(t*L-1.13)/(L-1.13)
 const m=c.getPointAt(.84);ha(m.x+s*.010,m.y,m.z,.022,0,-s*1.0);ha(m.x+s*.008,m.y-.02,m.z,.017,0,-s*1.8);const h=new T.SphereGeometry(.011,14,10);h.translate(m.x-s*.020,cy,0)}
 wa(.082,.0225);wa(-.115,.0215);wa(B+.33,.024);}
 }
-let s=0;return{root,orb,LOW,spin(dt,pw=0){s+=dt*(1+pw*4);if(sage){sage.rotation.z=Math.sin(s*1.7)*.10;sage.rotation.x=Math.sin(s*1.3+1)*.10}g1.rotation.y=s*.25;g2.rotation.y=-s*.55;g3.rotation.set(0,s*.8,Math.sin(s*.4)*.25);g4.rotation.y=-s*1.1;core.material.uniforms.t.value=s;core.rotation.y=0;const b=.5+.5*Math.sin(s*2.1);halo.material.opacity=.62+.22*b+pw*.2;halo.scale.setScalar(R*(2.55+.25*b+pw));flare.scale.setScalar(R*(.95+.25*b+pw*.8));flare.material.rotation=Math.sin(s*.5)*.12}}}
+let s=0;if(lamp){orb.position.set(0,-(230-120)*.0036,0);lamp.add(orb)}
+return{root,sagari,lamp,orb,LOW,spin(dt,pw=0){s+=dt*(1+pw*4);if(sage){sage.rotation.z=Math.sin(s*1.7)*.10;sage.rotation.x=Math.sin(s*1.3+1)*.10}g1.rotation.y=s*.25;g2.rotation.y=-s*.55;g3.rotation.set(0,s*.8,Math.sin(s*.4)*.25);g4.rotation.y=-s*1.1;core.material.uniforms.t.value=s;core.rotation.y=0;const b=.5+.5*Math.sin(s*2.1);halo.material.opacity=.62+.22*b+pw*.2;halo.scale.setScalar(R*(2.55+.25*b+pw));flare.scale.setScalar(R*(.95+.25*b+pw*.8));flare.material.rotation=Math.sin(s*.5)*.12}}}

@@ -8,20 +8,20 @@
 html,body{height:100%;margin:0;overflow:hidden;background:#d9dcea;color:#1b1f38;font:16px/1.4 "Hiragino Sans","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none}
 canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 h1{position:absolute;z-index:1;left:16px;top:12px;margin:0;font:600 30px/1 "Hiragino Mincho ProN","Yu Mincho",serif;pointer-events:none}
-nav{position:absolute;z-index:1;left:0;right:0;bottom:0;height:122px;padding:12px max(12px,calc(50% - 260px));background:#1b1f38;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+nav{position:absolute;z-index:1;left:0;right:0;bottom:0;height:174px;padding:12px max(12px,calc(50% - 260px));background:#1b1f38;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 button{min-height:46px;padding:0 2px;font:inherit;font-size:15px;color:#fff;background:#343a5e;border:0;border-radius:8px;touch-action:manipulation}
 button[aria-pressed=true]{background:#2f8f78}
 button:focus-visible{outline:3px solid #e8c784}
 #msg{position:absolute;z-index:2;inset:0;display:grid;place-content:center;text-align:center;background:#d9dcea;padding:24px}
-#stage{position:absolute;inset:0 0 122px}
-nav{grid-template-rows:46px 46px}
+#stage{position:absolute;inset:0 0 174px}
+nav{grid-template-rows:46px 46px 46px}
 </style></head><body>
 <div id="stage"></div>
 <h1>ステラリア</h1>
 <nav id="nav"></nav>
 <div id="msg" role="status">読み込み中</div>
 <script type="module">
-import{makeTsue}from'./tsue.js?v=b10081aa';const $=i=>document.getElementById(i),msg=$('msg');
+import{makeTsue}from'./tsue.js?v=2194bb39';const $=i=>document.getElementById(i),msg=$('msg');
 try{
 const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{OrbitControls}=await import('three/addons/controls/OrbitControls.js');
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2.5));$('stage').append(R.domElement);
@@ -42,15 +42,20 @@ for(let i=0;i<P.count;i++){const k=Math.round(P.getX(i)*2e4)+','+Math.round(P.ge
 const a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const j=id[i]*3,l=Math.hypot(sum[j],sum[j+1],sum[j+2])||1;for(let k=0;k<3;k++)a[i*3+k]=sum[j+k]/l}
 M.geometry.setAttribute('even',new T.BufferAttribute(a,3))}
 // スカートの布を、1点ずつ太ももの外側へよける(uHA=脚の付け根、uKA=ひざ。重なりの順番は保つ)
-const UL={uHA:{value:[new T.Vector3(),new T.Vector3()]},uKA:{value:[new T.Vector3(),new T.Vector3()]}};
+const UL={uUp:{value:new T.Vector3(0,1,0)},uHA:{value:[new T.Vector3(),new T.Vector3()]},uKA:{value:[new T.Vector3(),new T.Vector3()]}};
 const YOKE=`{vec3 hc=(uHA[0]+uHA[1])*.5;
 for(int i=0;i<2;i++){vec3 ax=uKA[i]-uHA[i];float t=dot(wp.xyz-uHA[i],ax)/dot(ax,ax);if(t<-.02||t>1.1)continue;vec3 u=normalize(ax),c=uHA[i]+ax*t;
-vec3 o=wp.xyz-hc;o.y=0.;o-=u*dot(o,u);float ol=length(o);if(ol<.02)continue;o/=ol;vec3 d=wp.xyz-c;float sd=dot(d,o),e=length(d-o*sd);
+vec3 o=wp.xyz-hc;o-=uUp*dot(o,uUp);o-=u*dot(o,u);float ol=length(o);if(ol<.02)continue;o/=ol;vec3 d=wp.xyz-c;float sd=dot(d,o),e=length(d-o*sd);
 const float R0=.100,R1=.142;float w=(1.-smoothstep(R0*.92,R1,e))*smoothstep(-.02,.13,t);if(sd<-.10||w<=0.)continue;
 float s1=sqrt(max(R1*R1-e*e,0.)),s0=sqrt(max(R0*R0-e*e,0.));if(sd<s1){float n=mix(s0,s1,clamp((sd+.10)/(s1+.10),0.,1.));wp.xyz+=o*max(n-sd,0.)*w;}}}`;
-const NUNO=s=>{Object.assign(s.uniforms,UL);s.vertexShader='attribute float _sk;uniform vec3 uHA[2];uniform vec3 uKA[2];\n'+s.vertexShader.replace('#include <project_vertex>',`
+const WD=new T.Vector3(0,0,-1),GD=new T.Vector3(0,-1,0),NE={v:0},UM={uMi:{value:new T.Matrix4()},uMw:{value:new T.Matrix4()},uNe:{value:0}};
+const MHEAD='uniform mat4 uMi;uniform mat4 uMw;uniform float uNe;\n';
+const OSU=`if(uNe>.01){vec3 mp=(uMi*wp).xyz;float ma=atan(mp.y,mp.x);if(ma<.5)ma+=6.2831853;float mt=(ma-1.448623)/5.096361;if(mt>0.&&mt<1.){float mw=(.215*cos((mt*2.-1.)*1.5707963)+.006)*1.03,mr=length(mp.xy),mz=min(abs(mp.z)/(mw*1.25),1.),ms=1.-mw/1.03-mw*sqrt(1.-mz*mz)*.999;float me=1.-smoothstep(.80,1.12,abs(mp.z)/(mw*1.25));float md=mr-ms;if(md>-.03&&mr<1.0){float nr=ms-.003-.03*exp(-(md+.03)*22.)+0.;mr=mix(mr,min(mr,nr),me*uNe);mp.xy=vec2(cos(ma),sin(ma))*mr;wp=uMw*vec4(mp,1.);}}}`;
+const KAKE=`if(uNe>.01){vec3 ka=(uHA[0]+uHA[1])*.5,kv=(uKA[0]+uKA[1])*.5-ka,ks=(uKA[1]-uKA[0]+uHA[1]-uHA[0])*.5;float kt=dot(wp.xyz-ka,kv)/dot(kv,kv);if(kt>0.){float km=smoothstep(-.02,.22,kt)*uNe;vec3 kc=ka+kv*kt,kd=wp.xyz-kc;float kx=clamp(dot(kd,ks)/dot(ks,ks),-.5,.5);kc+=ks*kx;kd=wp.xyz-kc;float kl=length(kd),kr=.090+.016*kt;if(kl>kr)kd*=mix(1.,(kr+(kl-kr)*.05)/kl,km);wp.xyz=kc+kd+kv*.36*kt*kt*uNe;}}`;
+const NUNO=s=>{Object.assign(s.uniforms,UL,UM);s.vertexShader=MHEAD+'attribute float _sk;uniform vec3 uHA[2];uniform vec3 uKA[2];uniform vec3 uUp;\n'+s.vertexShader.replace('#include <project_vertex>',`
 vec4 wp=modelMatrix*vec4(transformed,1.);
-if(_sk>.5)${YOKE}
+if(_sk>.5){${KAKE}${YOKE}if(uNe>.01){vec3 mp=(uMi*wp).xyz;float a=smoothstep(.10,.17,mp.x)*uNe;mp.y=mix(mp.y,clamp(mp.y,-.50,-.228-.05*max(mp.x-.2,0.)),a);mp.z=mix(mp.z,clamp(mp.z,-.255,.30-.45*max(mp.x-.36,0.)),a);wp=uMw*vec4(mp,1.);}}
+${OSU}
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`)};
 
 const RB=[[-.47216,-.95063,-.32050],[.47220,.95141,.31883]];mesh.geometry.computeBoundingBox();const bb=mesh.geometry.boundingBox,rs=(RB[1][1]-RB[0][1])/(bb.max.y-bb.min.y);
@@ -83,31 +88,31 @@ const ink=new T.MeshBasicMaterial({map,color:'#5a5266',side:T.BackSide,polygonOf
 const line=new T.SkinnedMesh(mesh.geometry,ink);line.frustumCulled=false;mesh.parent.add(line);line.bind(mesh.skeleton,mesh.bindMatrix);
 const C=new OrbitControls(cam,R.domElement);C.enableDamping=true;C.minDistance=.5;C.maxDistance=9;C.maxPolarAngle=1.72;C.autoRotateSpeed=2.5;
 // 動き:Meshyで付けた5つ。切り替えは0.25秒でなめらかにつなぐ
-const MX=new T.AnimationMixer(g.scene),MV={待機:['Idle_3',0],歩く:['Walking_Woman',1.1],歩く2:['Walking',1.2]},act={};let mv='待機',play=true;
+const MX=new T.AnimationMixer(g.scene),MV={待機:['Idle_3',0],歩く:['Walking_Woman',1.1],歩く2:['Walking',1.2],月:['Idle_3',1.0]},act={};let mv='待機',play=true;
 for(const k in MV){act[k]=MX.clipAction(T.AnimationClip.findByName(g.animations,MV[k][0]));act[k].play().setEffectiveWeight(k==mv?1:0).setEffectiveTimeScale(k=='歩く'?.8:1)}
-function motion(k){if(k!=mv){act[k].reset().play().setEffectiveWeight(1).crossFadeFrom(act[mv],.25,false);mv=k}play=true;mark()}
+function motion(k){if(k!=mv){act[k].reset().play().setEffectiveWeight(1).crossFadeFrom(act[mv],.25,false);mv=k;C.maxPolarAngle=k=='月'?1.60:1.72;if(now)go(now)}play=true;mark()}
 // 髪と袖:骨の先をばねで追わせ、動きに少し遅れて揺らす。kは戻る強さ、cは揺れの収まり、gは重さ、limは傾きの上限
 const KD={hair:{k:190,c:14,g:0,wd:1.1,lim:.22},cape:{k:120,c:11,g:.6,wd:1.4,lim:.32},skirt:{k:120,c:11,g:.8,wd:.25,lim:.26}};
 const SW=Object.values(bone).filter(b=>b.userData.tail).map(b=>({b,q:b.quaternion.clone(),t:new T.Vector3(...b.userData.tail),x:null,v:new T.Vector3(),...KD[b.userData.kind]}));
 const p0=new T.Vector3(),rt=new T.Vector3(),A1=new T.Vector3(),A2=new T.Vector3(),pq=new T.Quaternion(),dq=new T.Quaternion(),ax=new T.Vector3();let wind=0;const LG=[['LeftUpLeg','LeftLeg'],['RightUpLeg','RightLeg']].map(a=>[bone[a[0]],bone[a[1]],new T.Vector3(),new T.Vector3()]),cp=new T.Vector3(),ud=new T.Vector3();
-for(const s of SW)if(s.b.userData.kind=='skirt'&&!s.b.children.some(c=>c.isBone))s.t.multiplyScalar(1.7);
+for(const s of SW)s.oya=s.b.parent.userData.kind=='skirt';for(const s of SW)if(s.b.userData.kind=='skirt'&&!s.b.children.some(c=>c.isBone))s.t.multiplyScalar(1.7);
 // 上げた太ももより外へ、スカートの布を逃がす
 function push(x){for(const[,,a,b]of LG){A2.subVectors(b,a);const L2=A2.lengthSq(),k=Math.max(0,Math.min(1,ud.subVectors(x,a).dot(A2)/L2));cp.copy(a).addScaledVector(A2,k);ud.subVectors(x,cp);const d=ud.length();if(d<LR){x.addScaledVector(ud,(LR/d-1))}}}
 const LR=.112;
-function sway(dt){wind+=(MV[mv][1]*(play?1:0)-wind)*Math.min(1,dt*4);for(const s of SW)s.b.quaternion.copy(s.q);g.scene.updateMatrixWorld(true);for(const l of LG){l[0].getWorldPosition(l[2]);l[1].getWorldPosition(l[3])}
+function sway(dt){wind+=(MV[mv][1]*(play?1:0)-wind)*Math.min(1,dt*4);for(const s of SW){s.b.quaternion.copy(s.q);if(NO.k>0&&s.b.userData.kind=='skirt'&&!s.oya)NO.suso(s)}g.scene.updateMatrixWorld(true);for(const l of LG){l[0].getWorldPosition(l[2]);l[1].getWorldPosition(l[3])}
 const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(const s of SW){s.b.getWorldPosition(p0);rt.copy(s.t).applyMatrix4(s.b.matrixWorld);const L=rt.distanceTo(p0);if(!s.x)s.x=rt.clone();
-for(let i=0;i<n;i++){A1.subVectors(rt,s.x).multiplyScalar(s.k).addScaledVector(s.v,-s.c);A1.y-=s.g;A1.z-=wind*s.wd;s.v.addScaledVector(A1,h);s.x.addScaledVector(s.v,h);if(s.b.userData.kind=='skirt')push(s.x);A2.subVectors(s.x,p0).setLength(L);s.x.addVectors(p0,A2)}
-A1.subVectors(rt,p0).normalize();A2.subVectors(s.x,p0).normalize();const an=A1.angleTo(A2);if(an>1e-4){ax.crossVectors(A1,A2).normalize();const m=s.lim*Math.tanh(an/s.lim);dq.setFromAxisAngle(ax,m);s.b.parent.getWorldQuaternion(pq);s.b.quaternion.copy(pq.clone().invert().multiply(dq).multiply(pq).multiply(s.q))}}}
+for(let i=0;i<n;i++){A1.subVectors(rt,s.x).multiplyScalar(s.k).addScaledVector(s.v,-s.c);A1.y-=s.g;A1.addScaledVector(WD,wind*s.wd);A1.addScaledVector(GD,s.b.userData.kind=='skirt'?NE.v*2.5:s.b.userData.kind=='hair'?NE.v*9:NE.v*14);s.v.addScaledVector(A1,h);s.x.addScaledVector(s.v,h);if(s.b.userData.kind=='skirt')push(s.x);A2.subVectors(s.x,p0).setLength(L);s.x.addVectors(p0,A2)}
+A1.subVectors(rt,p0).normalize();A2.subVectors(s.x,p0).normalize();const an=A1.angleTo(A2);if(an>1e-4){ax.crossVectors(A1,A2).normalize();const li=s.lim+NE.v*(s.b.userData.kind=='skirt'?.10:.25),m=li*Math.tanh(an/li);dq.setFromAxisAngle(ax,m);s.b.parent.getWorldQuaternion(pq);s.b.quaternion.copy(pq.clone().invert().multiply(dq).multiply(pq).multiply(s.q))}}}
 let hy=0;const HY0=bone.Head.getWorldPosition(new T.Vector3()).y;const V={正面:[0,0],横:[-90,0],後ろ:[180,0],顔:[0,1],杖:[-14,2]};let now='正面';
-function go(k){now=k;hy=0;const[a,f]=V[k],w=cam.aspect,t=Math.tan(Math.PI*12/180),d=f?Math.max(.37,.31/w)/t:Math.max(1.22/t,.90/w/t),y=f?1.70:1.03,q=a*Math.PI/180;const X=f==2?-.53:0,Y=f==2?1.46:y,D=f==2?d*1.25:d;C.target.set(X,Y,0);cam.position.set(X+Math.sin(q)*D,Y,Math.cos(q)*D);C.update();mark()}
-const nav=$('nav');for(const k of[...Object.keys(V),'回す',...Object.keys(MV).filter(k=>k!='待機2'),'止める']){const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>{if(k=='止める'){play=!play;mark()}else if(MV[k])motion(k);else if(k=='回す'){C.autoRotate=!C.autoRotate;mark()}else go(k)};nav.append(b)}
+function go(k){now=k;hy=0;const[a,f]=V[k],w=cam.aspect,t=Math.tan(Math.PI*12/180),d=f?Math.max(.37,.31/w)/t:Math.max(1.22/t,(mv=="月"?1.24:.90)/w/t),y=f?(mv=="月"&&f==1?1.13:1.70):(mv=="月"?1.27:1.03),q=a*Math.PI/180;const X=f==2?-.53:f&&mv=='月'?-.27:0,Y=f==2?1.46:y,D=f==2?d*1.25:d;C.target.set(X,Y,0);cam.position.set(X+Math.sin(q)*D,Y,Math.cos(q)*D);C.update();mark()}
+const nav=$('nav');for(const k of[...Object.keys(V),'回す',...Object.keys(MV).filter(k=>k!='待機2'),'星を飛ばす','止める']){const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>{if(k=='止める'){play=!play;mark()}else if(k=='星を飛ばす'){if(mv!='月')motion('月');play=true;NO.utsu();mark()}else if(MV[k])motion(k);else if(k=='回す'){C.autoRotate=!C.autoRotate;mark()}else go(k)};nav.append(b)}
 function mark(){for(const b of nav.children){const t=b.textContent;b.setAttribute('aria-pressed',t=='回す'?C.autoRotate:t=='止める'?!play:MV[t]?mv.startsWith(t)&&(t!='歩く'||mv=='歩く'):t==now)}}
 C.addEventListener('start',()=>{now='';mark()});
 function size(){const{clientWidth:w,clientHeight:h}=$('stage');R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(now)go(now)}
 addEventListener('resize',size);size();
 const hd=new T.Vector3();let last=0;
 // 腕を少し外へ開き、手がスカートに入らないようにする(動きごとの角度)
-const AO={待機:[15,9],歩く:[15,8],歩く2:[15,8],走る:[10,0],寝る:[0,0]},ao=[15,9],ZA=new T.Vector3(),wq=new T.Quaternion();
+const AO={待機:[15,9],歩く:[15,8],歩く2:[15,8],走る:[10,0],寝る:[0,0],月:[0,0]},ao=[15,9],ZA=new T.Vector3(),wq=new T.Quaternion();
 function turn(b,a){b.parent.getWorldQuaternion(pq);bone.Spine2.getWorldQuaternion(wq);ZA.set(0,0,1).applyQuaternion(wq);dq.setFromAxisAngle(ZA,a*Math.PI/180);b.quaternion.copy(pq.clone().invert().multiply(dq).multiply(pq).multiply(b.quaternion));b.updateMatrixWorld(true)}
 function arms(dt){for(let i=0;i<2;i++)ao[i]+=(AO[mv][i]-ao[i])*Math.min(1,dt*6);g.scene.updateMatrixWorld(true);for(const[S,s]of[['Left',1],['Right',-1]]){turn(bone[S+'Arm'],s*ao[0]);turn(bone[S+'ForeArm'],-s*ao[1])}}
 // 待機の脚:足幅を狭め、ひざを正面へ向ける(O脚に見えないように)
@@ -130,7 +135,8 @@ const FT={w:.072,z:.012,k:.10,y:.12};
 const HT=(()=>{const bi=new T.Matrix4().fromArray(hat.userData.ib),toRest=bi.clone().invert().multiply((hat.updateMatrix(),hat.matrix)),P=hat.geometry.attributes.position,n=P.count,a=new Float32Array(n),v=new T.Vector3(),s=(e,f,x)=>{x=Math.max(0,Math.min(1,(x-e)/(f-e)));return x*x*(3-2*x)};const tip=new T.Vector3(...hat.userData.tip);
 for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(toRest);const t=v.y>1.86?s(.10,.30,v.x):0;a[i]=t}
 hat.geometry.setAttribute('aT',new T.BufferAttribute(a,1));hat.frustumCulled=false;const U={uTip:{value:new T.Vector3()}},hm=hat.material.map;hm.anisotropy=8;
-const inj=(s,w)=>{Object.assign(s.uniforms,U);s.vertexShader='attribute float aT;uniform vec3 uTip;'+(w?'attribute vec3 even;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+uTip*aT'+(w?'+even*'+w:'')+';')};
+const inj=(s,w)=>{Object.assign(s.uniforms,U,UM);s.vertexShader=MHEAD+'attribute float aT;uniform vec3 uTip;'+(w?'attribute vec3 even;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+uTip*aT'+(w?'+even*'+w:'')+';').replace('#include <project_vertex>',`vec4 wp=modelMatrix*vec4(transformed,1.);${OSU}
+vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`)};
 hat.material=new T.MeshToonMaterial({side:T.DoubleSide,map:hm,gradientMap:ramp});hat.material.onBeforeCompile=s=>inj(s,0);
 const sc=hat.scale.x*hat.getWorldScale(new T.Vector3()).x/hat.scale.x,hi=new T.MeshBasicMaterial({map:hm,color:'#5a5266',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});hi.onBeforeCompile=s=>inj(s,(.0013/sc).toFixed(6));const ho=new T.Mesh(hat.geometry,hi);ho.frustumCulled=false;hat.add(ho);
 // 小さな星(5つの角、面ごとに明るさを変える)と鎖
@@ -140,25 +146,27 @@ const hosi=new T.Group(),line=new T.MeshBasicMaterial({color:'#4a3420',side:T.Ba
 for(const[y,r]of[[.0385,.0058],[.0485,.0048]]){const m=new T.Mesh(new T.TorusGeometry(r,.0015,6,16),gold),o=new T.Mesh(new T.TorusGeometry(r,.0026,6,16),line);m.position.y=o.position.y=y;hosi.add(m,o)}S.add(hosi);
 window.HOSI=hosi;const LEN=.052,rest=new T.Vector3(),an=new T.Vector3(),o=new T.Vector3(),ov=new T.Vector3(),p=new T.Vector3(),pv=new T.Vector3(),f=new T.Vector3(),iv=new T.Matrix4(),q=new T.Quaternion(),dn=new T.Vector3(),hq=new T.Quaternion(),e=new T.Euler();let on=0;
 return dt=>{const M=iv.copy(bone.Head.matrixWorld).multiply(bi);rest.copy(tip).applyMatrix4(M);if(!on||dt>.2){on=1;an.copy(rest);p.copy(rest);p.y-=LEN;pv.set(0,0,0);ov.set(0,0,0)}
-const k=Math.max(1,Math.ceil(dt/.006)),h=dt/k;for(let i=0;i<k;i++){f.subVectors(rest,an).multiplyScalar(210).addScaledVector(ov,-13);f.z-=wind*1.2;ov.addScaledVector(f,h);an.addScaledVector(ov,h);o.subVectors(an,rest);const l=o.length();if(l>.035){o.multiplyScalar(.035/l);an.addVectors(rest,o)}
-pv.y-=5.5*h;pv.multiplyScalar(1-2.2*h);pv.z-=wind*1.0*h;f.copy(p);p.addScaledVector(pv,h);dn.subVectors(p,an).setLength(LEN);p.addVectors(an,dn);pv.subVectors(p,f).divideScalar(h||1)}
+const k=Math.max(1,Math.ceil(dt/.006)),h=dt/k;for(let i=0;i<k;i++){f.subVectors(rest,an).multiplyScalar(210).addScaledVector(ov,-13);f.addScaledVector(WD,wind*1.2);ov.addScaledVector(f,h);an.addScaledVector(ov,h);o.subVectors(an,rest);const l=o.length();if(l>.035){o.multiplyScalar(.035/l);an.addVectors(rest,o)}
+pv.y-=5.5*h;pv.multiplyScalar(1-2.2*h);pv.addScaledVector(WD,wind*h);f.copy(p);p.addScaledVector(pv,h);dn.subVectors(p,an).setLength(LEN);p.addVectors(an,dn);pv.subVectors(p,f).divideScalar(h||1)}
 o.subVectors(an,rest);hat.updateWorldMatrix(true,false);U.uTip.value.copy(o).applyMatrix3(new T.Matrix3().setFromMatrix4(iv.copy(hat.matrixWorld).invert()));
 dn.subVectors(an,p).normalize();q.setFromUnitVectors(f.set(0,1,0),dn);bone.Hips.getWorldQuaternion(hq);e.setFromQuaternion(hq,'YXZ');hosi.position.copy(p);hosi.quaternion.copy(q).multiply(hq.setFromAxisAngle(f.set(0,1,0),e.y))}})();
 // 背中の2本の布:スカートに沿って動く形に、ばねの遅れと風のゆらぎを足す
-const NU=(()=>{const U={uM:{value:[new T.Vector3(),new T.Vector3()]},uE:{value:[new T.Vector3(),new T.Vector3()]},uW:{value:new T.Vector2()}},nm=nuno.material.map;nm.anisotropy=8;nuno.frustumCulled=false;
-const inj=(s,w)=>{Object.assign(s.uniforms,U,UL);s.vertexShader='attribute float _nu;uniform vec3 uHA[2];uniform vec3 uKA[2];uniform vec3 uM[2];uniform vec3 uE[2];uniform vec2 uW;'+(w?'attribute vec3 even;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position'+(w?'+even*'+w:'')+';').replace('#include <project_vertex>',`
+const NU=(()=>{const U={uM:{value:[new T.Vector3(),new T.Vector3()]},uE:{value:[new T.Vector3(),new T.Vector3()]},uW:{value:new T.Vector2()},uWD:{value:WD}},nm=nuno.material.map;nm.anisotropy=8;nuno.frustumCulled=false;
+const inj=(s,w)=>{Object.assign(s.uniforms,U,UL,UM);s.vertexShader=MHEAD+'attribute float _nu;uniform vec3 uHA[2];uniform vec3 uKA[2];uniform vec3 uUp;uniform vec3 uM[2];uniform vec3 uE[2];uniform vec2 uW;uniform vec3 uWD;'+(w?'attribute vec3 even;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position'+(w?'+even*'+w:'')+';').replace('#include <project_vertex>',`
 vec4 wp=modelMatrix*vec4(transformed,1.);if(true)${YOKE.replace('R0=.100,R1=.142','R0=.122,R1=.175')}
 float s=_nu*2.-1.,t=abs(s);int k=s>0.?1:0;vec3 a=k==1?uM[1]:uM[0],b=k==1?uE[1]:uE[0];
-float f=clamp((t-.34)/.66,0.,1.);wp.xyz+=2.*f*(1.-f)*a+f*f*b;wp.z-=f*f*uW.y*(.5+.5*sin(t*8.-uW.x+s*1.3))*.05;wp.x+=f*f*uW.y*sin(t*6.-uW.x*.8+s)*.018;
+float f=clamp((t-.34)/.66,0.,1.);wp.xyz+=2.*f*(1.-f)*a+f*f*b;wp.xyz+=uWD*f*f*uW.y*(.5+.5*sin(t*8.-uW.x+s*1.3))*.05;wp.y+=uNe*f*f*sin(t*7.-uW.x*1.3+s*1.6)*.05;wp.x+=f*f*uW.y*sin(t*6.-uW.x*.8+s)*.018;
+if(uNe>.01){vec3 mp=(uMi*wp).xyz;float a=smoothstep(.06,.15,mp.x)*uNe;mp.y=mix(mp.y,clamp(mp.y,-.46,-.235-.05*max(mp.x-.2,0.)),a);mp.z=mix(mp.z,clamp(mp.z,-.235,.20),a);mp.x=mix(mp.x,min(mp.x,.15+(mp.x-.15)*.35),a);wp=uMw*vec4(mp,1.);}
+${OSU}
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`)};
 nuno.material=new T.MeshToonMaterial({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-900,side:T.DoubleSide,map:nm,gradientMap:ramp});nuno.material.onBeforeCompile=s=>inj(s,0);
 const ik=new T.MeshBasicMaterial({map:nm,color:'#5a5266',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ik.onBeforeCompile=s=>inj(s,.0014);const io=new T.SkinnedMesh(nuno.geometry,ik);io.bind(nuno.skeleton,nuno.bindMatrix);io.frustumCulled=false;S.add(io);
 const pt=[];nuno.userData.ex.forEach((e,i)=>{for(const[n,k,c]of[['mid',95,9],['tip',42,5.5]])pt.push({b:bone[e.bone],l:new T.Vector3(...e[n]),x:null,v:new T.Vector3(),r:new T.Vector3(),k,c,o:U[n=='mid'?'uM':'uE'].value[i],m:n=='mid'?.05:.13})});const f=new T.Vector3();let ph=0;
 return dt=>{ph+=dt*(1.6+wind*2.2);U.uW.value.set(ph,.12+wind*.55);for(const p of pt){p.r.copy(p.l).applyMatrix4(p.b.matrixWorld);if(!p.x||dt>.2){p.x=p.r.clone();p.v.set(0,0,0)}
-const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){f.subVectors(p.r,p.x).multiplyScalar(p.k).addScaledVector(p.v,-p.c);f.z-=wind*2.2;p.v.addScaledVector(f,h);p.x.addScaledVector(p.v,h)}
-p.o.subVectors(p.x,p.r);const l=p.o.length();if(l>1e-5)p.o.multiplyScalar(p.m*Math.tanh(l/p.m)/l);if(p.o.z>.015)p.o.z=.015}}})();
+const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){f.subVectors(p.r,p.x).multiplyScalar(p.k).addScaledVector(p.v,-p.c);f.addScaledVector(WD,wind*(2.2+NE.v*14));f.y+=NE.v*9;p.v.addScaledVector(f,h);p.x.addScaledVector(p.v,h)}
+p.o.subVectors(p.x,p.r);const l=p.o.length();if(l>1e-5){const pm=p.m*(1+NE.v*2.2);p.o.multiplyScalar(pm*Math.tanh(l/pm)/l)};if(p.o.z>.015&&NE.v<.3)p.o.z=.015}}})();
 // 天球儀の杖:右手で握る。動きごとに 握る位置(p)・杖の向き(u)・体について動く割合(b)・ずらし(s)
-const TS={待機:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},待機2:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},歩く:{p:[-.485,1.25,.15],u:[-.04,1,.13],b:1,s:-.06,w:1},歩く2:{p:[-.50,1.26,.14],u:[-.02,1,.13],b:1,s:-.06,w:1},走る:{p:[-.45,1.20,.10],u:[-.02,.62,.8],b:1,s:.05,w:1},寝る:{w:0}};
+const TS={待機:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},待機2:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},歩く:{p:[-.485,1.25,.15],u:[-.04,1,.13],b:1,s:-.06,w:1},歩く2:{p:[-.50,1.26,.14],u:[-.02,1,.13],b:1,s:-.06,w:1},走る:{p:[-.45,1.20,.10],u:[-.02,.62,.8],b:1,s:.05,w:1},寝る:{w:0},月:{w:0,me:1}};
 const KATA=new URLSearchParams(location.search).get('k')??'d';if(KATA){for(const k of['待機','待機2'])Object.assign(TS[k],{p:[-.51,1.15,.15],u:[-.07,1,.02]});Object.assign(TS.歩く,{p:[-.50,1.16,.15],u:[-.07,1,.10],s:.03});Object.assign(TS.歩く2,{p:[-.51,1.17,.14],u:[-.06,1,.10],s:.03})}
 if(KATA=='d'){for(const k of['待機','待機2'])if(TS[k])Object.assign(TS[k],{p:[-.52,1.112,.17],u:[-.09,1,.03]});Object.assign(TS.歩く,{p:[-.51,1.14,.17],u:[-.09,1,.10],s:.03});Object.assign(TS.歩く2,{p:[-.52,1.15,.16],u:[-.08,1,.10],s:.03})}
 const YAW=.45;
@@ -169,7 +177,7 @@ const L1=rp.RightArm.distanceTo(rp.RightForeArm),L2=rp.RightForeArm.distanceTo(r
 const GP={palm:.058,out:.027,f:[[52,116,152],[54,120,156],[56,122,158],[58,124,158]],t:[32,22,5]};let w=1,sl=0;
 // 腕の骨を目標の向きへ(w=杖を持つ割合)
 const to=b=>{b.getWorldQuaternion(qs);setW(b,qs.slerp(qa,w))},cur=(k,a)=>{const b=bone[k];if(!b||!rq[k])return;qa.copy(qh).multiply(qb.setFromAxisAngle(K0,a*Math.PI/180)).multiply(rq[k]);to(b)};
-return{o,GP,run(dt){const t=TS[mv],e=dt>.2?1:Math.min(1,dt*7);w+=(t.w-w)*e;if(t.w&&w>.995)w=1;o.spin(dt);g.scene.updateMatrixWorld(true);
+return{o,GP,rq,rp,run(dt){const t=TS[mv],e=dt>.2?1:Math.min(1,dt*7);w+=(t.w-w)*e;if(t.w&&w>.995)w=1;o.spin(dt);g.scene.updateMatrixWorld(true);
 if(t.w){M.multiplyMatrices(bone.Spine2.matrixWorld,ib);mq.setFromRotationMatrix(M);tp.fromArray(t.p);tu.fromArray(t.u).normalize();if(t.b){A.copy(tp);A.y-=.9496;A.applyMatrix4(M);tp.lerp(A,t.b);A.copy(tu).applyQuaternion(mq);tu.lerp(A,.5).normalize()}if(w<.15){P.copy(tp);U.copy(tu)}P.lerp(tp,Math.min(1,dt*(t.b?22:9)));U.lerp(tu,Math.min(1,dt*9)).normalize();sl+=((t.s??(o.LOW-(P.y-.0)/U.y))-sl)*e}
 o.root.visible=w>.02;if(w<=.02)return;
 bone.RightArm.getWorldPosition(A);
@@ -184,10 +192,90 @@ qa.copy(qh).multiply(rq.RightHand);to(bone.RightHand);
 ['Index','Middle','Ring','Pinky'].forEach((n,i)=>{for(let j=0;j<3;j++)cur('RightHand'+n+(j+1),GP.f[i][j])});for(let j=0;j<3;j++)cur('RightHandThumb'+(j+1),GP.t[j]);
 // 杖を手の中へ
 bone.RightHand.getWorldPosition(W);N.crossVectors(U,F);o.root.position.copy(W).addScaledVector(F,GP.palm).addScaledVector(N,GP.out).addScaledVector(U,sl);o.root.quaternion.setFromUnitVectors(d.set(0,1,0),U);if(KATA=='d')o.root.quaternion.multiply(qb.setFromAxisAngle(d,YAW));o.root.scale.setScalar(Math.min(1,w*1.2))}}})();
-function step(dt){if(play){MX.update(dt);legs(dt);arms(dt);TU.run(dt);me(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt);NU(dt)}// 顔を見ているときは、頭の動きをゆっくり追う
-if(now=='顔'){bone.Head.getWorldPosition(hd);const d=(hd.y-HY0)-hy;const m=d*Math.min(1,dt*5);hy+=m;C.target.y+=m;cam.position.y+=m}}
+// 月のゆりかごに乗って眠る。k=寝る姿勢の割合(0〜1)
+const NO=(()=>{const{rq,rp}=TU,D=Math.PI/180,tk=makeTsue(T,'m'),mo=tk.root;S.add(mo);mo.visible=false;const Q=()=>new T.Quaternion(),X1=v3().set(1,0,0),Y1=v3().set(0,1,0),Z1=v3().set(0,0,1);
+const rx=a=>Q().setFromAxisAngle(X1,a*D),ry=a=>Q().setFromAxisAngle(Y1,a*D),rz=a=>Q().setFromAxisAngle(Z1,a*D),mul=(...q)=>q.reduce((a,b)=>a.multiply(b),Q());
+// 姿勢(月の中心が原点。体は頭を左に、右を下にして横になる)
+const PZ={hip:[.07,-.40,-.09],hz:88,h:[0,0],sp:[[3,-10],[4,-11],[4,-10]],neck:[-4,-9],head:[-13,-14,-6],suso:46,
+leg:{Left:[-66,4,118,-6],Right:[-72,-10,120,-2]},arm:{Left:{p:[-.060,1.345,.200],o:[.55,-.6,.30],f:[-1,.25,.05]},Right:{p:[-.100,1.545,.175],o:[-.45,-.9,.35],f:[.12,1,-.25]}},curl:26};
+const rec=new Map(),bo=Object.entries(bone).filter(([k])=>/^(Hips|Spine|Neck|Head$|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase))/.test(k)&&rq[k]);
+const hipL=v3(),moto=new Map(),hipM=v3();
+function katachi(){const keep=bo.map(([k,b])=>[b,b.quaternion.clone()]),hp=bone.Hips.position.clone(),gp=g.scene.position.clone(),gq=g.scene.quaternion.clone();g.scene.position.set(0,0,0);g.scene.quaternion.identity();g.scene.updateMatrixWorld(true);
+const W={},put=(k,q)=>{if(!bone[k])return;W[k]=q;bone[k].parent.updateWorldMatrix(true,false);setW(bone[k],q.clone().multiply(rq[k]))};
+bone.Hips.position.copy(bone.Hips.parent.worldToLocal(v3().fromArray(PZ.hip)));
+const H0=mul(rz(PZ.hz),ry(PZ.h[0]),rx(PZ.h[1]));put('Hips',H0);let q=H0.clone();['Spine','Spine1','Spine2'].forEach((k,i)=>{if(!bone[k])return;q=mul(q,rz(PZ.sp[i][1]),rx(PZ.sp[i][0]));put(k,q)});const C2=q.clone();
+q=mul(q,rz(PZ.neck[1]),rx(PZ.neck[0]));put('Neck',q);q=mul(q,rz(PZ.head[1]),ry(PZ.head[2]),rx(PZ.head[0]));put('Head',q);
+for(const[S,[a,z,kn,ft]]of Object.entries(PZ.leg)){const t=mul(H0,rz(-z),rx(a));put(S+'UpLeg',t);const s=mul(t,rx(kn));put(S+'Leg',s);put(S+'Foot',mul(s,rx(ft+22)));put(S+'ToeBase',mul(s,rx(ft+14)))}
+// 腕:胸から見た手首の位置へ
+const cw=v3();bone.Spine2.updateWorldMatrix(true,false);bone.Spine2.getWorldPosition(cw);
+for(const S of['Left','Right']){const A=PZ.arm[S],w=v3().fromArray(A.p);w.y-=.9496;w.sub(rp.Spine2).applyQuaternion(C2).add(cw);put(S+'Shoulder',C2);bone[S+'Arm'].updateWorldMatrix(true,false);const s=bone[S+'Arm'].getWorldPosition(v3()),L1=rp[S+'Arm'].distanceTo(rp[S+'ForeArm']),L2=rp[S+'ForeArm'].distanceTo(rp[S+'Hand']),d=w.clone().sub(s),l=Math.min(d.length(),(L1+L2)*.99);d.normalize();const x=(L1*L1-L2*L2+l*l)/(2*l),c=v3().fromArray(A.o).applyQuaternion(C2);c.addScaledVector(d,-c.dot(d)).normalize();const e=s.clone().addScaledVector(d,x).addScaledVector(c,Math.sqrt(Math.max(0,L1*L1-x*x))),h=s.clone().addScaledVector(d,l);
+const lim=(k0,k1,a,b,base)=>{const v0=rp[k1].clone().sub(rp[k0]).normalize().applyQuaternion(base),v1=b.clone().sub(a).normalize();return Q().setFromUnitVectors(v0,v1).multiply(base)};
+const qa=lim(S+'Arm',S+'ForeArm',s,e,C2);put(S+'Arm',qa);const qf=lim(S+'ForeArm',S+'Hand',e,h,qa);put(S+'ForeArm',qf);
+const f0=rp[S+'HandMiddle1'].clone().sub(rp[S+'Hand']).normalize().applyQuaternion(qf),f1=v3().fromArray(A.f).normalize().applyQuaternion(C2),qh=Q().slerp(Q().setFromUnitVectors(f0,f1),.75).multiply(qf);put(S+'Hand',qh);
+const K=v3().set(0,0,1),sg=S=='Left'?-1:1;for(const n of['Index','Middle','Ring','Pinky'])for(let j=1;j<4;j++)put(S+'Hand'+n+j,mul(qh,Q().setFromAxisAngle(K,sg*D*PZ.curl*[.7,1.5,2][j-1])));for(let j=1;j<4;j++)put(S+'HandThumb'+j,mul(qh,Q().setFromAxisAngle(K,sg*D*[8,16,22][j-1])))}
+for(const[k,b]of bo)if(W[k])rec.set(b,b.quaternion.clone());hipL.copy(bone.Hips.position);keep.forEach(([b,q])=>b.quaternion.copy(q));bone.Hips.position.copy(hp);g.scene.position.copy(gp);g.scene.quaternion.copy(gq);g.scene.updateMatrixWorld(true)}
+katachi();
+// 金の光(変身の瞬間だけ)
+const kin=[];for(const o of[...mo.children])if(o.isMesh&&o.material.map&&o.material.isMeshMatcapMaterial){const m=new T.MeshBasicMaterial({color:'#ffdc82',transparent:true,opacity:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-200});const a=new T.Mesh(o.geometry,m);a.frustumCulled=false;mo.add(a);kin.push(m)}
+const cv=(n,f)=>{const c=document.createElement('canvas');c.width=c.height=n;f(c.getContext('2d'),n);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
+const hk=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,opacity:0,map:cv(256,(g,n)=>{const r=g.createRadialGradient(128,128,10,128,128,128);r.addColorStop(0,'rgba(255,240,180,.95)');r.addColorStop(.45,'rgba(255,214,120,.5)');r.addColorStop(1,'rgba(255,205,110,0)');g.fillStyle=r;g.fillRect(0,0,n,n)})}));hk.renderOrder=-1;S.add(hk);
+// 星の粉・飛ばす星・z(使い回しの板)
+const st4=(g,n,c0,c1)=>{g.translate(n/2,n/2);for(const[R,c]of[[.49,c0],[.36,c1]]){g.fillStyle=c;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,l=(i%2?R*.30:R)*n;g.lineTo(Math.sin(a)*l,-Math.cos(a)*l)}g.fill()}},st5=(g,n)=>{g.translate(n/2,n/2);for(const[R,c]of[[.49,'#8a5a1e'],[.42,'#ffc94f'],[.25,'#fff3bf']]){g.fillStyle=c;g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5,l=(i%2?R*.5:R)*n;g.lineTo(Math.sin(a)*l,-Math.cos(a)*l)}g.fill()}};
+const tx=[cv(64,(g,n)=>st4(g,n,'#e9a83a','#fff6cf')),cv(128,st5),cv(64,(g,n)=>{g.font='bold 50px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8;g.strokeStyle='#fff';g.fillStyle='#5a66b0';g.strokeText('z',n/2,n/2);g.fillText('z',n/2,n/2)})];
+const mats=tx.map(map=>new T.SpriteMaterial({map,transparent:true,depthWrite:false,alphaTest:.02})),PL=[];for(let i=0;i<110;i++){const s=new T.Sprite(mats[0]);s.visible=false;S.add(s);PL.push({s,l:0,L:1,v:v3(),r:.02,g:0,k:0})}let pi=0,dust=0,zt=1.2,zi=0;const orbW=v3(),hosi3=[];
+const deru=(k,p,v,L,r,g=0)=>{const a=PL[pi=(pi+1)%PL.length];a.s.material=mats[k];a.s.position.copy(p);a.v.copy(v);a.l=0;a.L=L;a.r=r;a.g=g;a.k=k;a.s.visible=true;a.s.scale.setScalar(.001);return a},rd=(a,b)=>a+Math.random()*(b-a),vv=(x,y,z)=>v3().set(x,y,z);
+function kona(dt){for(const a of PL){if(!a.s.visible)continue;a.l+=dt;const u=a.l/a.L;if(u>=1){a.s.visible=false;continue}a.v.y-=a.g*dt;a.s.position.addScaledVector(a.v,dt);const e=a.k==2?Math.min(1,u*4)*(1-Math.max(0,u-.7)/.3):a.k==1?1:Math.sin(Math.min(1,u*1.15)*Math.PI)**.6||0;a.s.scale.setScalar(Math.max(1e-3,a.r*2*e*(a.k==2?.7+u*.6:1)));if(a.k==2)a.s.position.x+=Math.sin(a.l*3)*dt*.05}
+for(let i=hosi3.length-1;i>=0;i--){const h=hosi3[i];h.w-=dt;if(h.w>0)continue;if(!h.o){tk.orb.getWorldPosition(orbW);h.o=new T.Sprite(new T.SpriteMaterial({map:tx[1],transparent:true,depthWrite:false}));S.add(h.o);h.o.position.copy(orbW);h.p=orbW.clone();for(let j=0;j<7;j++)deru(0,orbW,vv(rd(-.6,.6),rd(-.6,.6),rd(-.3,.3)),.4,rd(.012,.03))}
+h.t+=dt/.62;const u=h.t,q=Math.min(1,u);h.o.position.copy(h.p).multiplyScalar((1-q)*(1-q)).addScaledVector(h.c,2*q*(1-q)).addScaledVector(h.e,q*q);h.o.scale.setScalar(.15*Math.min(1,.35+u*4));h.o.material.rotation=-u*9+i;deru(0,h.o.position,vv(rd(-.1,.1),rd(-.1,.1),0),.42,rd(.012,.026));if(u>=1){for(let j=0;j<12;j++){const a=j/12*Math.PI*2;deru(0,h.e,vv(Math.cos(a)*rd(.5,1),Math.sin(a)*rd(.5,1),rd(-.4,.4)),.45,rd(.02,.045),.8)}S.remove(h.o);h.o.material.dispose();hosi3.splice(i,1)}}}
+// 星空の毛布:測った脚の形(x=体の向き)にかぶせ、木に沿わせる
+let gUT;const mf=(()=>{const XS=[.13,.19,.26,.34,.42,.50,.58,.66,.74,.82,.88],TP=[-.175,-.180,-.187,-.200,-.210,-.222,-.232,-.245,-.262,-.290,-.34],Z0=[-.29,-.29,-.285,-.27,-.26,-.27,-.30,-.33,-.33,-.31,-.26],Z1_=[.25,.31,.35,.36,.34,.28,.20,.13,.07,.03,.0],lp=(A,x)=>{let i=0;while(i<XS.length-2&&x>XS[i+1])i++;const t=Math.max(0,Math.min(1,(x-XS[i])/(XS[i+1]-XS[i])));return A[i]+(A[i+1]-A[i])*t};
+const nu=46,nv=72,P=new Float32Array((nu+1)*(nv+1)*3),U=[],I=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv*2-1,s=Math.abs(v),g=v<0?-1:1,x0=.13+.74*u,top=lp(TP,x0),a=lp(Z0,x0)-.02,b=lp(Z1_,x0)+.02,zc=(a+b)/2,W=(b-a)/2,q=Math.min(1,s/.56),h=Math.max(0,(s-.56)/.44),wv=Math.sin(u*27+g*1.3)*.5+Math.sin(u*15+g*2.1+.7)*.5;
+let z=zc+g*W*Math.sin(q*Math.PI/2)**.92,y=top-.13*(1-Math.cos(q*Math.PI/2))**1.3+.006*Math.sin(u*19+v*5)*q;y-=h*(.30+.035*wv)*(1-.35*u);z+=g*h*(.035+.045*wv);let x=x0+.012*Math.sin(v*9)*(u<.05||u>.95?1:0);
+{let an=Math.atan2(y,x);if(an<.5)an+=Math.PI*2;const t=(an-83*D)/(292*D),w=(t>0&&t<1?.215*Math.cos((t*2-1)*Math.PI/2)+.006:0)*1.05+.012;if(w>.02){const r=Math.hypot(x,y),rc=1-w,dr=r-rc,dz=z/1.25,e=Math.hypot(dr,dz)/w;if(e<1){const ne=1/Math.max(e,.05),r2=rc+(dr<0||e>.5?dr*ne:dr);x*=r2/r;y*=r2/r;z*=ne>1?Math.min(ne,3):1}}}
+P.set([x,y,z],(i*(nv+1)+j)*3);U.push(u,j/nv);if(i<nu&&j<nv){const k=i*(nv+1)+j;I.push(k,k+1,k+nv+1,k+1,k+nv+2,k+nv+1)}}
+const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();
+const map=(()=>{const c=document.createElement('canvas');c.width=512;c.height=1024;const g=c.getContext('2d');let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;g.fillStyle='#343467';g.fillRect(0,0,512,1024);for(let i=0;i<46;i++){const x=rn()*512,y=rn()*1024,r=g.createRadialGradient(x,y,0,x,y,120);r.addColorStop(0,i%2?'rgba(74,70,140,.35)':'rgba(34,34,78,.35)');r.addColorStop(1,'rgba(50,50,100,0)');g.fillStyle=r;g.fillRect(0,0,512,1024)}
+const pt=[];for(let j=0;j<8;j++)for(let i=0;i<4;i++)pt.push([70+i*124+(rn()-.5)*66,70+j*126+(rn()-.5)*66]);g.strokeStyle='rgba(236,180,104,.75)';g.lineWidth=2.6;for(let j=0;j<8;j++)for(let i=0;i<4;i++){const a=pt[j*4+i];for(const b of[i<3&&rn()<.62?pt[j*4+i+1]:0,j<7&&rn()<.5?pt[j*4+i+4]:0])if(b){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}}
+const sr=(x,y,r)=>{g.fillStyle='#ffdf94';g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,l=i%2?r*.17:i%4?r*.5:r;g.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l)}g.fill()};for(const[x,y]of pt)sr(x,y,13+rn()*17);for(let i=0;i<70;i++){g.fillStyle='rgba(255,226,160,.8)';g.beginPath();g.arc(rn()*512,rn()*1024,1.6+rn()*1.6,0,7);g.fill()}
+for(const[w,o,cl]of[[26,0,'#b97a36'],[20,0,'#f0b868'],[6,3,'#ffe2a6'],[4,40,'#e3a758']]){g.strokeStyle=cl;g.lineWidth=w;const d=o+w/2;g.strokeRect(d,d,512-2*d,1024-2*d)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})();
+const nb=(s,e)=>{s.uniforms.uT=uT;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position+normal*${e};{float a=smoothstep(.60,1.,abs(uv.y*2.-1.)),b=smoothstep(.72,1.,uv.x);float w=a*(.35+.65*uv.x)+b*.55;transformed+=normal*(sin(uv.x*13.-uT*6.+uv.y*5.)*.020+.008)*w;transformed.x+=w*(.012+.012*sin(uT*4.3+uv.y*9.));transformed.y+=b*a*.03*sin(uT*5.-uv.y*4.);}`)};const uT={value:0};gUT=uT;const m=new T.Mesh(G,new T.MeshToonMaterial({map,gradientMap:ramp,side:T.DoubleSide}));m.material.onBeforeCompile=s=>nb(s,'0.');const li=new T.MeshBasicMaterial({color:'#231f40',side:T.BackSide});
+{const N=G.attributes.normal;if(N.getY(20*(nv+1)+36)<0){for(let i=0;i<I.length;i+=3){const x=I[i];I[i]=I[i+1];I[i+1]=x}G.setIndex(I);G.computeVertexNormals()}}
+li.defines={USE_UV:''};li.onBeforeCompile=s=>nb(s,'.0028');const l=new T.Mesh(G,li);m.frustumCulled=l.frustumCulled=false;const gr=new T.Group();gr.add(m,l);mo.add(gr);return gr})();
+const rh=Q(),s1q=Q(),s1=v3(),sq=Q(),sp0=Q();
+let negi=0,su=v3(),sr=Q();
+let t=0,k=0,on=false,ph=0,pw=0;const cen=v3(),mq=Q(),ea=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),gp=v3(),I0=Q(),v=v3();
+const N={tk,PZ,katachi,
+// スカートも脚と一緒に前へたおす
+suso(s){bone.Hips.getWorldQuaternion(sq);s1.set(1,0,0).applyQuaternion(rh.copy(rq.Hips).invert()).applyQuaternion(sq);s.b.parent.getWorldQuaternion(sp0);sq.setFromAxisAngle(s1,-PZ.suso*D*k);s.b.quaternion.copy(rh.copy(sp0).invert().multiply(sq).multiply(sp0).multiply(s.q))},get k(){return k},set pw(x){pw=x},
+// 寝たまま星を3つ飛ばす(ゲームでは e=敵の位置にする)
+utsu(e){pw=1;negi=1;for(let i=0;i<3;i++){const d=[[-.95,.80,1.5],[-.45,.38,1.9],[-1.0,.32,1.1]][i];hosi3.push({t:0,w:(on&&t>.6?.10:.75)+i*.10,o:null,p:null,c:vv(-.55+i*.12,[2.75,2.45,1.75][i],.45),e:e?e.clone():vv(...d)})}},
+mae(){for(const[b,q]of moto)b.quaternion.copy(q);if(moto.size)bone.Hips.position.copy(hipM);moto.clear();g.scene.position.set(0,0,0);g.scene.quaternion.identity()},
+run(dt){kona(dt);const sg=TU.o.root,nori=mv=='月';if(nori!=on){on=nori;t=0;if(on){su.copy(sg.position);sr.copy(sg.quaternion)}}t+=dt;ph+=dt;if(dt>.2)t=9;k=on?ea((t-.10)/.36):1-ea(t/.42);
+if(k<=0&&!on){mo.visible=false;hk.material.opacity=0;const e=ea((t-.30)/.22);if(t<.6)sg.scale.setScalar(Math.max(.001,e*(1+Math.sin(e*Math.PI)*.12)));NE.v=0;nuno.material.polygonOffset=true;UM.uNe.value=0;UL.uUp.value.set(0,1,0);WD.set(0,0,-1);return}
+// 月:ゆれながら低く浮く
+const am=ea(t/1.2);cen.set(.02+.02*Math.sin(ph*.9),1.27+.028*Math.sin(ph*1.7),0);mq.setFromAxisAngle(Z1,(on?-3+4.6*Math.sin(ph*1.35)*am:-3)*D);
+const b=on?(t<.12?0:1+Math.sin(Math.min(1,(t-.12)/.42)*Math.PI)*.12*(1-(t-.12)/.42)):1,sc=on?ea((t-.10)/.24)*(t<.54?b:1):1-ea((t-.12)/.28);
+mo.visible=sc>.02;mo.position.copy(cen);mo.quaternion.copy(mq);mo.scale.setScalar(Math.max(.001,sc));mo.updateMatrixWorld(true);tk.spin(dt,pw);pw*=Math.exp(-dt*3);
+const sw=.10*Math.sin(ph*1.35-1.1)*am;tk.lamp.rotation.set(.05*Math.sin(ph*1.1),0,3*D-4.6*D*Math.sin(ph*1.35)*am+sw);for(const[i,p]of tk.sagari.entries())p.rotation.z=3*D+.16*Math.sin(ph*1.8+i*1.7)+.12;
+// 杖:前へ放ると、回りながら月の光に変わる
+if(on){const a=Math.min(1,t/.20);sg.visible=a<1;if(a<1){sg.position.copy(su).lerp(v.set(cen.x,cen.y-.2,.25),ea(a));sg.position.y+=Math.sin(a*Math.PI)*.18;sg.quaternion.copy(sr).premultiply(rh.setFromAxisAngle(Z1,a*3.4));sg.scale.setScalar(1-.25*a)}}else sg.visible=false;
+// 金の光
+const hi=on?ea(t/.13)*(1-ea((t-.30)/.38)):Math.sin(Math.min(1,t/.42)*Math.PI);for(const m of kin)m.opacity=on?(1-ea((t-.24)/.36)):hi*.9;hk.position.copy(cen);hk.position.z-=.5;hk.scale.setScalar(3.1*(.5+.5*hi));hk.material.opacity=hi*.95;
+if(on&&t>.12&&t-dt<=.12||!on&&t>.26&&t-dt<=.26)for(let i=0;i<26;i++){const a=rd(1.45,6.5);deru(0,v.set(cen.x+Math.cos(a)*.85,cen.y+Math.sin(a)*.85,rd(-.2,.3)),vv(Math.cos(a)*rd(.3,1.1),Math.sin(a)*rd(.3,1.1),rd(-.2,.4)),rd(.45,.8),rd(.018,.045),.5)}
+// 毛布:寝たあと、ふわっとかかる
+{gUT.value=ph;const e=on?ea((t-.42)/.30):1-ea(t/.10);mf.visible=e>.02;const h=(1-e)*.38;mf.position.set(0,h+Math.sin(e*Math.PI)*.02+Math.sin(ph*1.55)*.004,0);mf.scale.set(.86+.14*e,.7+.3*e,.8+.2*e)}
+// 後ろへ流れる星の粉
+if(on&&t>.5){dust+=dt*26;while(dust>1){dust--;const a=rd(3.6,6.45);deru(0,v.set(cen.x+Math.cos(a)*rd(.7,1.02),cen.y+Math.sin(a)*rd(.7,1.02),rd(-.25,.25)),vv(rd(.7,1.5),rd(-.06,.16),0),rd(.7,1.3),rd(.014,.036))}zt-=dt;if(zt<0&&nemu>.8){zt=.85+(zi%3==2?1.2:0);bone.Head.getWorldPosition(v);v.x+=.16;v.y+=.16;v.z+=.22;deru(2,v,vv(.10,.20,0),2.1,.050+.014*(zi++%3))}}
+// 体
+for(const[b,q]of rec){moto.set(b,b.quaternion.clone());b.quaternion.slerp(q,k)}hipM.copy(bone.Hips.position);bone.Hips.position.lerp(hipL,k);
+const br=Math.sin(ph*1.55);negi*=Math.exp(-dt*2.2);const ng=Math.sin(Math.min(1,(1-negi)*1.6)*Math.PI)*(negi>.02?1:0);{const b=bone.LeftArm;b.quaternion.multiply(Q().setFromAxisAngle(X1,-ng*14*D*k));bone.Head.quaternion.multiply(Q().setFromAxisAngle(Z1,ng*5*D*k))}
+for(const[n,a]of[['Spine1',1.1],['Spine2',1.4],['Neck',-.9]]){const b=bone[n];if(b)b.quaternion.multiply(Q().setFromAxisAngle(X1,-br*a*D*k))}
+g.scene.position.copy(cen).multiplyScalar(k);g.scene.position.y+=Math.sin(k*Math.PI)*.16;g.scene.quaternion.copy(I0).slerp(mq,k);g.scene.updateMatrixWorld(true);
+UL.uUp.value.set(0,1,0).applyQuaternion(s1q.copy(rq.Hips).invert()).applyQuaternion(bone.Hips.getWorldQuaternion(sq));if(k<.02)UL.uUp.value.set(0,1,0);UL.uUp.value.lerp(Y1,1-k).normalize();NE.v=ea((k-.5)*2);nuno.material.polygonOffset=k<.5;UM.uNe.value=ea((k-.85)/.15);UM.uMw.value.compose(cen,mq,v.set(1,1,1));UM.uMi.value.copy(UM.uMw.value).invert();WD.set(k,0,-(1-k))}};return N})();
+function step(dt){if(play){NO.mae();MX.update(dt);legs(dt);arms(dt);TU.run(dt);me(dt);NO.run(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt);NU(dt)}// 顔を見ているときは、頭の動きをゆっくり追う
+if(now=='顔'&&mv!='月'){bone.Head.getWorldPosition(hd);const d=(hd.y-HY0)-hy;const m=d*Math.min(1,dt*5);hy+=m;C.target.y+=m;cam.position.y+=m}}
 function draw(ms){if(ms!==undefined){const dt=Math.min(.05,(ms-last)/1000);last=ms;step(Math.max(0,dt))}for(let i=0;i<2;i++){UL.uHA.value[i].copy(LG[i][2]);UL.uKA.value[i].copy(LG[i][3])}C.update();sun.position.copy(cam.position).sub(C.target).normalize().multiplyScalar(3).add(new T.Vector3(.8,1.6,0).applyQuaternion(cam.quaternion));R.render(S,cam)}
 msg.remove();R.setAnimationLoop(draw);
-window.view={UE,TU,TS,bones:bone,head:()=>{const v=bone.Head.getWorldPosition(new T.Vector3());const d=new T.Vector3(v.x,v.y+.03,v.z).sub(C.target);C.target.add(d);cam.position.add(d)},spin:a=>{const v=cam.position.clone().sub(C.target);v.applyAxisAngle(new T.Vector3(0,1,0),a*Math.PI/180);cam.position.copy(C.target).add(v)},cam,C,go,draw,step,motion,bone,line,stop:()=>R.setAnimationLoop(null)};
+window.view={NO,UE,TU,TS,bones:bone,head:()=>{const v=bone.Head.getWorldPosition(new T.Vector3());const d=new T.Vector3(v.x,v.y+.03,v.z).sub(C.target);C.target.add(d);cam.position.add(d)},spin:a=>{const v=cam.position.clone().sub(C.target);v.applyAxisAngle(new T.Vector3(0,1,0),a*Math.PI/180);cam.position.copy(C.target).add(v)},cam,C,go,draw,step,motion,bone,line,stop:()=>R.setAnimationLoop(null)};
 }catch(e){console.error(e);msg.textContent='表示できませんでした。ページを開き直してください。('+e.message+')'}
 </script></body></html>
