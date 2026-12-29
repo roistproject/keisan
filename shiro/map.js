@@ -246,8 +246,9 @@ export function buildMap(T, S, opt = {}) {
     // 扉(左右2枚。いまは開いている)
     const ds = [];
     for (const s of [-1, 1]) {
-      const pv = new T.Group(), dw = g.w / 2, dh = Math.min(6, O.h - 1.6);
-      if (g.axis == 'z') pv.position.set(g.x + s * dw, 0, g.z - .2); else pv.position.set(g.x - .2, 0, g.z + s * dw);
+      // 扉のつけ根は、塔の内側の角(開くと城の中側へ倒れる)
+      const pv = new T.Group(), dw = s1 - th / 2, dh = Math.min(6, O.h - 1.6), inw = th / 2 - .25;
+      if (g.axis == 'z') pv.position.set(g.x + s * dw, 0, g.z - inw); else pv.position.set(g.x + (g.x < 0 ? inw : -inw), 0, g.z + s * dw);
       const dm = new T.Mesh(new T.BoxGeometry(g.axis == 'z' ? dw : .45, dh, g.axis == 'z' ? .45 : dw), WOOD); dm.castShadow = true;
       if (g.axis == 'z') dm.position.set(-s * dw / 2, dh / 2, 0); else dm.position.set(0, dh / 2, -s * dw / 2);
       pv.add(dm);
@@ -467,7 +468,7 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
     const label = (t, x, y, col = '#fff') => { c.lineWidth = 3.5; c.strokeStyle = '#0b1c2ae0'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
     for (const p of PLACES) { const r = Math.max(6, p.r * s); label(p.name, mx(p.x), mz(p.z) + r + 2, p.side == 'ally' ? '#bfe0ff' : '#fff'); }
     c.font = `600 ${fs - 1}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;
-    for (const g of GATES) { const off = g.axis == 'z' ? [0, g.id == 'honmaru' ? 10 : -fs - 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
+    for (const g of GATES) { const off = g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
     label('天守', mx(0), mz(-108) - fs - 2, '#cfe0ff');
     label('堀', mx(-FACE - MOAT.gap - MOAT.w / 2), mz(-20), '#d6ecff');
     label('川', mx(riverX(-60)), mz(-60), '#d6ecff');
