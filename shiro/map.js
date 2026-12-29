@@ -474,7 +474,7 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
     for (const p of PLACES) { const r = Math.max(6, p.r * s); label(p.name, mx(p.x), mz(p.z) + r + 2, p.side == 'ally' ? '#bfe0ff' : '#fff'); }
     if (opt.units) { c.font = `600 ${fs - 3}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; for (const p of PLACES) { const t = forceLine(p.id); if (t) label(t, mx(p.x), mz(p.z) + Math.max(6, p.r * s) + fs + 3, '#ffd9a0'); } c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; }
     c.font = `600 ${fs - 1}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;
-    for (const g of GATES) { const off = g.id == 'honmaru' ? [-fs * 3.4, -fs / 2] : g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
+    for (const g of GATES) { const off = g.id == 'honmaru' ? [0, 10] : g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
     label('天守', mx(0), mz(-108) - fs - 2, '#cfe0ff');
     label('堀', mx(-FACE - MOAT.gap - MOAT.w / 2), mz(-20), '#d6ecff');
     label('川', mx(riverX(-60)), mz(-60), '#d6ecff');
