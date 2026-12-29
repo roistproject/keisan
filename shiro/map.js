@@ -455,17 +455,17 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
   // 拠点
   for (const p of PLACES) {
     const st = opt.state?.[p.id], side = st || p.side;
-    c.fillStyle = side == 'ally' ? '#3f86f0' : p.kind == 'boss' ? '#b04ae0' : '#e0443a';
+    c.fillStyle = side == 'ally' ? '#3f86f0' : p.kind == 'boss' ? '#b04ae0' : '#e0443a'; c.globalAlpha = opt.units && p.kind != 'boss' ? .55 : 1;
     c.strokeStyle = '#fff'; c.lineWidth = full ? 2 : 1;
     const r = Math.max(full ? 6 : 2.6, p.r * s * (p.kind == 'boss' ? .6 : 1));
     c.beginPath();
     if (p.kind == 'kuruwa') c.rect(mx(p.x) - r, mz(p.z) - r, r * 2, r * 2); else if (p.kind == 'boss') { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, l = i % 2 ? r * .5 : r * 1.25; c.lineTo(mx(p.x) + Math.sin(a) * l, mz(p.z) - Math.cos(a) * l); } c.closePath(); } else c.arc(mx(p.x), mz(p.z), r, 0, Math.PI * 2);
-    c.fill(); c.stroke();
+    c.fill(); c.globalAlpha = 1; c.stroke();
   }
   // 敵ひとりひとり(小さな点)
   if (opt.units) for (const u of opt.units) {
     c.fillStyle = u.k == 'boss' ? '#d08af0' : u.k == 'cap' ? '#ffd35c' : u.k == 'yumi' ? '#7fd068' : u.k == 'tate' ? '#c4c6e0' : u.k == 'mikata' ? '#7ab8ff' : '#c9a6ff';
-    const r = u.k == 'cap' || u.k == 'boss' ? Math.max(2.2, 1.3 * s) : Math.max(1.1, .55 * s); c.beginPath(); c.arc(mx(u.x), mz(u.z), r, 0, 6.2832); c.fill();
+    const r = u.k == 'cap' || u.k == 'boss' ? Math.max(3, 1.5 * s) : Math.max(1.6, .7 * s); c.beginPath(); c.arc(mx(u.x), mz(u.z), r, 0, 6.2832); c.fill(); if (full) { c.lineWidth = .8; c.strokeStyle = '#1b1630'; c.stroke(); }
   }
   if (full) {
     const fs = Math.max(11, Math.min(15, w / 30));
@@ -474,7 +474,7 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
     for (const p of PLACES) { const r = Math.max(6, p.r * s); label(p.name, mx(p.x), mz(p.z) + r + 2, p.side == 'ally' ? '#bfe0ff' : '#fff'); }
     if (opt.units) { c.font = `600 ${fs - 3}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; for (const p of PLACES) { const t = forceLine(p.id); if (t) label(t, mx(p.x), mz(p.z) + Math.max(6, p.r * s) + fs + 3, '#ffd9a0'); } c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; }
     c.font = `600 ${fs - 1}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;
-    for (const g of GATES) { const off = g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
+    for (const g of GATES) { const off = g.id == 'honmaru' ? [-fs * 3.4, -fs / 2] : g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
     label('天守', mx(0), mz(-108) - fs - 2, '#cfe0ff');
     label('堀', mx(-FACE - MOAT.gap - MOAT.w / 2), mz(-20), '#d6ecff');
     label('川', mx(riverX(-60)), mz(-60), '#d6ecff');
