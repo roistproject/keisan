@@ -54,9 +54,9 @@ if(_sk>.5)${YOKE}
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`)};
 
 const RB=[[-.47216,-.95063,-.32050],[.47220,.95141,.31883]];mesh.geometry.computeBoundingBox();const bb=mesh.geometry.boundingBox,rs=(RB[1][1]-RB[0][1])/(bb.max.y-bb.min.y);
-const UE={uRS:{value:rs},uRT:{value:new T.Vector3(RB[0][0]-bb.min.x*rs,RB[0][1]-bb.min.y*rs,RB[0][2]-bb.min.z*rs)},uEye:{value:0},uFc:{value:new T.Vector3(0.10587,-4.82912,-0.17284)}};
+const UE={uRS:{value:rs},uRT:{value:new T.Vector3(RB[0][0]-bb.min.x*rs,RB[0][1]-bb.min.y*rs,RB[0][2]-bb.min.z*rs)},uEye:{value:0},uKt:{value:0},uFc:{value:new T.Vector3(0.10587,-4.82912,-0.17284)}};
 const MABUTA=s=>{NUNO(s);Object.assign(s.uniforms,UE);s.vertexShader='varying vec3 vRP;uniform float uRS;uniform vec3 uRT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRP=position*uRS+uRT;');
-s.fragmentShader='varying vec3 vRP;uniform float uEye;uniform vec3 uFc;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+s.fragmentShader='varying vec3 vRP;uniform float uEye;uniform float uKt;uniform vec3 uFc;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
 float fz=vRP.z-(uFc.x+uFc.y*vRP.x*vRP.x+uFc.z*(vRP.y-.7));if(uEye>.01&&vRP.y>.63&&vRP.y<.75&&abs(vRP.x)<.108&&fz<.018&&fz>-.05){
 vec3 hada=vec3(.991,.776,.680),matu=vec3(.075,.020,.026);
 float u=(abs(vRP.x)-.0555)/.041,Y=vRP.y;   // u:-1=目がしら 1=目じり
@@ -72,12 +72,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,matu,sen*smoothstep(.0,.12,uEye)*.94);
 // 二重の線をうっすら
 float hu=smoothstep(.0009,.0003,abs(Y-(yl+.0085-.003*u*u)))*smoothstep(.8,.4,abs(u))*uEye;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.36,.28),hu*.38);
 // 口:ねむると、ほんのり笑う
-float kt=smoothstep(.75,1.,uEye),mx=vRP.x/.0125;float mb=smoothstep(1.7,1.3,abs(mx))*smoothstep(.0085,.0065,abs(Y-.6490));diffuseColor.rgb=mix(diffuseColor.rgb,hada,mb*kt);
+float kt=smoothstep(.75,1.,uKt),mx=vRP.x/.0125;float mb=smoothstep(1.7,1.3,abs(mx))*smoothstep(.0085,.0065,abs(Y-.6490));diffuseColor.rgb=mix(diffuseColor.rgb,hada,mb*kt);
 float ms=smoothstep(.0011,.0004,abs(Y-(.6474+.0026*mx*mx)))*smoothstep(1.05,.8,abs(mx));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.16,.13),ms*kt*.85);}
 `)};mesh.material.onBeforeCompile=MABUTA;
 const inkMe=s=>{Object.assign(s.uniforms,UE);s.vertexShader='varying vec3 vRP;uniform float uRS;uniform vec3 uRT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRP=position*uRS+uRT;');s.fragmentShader='varying vec3 vRP;uniform float uEye;uniform vec3 uFc;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat fz=vRP.z-(uFc.x+uFc.y*vRP.x*vRP.x+uFc.z*(vRP.y-.7));if(uEye>.05&&vRP.y>.688&&vRP.y<.742&&abs(vRP.x)<.108&&abs(vRP.x)>.008&&fz<.016&&fz>-.05)discard;')};
 // まばたき。TS[動き].me=ふだんの閉じ具合
-let nemu=0,mbt=2.2;const me=dt=>{mbt-=dt;if(mbt<-.24)mbt=2.2+Math.random()*3.6;const p=mbt<0?Math.sin(Math.min(1,-mbt/.24)*Math.PI):0,g=TS[mv].me??0;nemu+=(g-nemu)*Math.min(1,dt*4);UE.uEye.value=Math.max(nemu,Math.min(1,p*1.35))};
+let nemu=0,mbt=2.2;const me=dt=>{mbt-=dt;if(mbt<-.24)mbt=2.2+Math.random()*3.6;const p=mbt<0?Math.sin(Math.min(1,-mbt/.24)*Math.PI):0,g=TS[mv].me??0;nemu+=(g-nemu)*Math.min(1,dt*4);UE.uKt.value=nemu;UE.uEye.value=Math.max(nemu,Math.min(1,p*1.35))};
 
 const ink=new T.MeshBasicMaterial({map,color:'#5a5266',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ink.onBeforeCompile=s=>{inkMe(s);NUNO(s);s.vertexShader='attribute vec3 even;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+even*(position.y>.62?.0006:.0012);')};
 const line=new T.SkinnedMesh(mesh.geometry,ink);line.frustumCulled=false;mesh.parent.add(line);line.bind(mesh.skeleton,mesh.bindMatrix);
