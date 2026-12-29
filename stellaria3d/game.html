@@ -336,15 +336,15 @@ if(t>END||bk>.38){on=false;bk=-1;motion('待機')}},
 // 星と光(杖の位置が決まったあと)
 waza(dt){const s=TU.o,ta=on?t:9;
 if(on&&t>=0){const f=(n,x)=>done<n&&t>=x&&(done=n,true);s.orb.updateWorldMatrix(true,false);
-if(f(1,.33)){s.orb.getWorldPosition(v);NO.nage({p:v.clone(),e:MATO.clone().add(e.set(.05,.15,0)),c:v3().set(.35,1.35,1.5),R:.22,L:.42})}
-if(f(2,.72)){s.orb.getWorldPosition(v);for(const i of[-1,1])NO.nage({p:v.clone(),e:MATO.clone().add(e.set(i*.28,.1,0)),c:v3().set(i*1.0,1.6,1.2),R:.19,L:.44,w:i>0?.05:0})}
-if(f(3,1.64)){mj.userData.t=0;NO.kobore(v.set(-.42,.05,.36),18,.9);NO.nage({p:v3().set(-1.5,4.4,.6),e:MATO.clone().setY(.32),c:v3().set(-.9,2.6,1.3),R:.62,L:.40,w:.06,big:1})}
+if(f(1,.33)){s.orb.getWorldPosition(v);NO.nage({p:v.clone(),e:MATO.clone().add(e.set(.05,.15,0)),c:v3().set(.35,1.35,1.5),R:.42,L:.42,big:1})}
+if(f(2,.72)){s.orb.getWorldPosition(v);for(const i of[-1,1])NO.nage({p:v.clone(),e:MATO.clone().add(e.set(i*.28,.1,0)),c:v3().set(i*1.0,1.6,1.2),R:.36,L:.44,big:1,w:i>0?.05:0})}
+if(f(3,1.64)){mj.userData.t=0;NO.kobore(v.set(-.42,.05,.36),18,.9);NO.nage({p:v3().set(-1.5,4.4,.6),e:MATO.clone().setY(.32),c:v3().set(-.9,2.6,1.3),R:.95,L:.40,w:.06,big:1})}
 if(t>.95&&t<1.6){tame+=dt*46;while(tame>1){tame--;s.orb.getWorldPosition(v);NO.atsumaru(v)}}}
 const cg=on?ea((t-.95)/.45)*(1-ea((t-1.6)/.3)):0,sw=on?Math.max(ea(1-Math.abs(t-.32)/.16),ea(1-Math.abs(t-.72)/.16)):0;s.spin(dt*(cg*3+sw*3),Math.max(cg*.9,sw*.5));
 // 跡
 const fu=on&&(t>.22&&t<.47||t>.62&&t<.88||t>1.5&&t<1.68);for(const h of H)h.l+=dt;while(H.length&&H[H.length-1].l>.20)H.pop();if(fu){const a=s.orb.localToWorld(v3().set(0,.10,0)),b=s.orb.localToWorld(v3().set(0,-.20,0));if(H.length&&H[0].l==dt&&0);H.unshift({a,b,l:0});if(H.length>N)H.pop()}
 for(let i=0;i<N;i++){const h=H[Math.min(i,H.length-1)],z=h?Math.max(0,1-h.l/.20):0;if(h){h.a.toArray(P,i*6);h.b.toArray(P,i*6+3)}for(const[j,c]of[[0,[1,.86,.42]],[1,[1,.52,.12]]]){const n=i*8+j*4;CA[n]=c[0];CA[n+1]=c[1];CA[n+2]=c[2];CA[n+3]=i<H.length?z*(j?.18:.92):0}}G.attributes.position.needsUpdate=G.attributes.color.needsUpdate=true;tr.visible=H.length>1;
-if(mj.userData.t!==undefined){const m=mj.userData.t+=dt;mj.position.set(MATO.x,.012,MATO.z);mj.scale.setScalar(2.5*(.3+.7*ea(m/.18)));mj.rotation.z=m*1.6;mj.material.opacity=ea(m/.08)*(1-ea((m-.65)/.45));if(m>1.2){delete mj.userData.t;mj.material.opacity=0}}}}})();let tame=0;
+if(mj.userData.t!==undefined){const m=mj.userData.t+=dt;mj.position.set(MATO.x,.012,MATO.z);mj.scale.setScalar(4.2*(.3+.7*ea(m/.18)));mj.rotation.z=m*1.6;mj.material.opacity=ea(m/.08)*(1-ea((m-.65)/.45));if(m>1.2){delete mj.userData.t;mj.material.opacity=0}}}}})();let tame=0;
 function step(dt){NO.mae();KO.mae();MX.update(dt);KO.karada(dt);legs(dt);arms(dt);TU.run(dt);me(dt);NO.run(dt);KO.waza(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt);NU(dt);for(let i=0;i<2;i++){UL.uHA.value[i].copy(LG[i][2]);UL.uKA.value[i].copy(LG[i][3])}}
 return{g,bone,act,motion,get mv(){return mv},step,NO,KO,TU,TS,UM,mesh,hat,nuno,ramp}
 })(CH);
@@ -367,7 +367,7 @@ let yawOff=0;
 // 当たり:あとで当たる星の予定
 const HQ=[];let stop_=0,shake=0;
 const hurt=(s,pw,kb,fx,fz)=>{if(s.dead)return;s.hp-=pw;s.fl=.14;const dx=s.x-fx,dz=s.z-fz,d=Math.hypot(dx,dz)||1;s.vx=dx/d*kb;s.vz=dz/d*kb;if(s.hp<=0){s.dead=.01;$('score').textContent='たおした数 '+ ++kills}};
-function hits(){for(let i=HQ.length-1;i>=0;i--){const h=HQ[i];if(clock<h.at)continue;HQ.splice(i,1);let x=h.x,z=h.z;if(h.s&&!h.s.dead){x=h.s.x;z=h.s.z}if(h.boom)boom(x,z,1);let n=0;for(const s of slimes){if(s.dead||Math.hypot(s.x-x,s.z-z)>h.r)continue;hurt(s,h.pw,h.kb,P.x,P.z);n++}if(n){stop_=Math.max(stop_,h.pw>1?.09:.04);shake=Math.max(shake,h.pw>1?.08:.03)}}}
+function hits(){for(let i=HQ.length-1;i>=0;i--){const h=HQ[i];if(clock<h.at)continue;HQ.splice(i,1);let x=h.x,z=h.z;if(h.s&&!h.s.dead){x=h.s.x;z=h.s.z}if(h.boom)boom(x,z,h.boom);let n=0;for(const s of slimes){if(s.dead||Math.hypot(s.x-x,s.z-z)>h.r)continue;hurt(s,h.pw,h.kb,P.x,P.z);n++}if(n){stop_=Math.max(stop_,h.pw>1?.09:.04);shake=Math.max(shake,h.pw>1?.08:.03)}}}
 // 近いスライムを狙う(前にいるものを優先)
 const aim=(b=6)=>{let best=null,bs=1e9;for(const s of slimes){if(s.dead)continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>b)continue;const sc=d+Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))*1.6;if(sc<bs){bs=sc;best=s}}P.tg=best};
 const near=(n,b)=>slimes.filter(s=>!s.dead&&Math.hypot(s.x-P.x,s.z-P.z)<b).sort((a,c)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(c.x-P.x,c.z-P.z)).slice(0,n);
@@ -385,7 +385,9 @@ const attack=()=>{$('tip').style.opacity=0;if(!ride&&ST.mv!='月'&&NO.k>.02)retu
 if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.35;const s=pick(),w0=NO.on&&NO.tt>.6?.06:.70,v=V3(),f=fwd(10),tgt={s,wp:s?null:V3(f.x,H(f.x,f.z)+.5,f.z),v,until:clock+w0+.6};upd(tgt);homing.push(tgt);NO.tk.orb.getWorldPosition(oW).applyMatrix4(chI);const c=oW.clone().lerp(v,.45);c.y+=.25;NO.ichi(v,c);HQ.push({at:clock+w0+.45,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1});return}
 if(!KO.on){if(KO.hajime()){ST.motion('攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ
-const KH=[[.33,.42,1.0,1,2.4],[.72,.44,1.0,1,2.4],[.77,.44,1.0,1,2.4],[1.64,.40,2.0,3,7]];
+const KH=[[.33,.42,2.4,1,4,1.3],[.72,.44,2.4,1,4,1.2],[.77,.44,2.4,1,4,1.2],[1.64,.40,4.0,3,9,2.6]],
+// 杖を振った瞬間のなぎ払い:[時刻, とどく距離, 左右の角度, 威力, 飛ばす強さ]
+SWP=[[.31,2.8,1.5,1,5],[.71,2.8,1.5,1,5]];
 // 操作
 const key={},st={id:null,x:0,y:0,ox:0,oy:0},ck={id:null};const knob=()=>$('knob').style.transform=`translate(${st.x*38}px,${st.y*38}px)`;
 const cv=R.domElement;cv.addEventListener('pointerdown',e=>{$('tip').style.opacity=0;try{cv.setPointerCapture(e.pointerId)}catch{}if(e.clientX<innerWidth*.45&&e.clientY>innerHeight*.4&&e.pointerType!='mouse'){const r=$('stick').getBoundingClientRect();st.id=e.pointerId;const near=Math.hypot(e.clientX-r.x-62,e.clientY-r.y-62)<90;st.ox=near?r.x+62:e.clientX;st.oy=near?r.y+62:e.clientY;mv(e)}else{ck.id=e.pointerId;ck.x=e.clientX;ck.y=e.clientY}});
@@ -430,7 +432,8 @@ CH.position.set(0,0,0);CH.rotation.set(0,0,0);CH.scale.setScalar(1);CH.updateMat
 ST.step(Math.max(dt,1e-4));
 CH.position.set(P.x,P.y,P.z);CH.rotation.set(0,P.yaw+yawOff,0);CH.scale.setScalar(KS);CH.updateMatrixWorld(true);ST.UM.uCH.value.copy(CH.matrixWorld);ST.UM.uCHi.value.copy(CH.matrixWorld).invert();
 // 杖の星の当たり
-if(KO.on&&KO.bk<0){const k1=KO.tt;for(const[ts,L,r,pw,kb]of KH)if(k0<ts&&k1>=ts){const f=P.tg&&!P.tg.dead?null:fwd(1.77);HQ.push({at:clock+L,s:f?null:P.tg,x:f?f.x:0,z:f?f.z:0,r,pw,kb})}}
+if(KO.on&&KO.bk<0){const k1=KO.tt;for(const[ts,rg,an,pw,kb]of SWP)if(k0<ts&&k1>=ts){let n=0;for(const s of slimes){if(!(!s.dead))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>rg||d>.7&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))>an)continue;hurt(s,pw,kb,P.x,P.z);n++}const f=fwd(1.4);boom(f.x,f.z,1.05);if(n){stop_=Math.max(stop_,.05);shake=Math.max(shake,.04)}}
+for(const[ts,L,r,pw,kb,bm]of KH)if(k0<ts&&k1>=ts){const f=P.tg&&!P.tg.dead?null:fwd(1.77);HQ.push({at:clock+L,s:f?null:P.tg,x:f?f.x:0,z:f?f.z:0,r,pw,kb,boom:bm})}}
 hits();booms(dt);
 // 月で体当たり:近くのスライムをはじき飛ばす
 if(rk>.7)for(const s of slimes){if(s.dead||s.bump>0)continue;if(Math.hypot(s.x-P.x,s.z-P.z)<1.15){hurt(s,1,5+P.sp*.6,P.x,P.z);s.bump=.5;shake=Math.max(shake,.03)}}
