@@ -29,27 +29,28 @@ const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new 
 S.add(new T.HemisphereLight('#ffffff','#f1dfe0',2.1));const sun=new T.DirectionalLight('#fff3e4',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.56,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#bfc4da'}));floor.position.y=-.003;S.add(floor);
 // 読み込み(進み具合つき)
-const r=await fetch('stellaria.glb?v=bf3294ce');if(!r.ok)throw Error('stellaria.glb '+r.status);
+const r=await fetch('stellaria.glb?v=f9358ebb');if(!r.ok)throw Error('stellaria.glb '+r.status);
 const rd=r.body.getReader(),part=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;part.push(value);got+=value.length;msg.textContent='読み込み中 '+Math.min(100,Math.round(got/(+r.headers.get('content-length')||5e6)*100))+'%'}
 const{MeshoptDecoder}=await import('../akane3d/lib/meshopt_decoder.module.js');const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await new Blob(part).arrayBuffer(),'');
 // アニメ調の2段の陰と、輪郭線
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
-let mesh,hat;const bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;else if(o.isMesh)hat=o;if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});mesh.frustumCulled=false;
+let mesh,hat,nuno;const bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh){if(o.name=='nuno')nuno=o;else mesh=o}else if(o.isMesh)hat=o;if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});mesh.frustumCulled=false;
 const map=mesh.material.map;map.anisotropy=8;mesh.material=new T.MeshToonMaterial({side:T.DoubleSide,map,gradientMap:ramp});S.add(g.scene);
 // 輪郭線用に、同じ位置の頂点の向きをそろえる(線の途切れや余分な線を防ぐ)
-for(const M of[mesh,hat]){const P=M.geometry.attributes.position,N=M.geometry.attributes.normal,m=new Map(),id=new Int32Array(P.count),sum=[];
+for(const M of[mesh,hat,nuno]){const P=M.geometry.attributes.position,N=M.geometry.attributes.normal,m=new Map(),id=new Int32Array(P.count),sum=[];
 for(let i=0;i<P.count;i++){const k=Math.round(P.getX(i)*2e4)+','+Math.round(P.getY(i)*2e4)+','+Math.round(P.getZ(i)*2e4);let j=m.get(k);if(j===undefined){j=m.size;m.set(k,j);sum.push(0,0,0)}id[i]=j;sum[j*3]+=N.getX(i);sum[j*3+1]+=N.getY(i);sum[j*3+2]+=N.getZ(i)}
 const a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const j=id[i]*3,l=Math.hypot(sum[j],sum[j+1],sum[j+2])||1;for(let k=0;k<3;k++)a[i*3+k]=sum[j+k]/l}
 M.geometry.setAttribute('even',new T.BufferAttribute(a,3))}
 // スカートの布を、1点ずつ太ももの外側へよける(uHA=脚の付け根、uKA=ひざ。重なりの順番は保つ)
 const UL={uHA:{value:[new T.Vector3(),new T.Vector3()]},uKA:{value:[new T.Vector3(),new T.Vector3()]}};
-const NUNO=s=>{Object.assign(s.uniforms,UL);s.vertexShader='attribute float _sk;uniform vec3 uHA[2];uniform vec3 uKA[2];\n'+s.vertexShader.replace('#include <project_vertex>',`
-vec4 wp=modelMatrix*vec4(transformed,1.);
-if(_sk>.5){vec3 hc=(uHA[0]+uHA[1])*.5;
+const YOKE=`{vec3 hc=(uHA[0]+uHA[1])*.5;
 for(int i=0;i<2;i++){vec3 ax=uKA[i]-uHA[i];float t=dot(wp.xyz-uHA[i],ax)/dot(ax,ax);if(t<-.02||t>1.1)continue;vec3 u=normalize(ax),c=uHA[i]+ax*t;
 vec3 o=wp.xyz-hc;o.y=0.;o-=u*dot(o,u);float ol=length(o);if(ol<.02)continue;o/=ol;vec3 d=wp.xyz-c;float sd=dot(d,o),e=length(d-o*sd);
 const float R0=.100,R1=.142;float w=(1.-smoothstep(R0*.92,R1,e))*smoothstep(-.02,.13,t);if(sd<-.10||w<=0.)continue;
-float s1=sqrt(max(R1*R1-e*e,0.)),s0=sqrt(max(R0*R0-e*e,0.));if(sd<s1){float n=mix(s0,s1,clamp((sd+.10)/(s1+.10),0.,1.));wp.xyz+=o*max(n-sd,0.)*w;}}}
+float s1=sqrt(max(R1*R1-e*e,0.)),s0=sqrt(max(R0*R0-e*e,0.));if(sd<s1){float n=mix(s0,s1,clamp((sd+.10)/(s1+.10),0.,1.));wp.xyz+=o*max(n-sd,0.)*w;}}}`;
+const NUNO=s=>{Object.assign(s.uniforms,UL);s.vertexShader='attribute float _sk;uniform vec3 uHA[2];uniform vec3 uKA[2];\n'+s.vertexShader.replace('#include <project_vertex>',`
+vec4 wp=modelMatrix*vec4(transformed,1.);
+if(_sk>.5)${YOKE}
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`)};
 mesh.material.onBeforeCompile=NUNO;
 const ink=new T.MeshBasicMaterial({map,color:'#5a5266',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ink.onBeforeCompile=s=>{NUNO(s);s.vertexShader='attribute vec3 even;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+even*(position.y>.62?.0006:.0012);')};
@@ -117,7 +118,20 @@ const k=Math.max(1,Math.ceil(dt/.006)),h=dt/k;for(let i=0;i<k;i++){f.subVectors(
 pv.y-=5.5*h;pv.multiplyScalar(1-2.2*h);pv.z-=wind*1.0*h;f.copy(p);p.addScaledVector(pv,h);dn.subVectors(p,an).setLength(LEN);p.addVectors(an,dn);pv.subVectors(p,f).divideScalar(h||1)}
 o.subVectors(an,rest);hat.updateWorldMatrix(true,false);U.uTip.value.copy(o).applyMatrix3(new T.Matrix3().setFromMatrix4(iv.copy(hat.matrixWorld).invert()));
 dn.subVectors(an,p).normalize();q.setFromUnitVectors(f.set(0,1,0),dn);bone.Hips.getWorldQuaternion(hq);e.setFromQuaternion(hq,'YXZ');hosi.position.copy(p);hosi.quaternion.copy(q).multiply(hq.setFromAxisAngle(f.set(0,1,0),e.y))}})();
-function step(dt){if(play){MX.update(dt);legs(dt);arms(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt)}// 顔を見ているときは、頭の動きをゆっくり追う
+// 背中の2本の布:スカートに沿って動く形に、ばねの遅れと風のゆらぎを足す
+const NU=(()=>{const U={uM:{value:[new T.Vector3(),new T.Vector3()]},uE:{value:[new T.Vector3(),new T.Vector3()]},uW:{value:new T.Vector2()}},nm=nuno.material.map;nm.anisotropy=8;nuno.frustumCulled=false;
+const inj=(s,w)=>{Object.assign(s.uniforms,U,UL);s.vertexShader='attribute float _nu;uniform vec3 uHA[2];uniform vec3 uKA[2];uniform vec3 uM[2];uniform vec3 uE[2];uniform vec2 uW;'+(w?'attribute vec3 even;':'')+'\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position'+(w?'+even*'+w:'')+';').replace('#include <project_vertex>',`
+vec4 wp=modelMatrix*vec4(transformed,1.);if(true)${YOKE.replace('R0=.100,R1=.142','R0=.122,R1=.175')}
+float s=_nu*2.-1.,t=abs(s);int k=s>0.?1:0;vec3 a=k==1?uM[1]:uM[0],b=k==1?uE[1]:uE[0];
+float f=clamp((t-.34)/.66,0.,1.);wp.xyz+=2.*f*(1.-f)*a+f*f*b;wp.z-=f*f*uW.y*(.5+.5*sin(t*8.-uW.x+s*1.3))*.05;wp.x+=f*f*uW.y*sin(t*6.-uW.x*.8+s)*.018;
+vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`)};
+nuno.material=new T.MeshToonMaterial({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-900,side:T.DoubleSide,map:nm,gradientMap:ramp});nuno.material.onBeforeCompile=s=>inj(s,0);
+const ik=new T.MeshBasicMaterial({map:nm,color:'#5a5266',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ik.onBeforeCompile=s=>inj(s,.0014);const io=new T.SkinnedMesh(nuno.geometry,ik);io.bind(nuno.skeleton,nuno.bindMatrix);io.frustumCulled=false;S.add(io);
+const pt=[];nuno.userData.ex.forEach((e,i)=>{for(const[n,k,c]of[['mid',95,9],['tip',42,5.5]])pt.push({b:bone[e.bone],l:new T.Vector3(...e[n]),x:null,v:new T.Vector3(),r:new T.Vector3(),k,c,o:U[n=='mid'?'uM':'uE'].value[i],m:n=='mid'?.05:.13})});const f=new T.Vector3();let ph=0;
+return dt=>{ph+=dt*(1.6+wind*2.2);U.uW.value.set(ph,.12+wind*.55);for(const p of pt){p.r.copy(p.l).applyMatrix4(p.b.matrixWorld);if(!p.x||dt>.2){p.x=p.r.clone();p.v.set(0,0,0)}
+const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){f.subVectors(p.r,p.x).multiplyScalar(p.k).addScaledVector(p.v,-p.c);f.z-=wind*2.2;p.v.addScaledVector(f,h);p.x.addScaledVector(p.v,h)}
+p.o.subVectors(p.x,p.r);const l=p.o.length();if(l>1e-5)p.o.multiplyScalar(p.m*Math.tanh(l/p.m)/l);if(p.o.z>.015)p.o.z=.015}}})();
+function step(dt){if(play){MX.update(dt);legs(dt);arms(dt);sway(dt);g.scene.updateMatrixWorld(true);HT(dt);NU(dt)}// 顔を見ているときは、頭の動きをゆっくり追う
 if(now=='顔'){bone.Head.getWorldPosition(hd);const d=(hd.y-HY0)-hy;const m=d*Math.min(1,dt*5);hy+=m;C.target.y+=m;cam.position.y+=m}}
 function draw(ms){if(ms!==undefined){const dt=Math.min(.05,(ms-last)/1000);last=ms;step(Math.max(0,dt))}for(let i=0;i<2;i++){UL.uHA.value[i].copy(LG[i][2]);UL.uKA.value[i].copy(LG[i][3])}C.update();sun.position.copy(cam.position).sub(C.target).normalize().multiplyScalar(3).add(new T.Vector3(.8,1.6,0).applyQuaternion(cam.quaternion));R.render(S,cam)}
 msg.remove();R.setAnimationLoop(draw);
