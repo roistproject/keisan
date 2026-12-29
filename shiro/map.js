@@ -462,6 +462,18 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
     if (p.kind == 'kuruwa') c.rect(mx(p.x) - r, mz(p.z) - r, r * 2, r * 2); else if (p.kind == 'boss') { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, l = i % 2 ? r * .5 : r * 1.25; c.lineTo(mx(p.x) + Math.sin(a) * l, mz(p.z) - Math.cos(a) * l); } c.closePath(); } else c.arc(mx(p.x), mz(p.z), r, 0, Math.PI * 2);
     c.fill(); c.globalAlpha = 1; c.stroke();
   }
+  // 本陣への奇襲の道すじ(赤い点線と矢印)
+  if (opt.raids) {
+    c.save(); c.strokeStyle = '#ff5a4a'; c.lineWidth = Math.max(1.5, 1.2 * s); c.setLineDash([Math.max(4, 3 * s), Math.max(3, 2 * s)]);
+    ATTACKS.forEach((a, n) => {
+      const off = (n - 1.5) * 1.6, P2 = a.route.map(([x, z]) => [mx(x + off), mz(z + off)]);
+      c.beginPath(); P2.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+      const [x1, y1] = P2[P2.length - 1], [x0, y0] = P2[P2.length - 2], an = Math.atan2(y1 - y0, x1 - x0), ah = Math.max(6, 3 * s);
+      c.save(); c.setLineDash([]); c.fillStyle = '#ff5a4a'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - Math.cos(an - .45) * ah, y1 - Math.sin(an - .45) * ah); c.lineTo(x1 - Math.cos(an + .45) * ah, y1 - Math.sin(an + .45) * ah); c.fill(); c.restore();
+    });
+    c.restore();
+  }
+  if (opt.raidUnits) for (const u of opt.raidUnits) { if (u.dead) continue; c.fillStyle = u.k == 'cap' ? '#ffd35c' : '#ff5a4a'; c.beginPath(); c.arc(mx(u.x), mz(u.z), u.k == 'cap' ? Math.max(3, 1.5 * s) : Math.max(2, .9 * s), 0, 6.2832); c.fill(); }
   // 敵ひとりひとり(小さな点)
   if (opt.units) for (const u of opt.units) {
     c.fillStyle = u.k == 'boss' ? '#d08af0' : u.k == 'cap' ? '#ffd35c' : u.k == 'yumi' ? '#7fd068' : u.k == 'tate' ? '#c4c6e0' : u.k == 'mikata' ? '#7ab8ff' : '#c9a6ff';
@@ -476,6 +488,7 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
     c.font = `600 ${fs - 1}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;
     for (const g of GATES) { const off = g.id == 'honmaru' ? [0, 10] : g.axis == 'z' ? [0, 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
     label('天守', mx(0), mz(-108) - fs - 2, '#cfe0ff');
+    if (opt.raids) { c.font = `700 ${fs - 2}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; for (const a of ATTACKS) { const [x, z] = a.route[0]; label('奇襲 ' + mmss(a.at), mx(x), mz(z) - fs * 2.6, '#ff9a8a'); } c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; }
     label('堀', mx(-FACE - MOAT.gap - MOAT.w / 2), mz(-20), '#d6ecff');
     label('川', mx(riverX(-60)), mz(-60), '#d6ecff');
     label('森', mx(BOUNDS.x0 + 18), mz(100), '#cfe8c8');
@@ -637,4 +650,89 @@ export function buildForces(T, S) {
   };
   update(0, null);
   return { list, update };
+}
+
+// ---------------- 勝ち負けと、本陣への奇襲 ----------------
+export const RULES = {
+  win: '敵の総大将をたおす',
+  lose: '本陣の体力が0になる(本陣に入った敵が減らしていく)',
+  down: 'ステラリアが倒れたら、落とした拠点からやり直し(時間は進む)',
+  honjinHP: 100,
+};
+// 本陣をねらう奇襲隊。at は出てくる時刻(秒)、unless の拠点を先に落としていれば来ない
+// when はゲーム本編での出てくるきっかけ(マップのページでは at の時刻で試す)
+export const ATTACKS = [
+  { id: 'mori', name: '西の森の奇襲隊', at: 90, unless: 'mori', cap: 'yari', hei: 8, route: [[-62, 66], [-28, 92], [0, 90], [0, 108]], note: '西の森の砦を先に落とせば来ない' },
+  { id: 'kawa', name: '東の川の奇襲隊', at: 180, unless: 'kawa', cap: 'ken', hei: 8, tate: 2, route: [[60, 64], [28, 92], [0, 90], [0, 108]], note: '東の川の砦を先に落とせば来ない' },
+  { id: 'fune', name: '舟の伏兵', at: 300, unless: 'fune', when: '大手門が開いたとき', cap: 'jutsu', hei: 10, route: [[88, 24], [76, 42], [60, 64], [28, 92], [0, 90], [0, 108]], note: '城に入ったころに後ろから本陣をねらう' },
+  { id: 'kiba', name: '西門の騎馬隊', at: 420, when: '総大将の体力が半分になったとき', cap: 'yari', hei: 6, fast: true, route: [[-72, -56], [-94, -56], [-95, -40], [-94, 4], [-64, 14], [-40, 26], [-50, 44], [-62, 66], [-28, 92], [0, 90], [0, 108]], note: '足が速い。最後のあせる場面' },
+];
+export const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// 奇襲の動き(本編でも使えるよう、見た目と分けてある)。speedUp はマップのページで早めに試すための倍率
+export function raidSim(opt = {}) {
+  const k = opt.speedUp || 1, units = [];
+  const S = { t: 0, hp: RULES.honjinHP, fired: new Set(), units, lost: false, events: [] };
+  const honjin = PLACES.find(p => p.id == 'honjin');
+  const say = m => S.events.push(m);
+  S.fire = a => {
+    S.fired.add(a.id); say(`${a.name}が本陣へ向かっている!`);
+    const kinds = [...Array(a.tate || 0).fill('tate'), ...Array(a.hei || 0).fill('hei')];
+    const [sx, sz] = a.route[0];
+    units.push({ k: 'cap', cap: a.cap, a, x: sx, z: sz, hp: 6, i: 1, ox: 0, oz: 0, sp: a.fast ? 6.5 : 2.6 });
+    kinds.forEach((kd, j) => { const ang = j * 2.4, r = 1.4 + (j % 3) * .9; units.push({ k: kd, a, x: sx + Math.sin(ang) * r, z: sz + Math.cos(ang) * r, hp: kd == 'tate' ? 4 : 2, i: 1, ox: Math.sin(ang) * r, oz: Math.cos(ang) * r, sp: (a.fast ? 6.5 : 2.6) * (.95 + (j % 4) * .03) }); });
+  };
+  S.next = () => ATTACKS.filter(a => !S.fired.has(a.id)).sort((p, q) => p.at - q.at)[0] || null;
+  S.step = (dt, me) => {
+    if (S.lost) return;
+    S.t += dt; const h0 = S.hp;
+    for (const a of ATTACKS) if (!S.fired.has(a.id) && S.t >= a.at / k) S.fire(a);
+    let inside = 0;
+    for (const u of units) {
+      if (u.dead) { u.dead += dt; continue; }
+      const pt = u.a.route[Math.min(u.i, u.a.route.length - 1)], tx = pt[0] + u.ox, tz = pt[1] + u.oz, dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
+      const inHon = Math.hypot(u.x - honjin.x, u.z - honjin.z) < honjin.r - 1;
+      if (u.i >= u.a.route.length - 1 && d < 1.5 || inHon) { // 本陣の中:体力を減らす
+        inside++; S.hp -= dt * (u.k == 'cap' ? 1 : .25);
+        if (Math.random() < dt * .12) u.hp -= 1; // 本陣の守りの兵がすこしずつ押し返す
+      } else {
+        if (d < 1.2) u.i++;
+        const st = Math.min(d, u.sp * dt); u.x += dx / (d || 1) * st; u.z += dz / (d || 1) * st; u.yaw = Math.atan2(dx, dz);
+      }
+      // 体当たり(マップのページでは、ぶつかると倒せる)
+      if (me && !u.dead) { const ex = u.x - me.x, ez = u.z - me.z, e = Math.hypot(ex, ez); if (e < 1.4) { u.hit = (u.hit || 0) - dt; if (u.hit <= 0) { u.hp--; u.hit = .25; u.x += ex / (e || 1) * 1.2; u.z += ez / (e || 1) * 1.2; } } }
+      if (u.hp <= 0 && !u.dead) u.dead = .01;
+    }
+    S.hp = Math.max(0, S.hp);
+    if (h0 > 50 && S.hp <= 50) say('本陣が危ない! もどって守ろう');
+    if (S.hp <= 0) { S.lost = true; say('本陣が落ちた…(本番ならここで負け)'); }
+    for (let i = units.length - 1; i >= 0; i--) if (units[i].dead > .4) units.splice(i, 1);
+    S.inside = inside;
+  };
+  S.reset = () => { S.t = 0; S.hp = RULES.honjinHP; S.fired.clear(); units.length = 0; S.lost = false; };
+  return S;
+}
+
+// 奇襲隊を3Dで描く(最大60人)
+export function buildRaids(T, S) {
+  const N = 60;
+  const ramp = (() => { const d = new Uint8Array([90, 170, 255]); const t = new T.DataTexture(d, 3, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
+  const sg = new T.SphereGeometry(.42, 12, 8); { const p = sg.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < -.2) p.setY(i, -.2); sg.translate(0, .2, 0); sg.computeVertexNormals(); }
+  const hg = new T.SphereGeometry(.34, 10, 5, 0, 6.2832, 0, 1.45).translate(0, .33, 0);
+  const body = new T.InstancedMesh(sg, new T.MeshToonMaterial({ gradientMap: ramp }), N), helm = new T.InstancedMesh(hg, new T.MeshToonMaterial({ gradientMap: ramp }), N);
+  for (const o of [body, helm]) { o.castShadow = true; o.frustumCulled = false; S.add(o); }
+  const D = new T.Object3D(), M0 = new T.Matrix4().makeScale(0, 0, 0), c = new T.Color();
+  for (let i = 0; i < N; i++) { body.setMatrixAt(i, M0); helm.setMatrixAt(i, M0); body.setColorAt(i, c.set('#fff')); helm.setColorAt(i, c.set('#fff')); }
+  return (sim, t) => {
+    for (let i = 0; i < N; i++) {
+      const u = sim.units[i];
+      if (!u) { body.setMatrixAt(i, M0); helm.setMatrixAt(i, M0); continue; }
+      const s = (u.k == 'cap' ? 1.75 : u.k == 'tate' ? 1.15 : 1) * (u.dead ? Math.max(0, 1 - u.dead / .4) : 1), hop = Math.abs(Math.sin(t * 9 + i)) * .12;
+      D.position.set(u.x, groundY(u.x, u.z) + hop, u.z); D.rotation.set(0, u.yaw || 0, 0); D.scale.setScalar(Math.max(1e-3, s)); D.updateMatrix();
+      body.setMatrixAt(i, D.matrix); helm.setMatrixAt(i, D.matrix);
+      body.setColorAt(i, c.set(u.hit > .15 ? '#ffffff' : u.k == 'cap' ? '#e0524a' : u.k == 'tate' ? UNITS.tate.body : '#b05ad6'));
+      helm.setColorAt(i, c.set(u.k == 'cap' ? '#e2b64a' : UNITS[u.k].helm));
+    }
+    for (const o of [body, helm]) { o.instanceMatrix.needsUpdate = true; o.instanceColor.needsUpdate = true; }
+  };
 }

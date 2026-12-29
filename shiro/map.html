@@ -12,6 +12,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #who{left:14px;top:max(12px,env(safe-area-inset-top));pointer-events:none}#who b{font-size:19px;display:block}#area{font-size:14px;font-weight:700;display:inline-block;margin-top:4px;padding:2px 10px;border-radius:12px;background:#1b1f3888}
 button{font:inherit;color:#fff;border:2px solid #ffffffb0;background:#1b1f38c0;cursor:pointer;border-radius:22px;min-height:44px;padding:0 14px;font-size:14px;font-weight:700}
 button:focus-visible{outline:3px solid #ffd35c}
+#hon{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:700}#honbar{width:120px;height:9px;border-radius:5px;background:#0007;border:1px solid #fff9;overflow:hidden}#honbar i{display:block;height:100%;width:100%;background:#5fa8f0}
+#clock{font-size:12px;margin-top:3px;max-width:62vw}
+#ban{left:0;right:0;top:30%;text-align:center;font-size:clamp(20px,6vw,34px);font-weight:800;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 2px 10px #000d;padding:0 12px}
 #btns{right:10px;top:max(10px,env(safe-area-inset-top));display:flex;gap:8px}
 #mini{right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 54px);width:96px;height:120px;border-radius:10px;border:2px solid #ffffffa0;background:#1b2a1f}
 #stick{left:22px;bottom:calc(34px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#1b2c3a55;border:2px solid #ffffff90;pointer-events:none}
@@ -28,20 +31,21 @@ button:focus-visible{outline:3px solid #ffd35c}
 #load{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;background:#1b1f38;gap:14px;padding:24px}#load b{font-size:28px}
 #dbg{position:fixed;z-index:9;left:8px;bottom:4px;font-size:11px;pointer-events:none;text-shadow:0 1px 2px #000}
 </style></head><body>
-<div class="hud" id="who"><b>城攻めステージ マップ</b><span id="area">味方本陣</span></div>
+<div class="hud" id="who"><b>城攻めステージ マップ</b><span id="area">味方本陣</span><div id="hon"><span>本陣</span><div id="honbar"><i></i></div></div><div id="clock"></div></div>
+<div class="hud" id="ban"></div>
 <div class="hud" id="btns"><button id="top">上から見る</button><button id="mapb">地図</button></div>
 <canvas class="hud" id="mini" width="192" height="240"></canvas>
 <div class="hud" id="tip">左で歩く(いっぱいまで倒し続けると走る)・右をなぞると向きを変える<br>地図をタップすると、行きたい場所へ飛べます</div>
 <div class="hud" id="stick"><div id="knob"></div></div>
-<div id="big"><canvas id="bigc"></canvas><div id="bigbar"><b>全体の地図(タップで移動)</b><button id="close">閉じる</button></div>
+<div id="big"><canvas id="bigc"></canvas><div id="bigbar"><b>全体の地図(タップで移動)</b><span><button id="raidb">奇襲を止める</button> <button id="close">閉じる</button></span></div>
 <div id="legend"><i style="background:#3f86f0;border-radius:50%"></i>味方 <i style="background:#e0443a;border-radius:50%"></i>敵の砦 <i style="background:#e0443a"></i>敵の曲輪 <i style="background:#b04ae0"></i>総大将 <i style="background:#ffd35c"></i>城門 <i style="background:#5aa0d8"></i>堀・川<div id="conds"></div></div></div>
 <div id="load"><b>城攻めステージ</b><span id="msg">マップを作っています</span></div>
 <script type="module">
 const $=i=>document.getElementById(i);
-const condHTML=M=>{const s=M.forceSummary();return `<span style="color:#c9a6ff">●</span>兵士${s.hei} <span style="color:#c4c6e0">●</span>盾兵${s.tate} <span style="color:#7fd068">●</span>弓兵${s.yumi} <span style="color:#ffd35c">●</span>隊長と将${s.cap-1} <span style="color:#d08af0">●</span>総大将<br>`+M.GATES.map(g=>`<b>${g.name}</b>:${g.cond}`).join('<br>')};
+const condHTML=M=>{const s=M.forceSummary();return `<b>勝ち</b>:${M.RULES.win} <b>負け</b>:${M.RULES.lose}<br><span style="color:#ff9a8a">- - ▶</span> 本陣への奇襲(数字は出てくる時刻)<br>`+`<span style="color:#c9a6ff">●</span>兵士${s.hei} <span style="color:#c4c6e0">●</span>盾兵${s.tate} <span style="color:#7fd068">●</span>弓兵${s.yumi} <span style="color:#ffd35c">●</span>隊長と将${s.cap-1} <span style="color:#d08af0">●</span>総大将<br>`+M.GATES.map(g=>`<b>${g.name}</b>:${g.cond}`).join('<br>')};
 try{
 const T=await import('three');
-const M=await import('./map.js?v=5');
+const M=await import('./map.js?v=6');
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.domElement.id='gl';R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
 const S=new T.Scene();S.fog=new T.Fog('#cfe0ea',80,260);const cam=new T.PerspectiveCamera(50,1,.3,700);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?62:48;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
@@ -49,6 +53,10 @@ S.add(new T.HemisphereLight('#eaf6ff','#9dbb74',2.1));const sun=new T.Directiona
 const low=/iPhone|iPad|Android/.test(navigator.userAgent);
 const MAP=M.buildMap(T,S,{low});
 const FO=M.buildForces(T,S);
+// 本陣への奇襲(このページでは3倍の速さで試す)
+const SPEED=3,sim=M.raidSim({speedUp:SPEED}),drawRaids=M.buildRaids(T,S);let raidOn=true,banT=0,lostT=0;
+const say=(m,sec=2.6)=>{$('ban').textContent=m;$('ban').style.opacity=1;banT=sec};
+$('raidb').addEventListener('click',()=>{raidOn=!raidOn;$('raidb').textContent=raidOn?'奇襲を止める':'奇襲を出す';if(!raidOn)sim.reset();drawBig()});
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 // ---- 歩く人(仮の人形。大きさは1.6m) ----
@@ -83,8 +91,8 @@ $('top').addEventListener('click',()=>{topV=!topV;$('top').textContent=topV?'近
 // ---- 地図 ----
 const mini=$('mini'),mc=mini.getContext('2d'),big=$('big'),bc=$('bigc'),bx=bc.getContext('2d');let bigT=null;
 $('conds').innerHTML=condHTML(M);
-const drawMini=()=>{mc.clearRect(0,0,192,240);M.drawMap2D(mc,0,0,192,240,{me:P})};
-const drawBig=()=>{const d=Math.min(devicePixelRatio,2),w=innerWidth,h=innerHeight;bc.width=w*d;bc.height=h*d;bx.setTransform(d,0,0,d,0,0);const top=56,bot=$('legend').offsetHeight+18;bigT=M.drawMap2D(bx,6,top,w-12,h-top-bot,{full:true,me:P,units:FO.list})};
+const drawMini=()=>{mc.clearRect(0,0,192,240);M.drawMap2D(mc,0,0,192,240,{me:P,raidUnits:sim.units})};
+const drawBig=()=>{const d=Math.min(devicePixelRatio,2),w=innerWidth,h=innerHeight;bc.width=w*d;bc.height=h*d;bx.setTransform(d,0,0,d,0,0);const top=56,bot=$('legend').offsetHeight+18;bigT=M.drawMap2D(bx,6,top,w-12,h-top-bot,{full:true,me:P,units:FO.list,raids:raidOn,raidUnits:sim.units})};
 const openBig=()=>{big.style.display='block';drawBig()};
 mini.addEventListener('pointerdown',e=>{e.stopPropagation();openBig()});$('mapb').addEventListener('click',openBig);$('close').addEventListener('click',()=>big.style.display='none');
 bc.addEventListener('pointerdown',e=>{if(!bigT)return;const w=bigT.toWorld(e.clientX,e.clientY);warp(w.x,w.z)});
@@ -108,13 +116,16 @@ function step(dt){t+=dt;
  P.y=M.groundY(P.x,P.z);
  me.position.set(P.x,P.y+Math.abs(Math.sin(t*P.sp*1.6))*Math.min(.08,P.sp*.02),P.z);me.rotation.y=P.yaw;me.userData.st.rotation.y=t*2;
  MAP.update(t);FO.update(t,P);
+ if(raidOn){sim.step(dt,P);while(sim.events.length)say(sim.events.shift());if(sim.lost&&(lostT+=dt)>5){lostT=0;sim.reset();say('本陣の体力をもどしました',1.8)}}
+ drawRaids(sim,t);if(banT>0&&(banT-=dt)<=0)$('ban').style.opacity=0;
  topK=mix(topK,topV?1:0,snap?1:1-Math.exp(-dt*3));
  const w=mix(9,95,topK),pp=mix(camP,1.05,topK);R0=w;look.set(P.x,P.y+1.2,P.z);
  want.set(look.x+Math.sin(camYaw)*Math.cos(pp)*R0,look.y+Math.sin(pp)*R0,look.z+Math.cos(camYaw)*Math.cos(pp)*R0);want.y=Math.max(want.y,M.H(want.x,want.z)+1.2,P.y+1);
  cam.position.lerp(want,snap?1:1-Math.exp(-dt*10));cam.lookAt(look);cam.updateMatrixWorld();snap=false;
  S.fog.near=mix(80,260,topK);S.fog.far=mix(260,620,topK);
  sun.position.set(P.x+14,P.y+30,P.z+10);sun.target.position.set(P.x,P.y,P.z);
- if((areaT-=dt)<=0){areaT=.25;$('area').textContent=near()}
+ if((areaT-=dt)<=0){areaT=.25;$('area').textContent=near();const hb=$('honbar').firstElementChild;hb.style.width=sim.hp+'%';hb.style.background=sim.hp<30?'#f0504a':sim.hp<60?'#f0b84a':'#5fa8f0';
+  const nx=sim.next(),live=sim.units.filter(u=>!u.dead).length;$('clock').textContent=!raidOn?'奇襲は止めています':`時間 ${M.mmss(sim.t*SPEED)}(3倍の速さ)`+(live?` ・ 奇襲隊 ${live}人`:'')+(nx?` ・ 次:${nx.name} ${M.mmss(Math.max(0,nx.at-sim.t*SPEED))}後`:'')}
  if((mapT-=dt)<=0){mapT=.1;drawMini()}
  drawLabels();
  if(DBG)DBG.textContent=`${P.x.toFixed(1)}, ${P.z.toFixed(1)} fps ${(1/Math.max(dt,1e-3)).toFixed(0)} calls ${R.info.render.calls}`}
@@ -125,8 +136,8 @@ $('load').remove();
 let last=performance.now();R.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);R.render(S,cam)});
 }catch(e){console.error(e);
  // 3Dが出せない端末では、全体の地図だけ見せる
- try{const M=await import('./map.js?v=5');$('load').remove();for(const n of['who','btns','mini','tip','stick'])$(n).style.display='none';$('close').style.display='none';$('bigbar').firstElementChild.textContent='全体の地図(3Dが使えないため地図だけ表示)';
+ try{const M=await import('./map.js?v=6');$('load').remove();for(const n of['who','btns','mini','tip','stick'])$(n).style.display='none';$('close').style.display='none';$('bigbar').firstElementChild.textContent='全体の地図(3Dが使えないため地図だけ表示)';
  const big=$('big'),bc=$('bigc'),bx=bc.getContext('2d');big.style.display='block';$('conds').innerHTML=condHTML(M);
- const draw=()=>{const d=Math.min(devicePixelRatio,2),w=innerWidth,h=innerHeight;bc.width=w*d;bc.height=h*d;bx.setTransform(d,0,0,d,0,0);M.drawMap2D(bx,6,56,w-12,h-56-$('legend').offsetHeight-18,{full:true,me:{x:M.START.x,z:M.START.z,yaw:Math.PI},units:M.placeForces()})};draw();addEventListener('resize',draw)}
+ const draw=()=>{const d=Math.min(devicePixelRatio,2),w=innerWidth,h=innerHeight;bc.width=w*d;bc.height=h*d;bx.setTransform(d,0,0,d,0,0);M.drawMap2D(bx,6,56,w-12,h-56-$('legend').offsetHeight-18,{full:true,me:{x:M.START.x,z:M.START.z,yaw:Math.PI},units:M.placeForces(),raids:true})};draw();addEventListener('resize',draw)}
  catch(e2){$('msg').textContent='読み込めませんでした。ページを開き直してください('+(e?.message||e)+')'}}
 </script></body></html>
