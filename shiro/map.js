@@ -1,0 +1,483 @@
+// 城攻めステージのマップ(配置のデータと、3Dの組み立て、当たり判定、2Dの地図)
+// 向き:x が東(+)、z が南(+)。味方の本陣は南、城は北。1 = 1m
+// ゲーム本編からも import して使えるよう、画面やキャラには触らない
+
+// ---------------- 配置のデータ ----------------
+export const BOUNDS = { x0: -104, x1: 100, z0: -128, z1: 128 };
+export const START = { x: 0, z: 108 };
+
+// 城壁(壁の中心線)。外郭(二の丸を囲む)と本丸
+export const OUTER = { x: 72, zS: 0, zN: -112, th: 3, h: 8 };
+export const INNER = { x: 30, zS: -64, zN: -112, th: 2.6, h: 7 };
+// 堀:外郭の壁の外側 GAP m 先から W m の幅
+export const MOAT = { gap: 2, w: 11, water: -1.25 };
+
+// 拠点。side: enemy(敵) / ally(味方)、kind: saku(木の柵の砦) / kuruwa(石の曲輪) / honjin(本陣) / boss(総大将)
+// cond はゲームで使う予定の条件(いまは地図の説明だけ)
+export const PLACES = [
+  { id: 'honjin', name: '味方本陣', side: 'ally', kind: 'honjin', x: 0, z: 112, r: 13, note: 'ここから出発' },
+  { id: 'mori', name: '西の森の砦', side: 'enemy', kind: 'saku', x: -62, z: 66, r: 10 },
+  { id: 'seki', name: '中央の関所', side: 'enemy', kind: 'saku', x: 0, z: 60, r: 11, fence: 34 },
+  { id: 'kawa', name: '東の川の砦', side: 'enemy', kind: 'saku', x: 60, z: 64, r: 10 },
+  { id: 'oka', name: '物見の丘の砦', side: 'enemy', kind: 'saku', x: -40, z: 26, r: 9, hill: 6 },
+  { id: 'fune', name: '舟着き場の砦', side: 'enemy', kind: 'saku', x: 88, z: 24, r: 9 },
+  { id: 'musha', name: '大手の広場', side: 'enemy', kind: 'kuruwa', x: 0, z: -24, r: 11 },
+  { id: 'nishi', name: '西の曲輪', side: 'enemy', kind: 'kuruwa', x: -48, z: -32, r: 10 },
+  { id: 'higashi', name: '東の曲輪', side: 'enemy', kind: 'kuruwa', x: 48, z: -32, r: 10 },
+  { id: 'hyoro', name: '兵糧庫', side: 'enemy', kind: 'kuruwa', x: -51, z: -90, r: 10 },
+  { id: 'yumi', name: '弓の櫓', side: 'enemy', kind: 'kuruwa', x: 51, z: -90, r: 10 },
+  { id: 'taisho', name: '敵の総大将', side: 'enemy', kind: 'boss', x: 0, z: -84, r: 12, note: '天守の前で待つ' },
+];
+
+// 城門。axis:z は南北に通る門(東西に伸びる壁にある)、x は東西に通る門
+export const GATES = [
+  { id: 'ote', name: '大手門', x: 0, z: OUTER.zS, axis: 'z', w: 9, cond: '中央の関所・西の森の砦・東の川の砦を落とすと開く' },
+  { id: 'nishimon', name: '西門', x: -OUTER.x, z: -56, axis: 'x', w: 7, cond: '物見の丘の砦を落とすと開く' },
+  { id: 'higashimon', name: '東門', x: OUTER.x, z: -56, axis: 'x', w: 7, cond: '舟着き場の砦を落とすと跳ね橋が下りる' },
+  { id: 'honmaru', name: '本丸門', x: 0, z: INNER.zS, axis: 'z', w: 7, cond: '二の丸の拠点を3つ落とすと開く' },
+];
+
+// 道(折れ線)。拠点の中心を通る道は、その向きに柵の入り口ができる
+export const ROADS = [
+  // 中央:本陣 → 関所 → 大手橋 → 大手門 → 広場 → 本丸門 → 総大将
+  [[0, 112], [0, 88], [0, 60], [0, 32], [0, 14], [0, 0], [0, -24], [0, -46], [0, -64], [0, -84]],
+  // 西:本陣 → 西の森 → 物見の丘 → 堀の外 → 西の橋 → 西門 → 西の曲輪 → 兵糧庫
+  [[0, 90], [-28, 92], [-62, 66], [-50, 44], [-40, 26], [-64, 14], [-94, 4], [-95, -40], [-94, -56], [-72, -56], [-48, -56], [-48, -32]],
+  [[-48, -56], [-50, -72], [-51, -90]],
+  // 東:本陣 → 東の川 → 舟着き場 → 堀の外 → 東の跳ね橋 → 東門 → 東の曲輪 → 弓の櫓
+  [[0, 90], [28, 92], [60, 64], [76, 42], [88, 24], [93, 6], [94, -40], [94, -56], [72, -56], [48, -56], [48, -32]],
+  [[48, -56], [50, -72], [51, -90]],
+  // 丘と関所をつなぐ脇道
+  [[-40, 26], [-18, 30], [0, 32]],
+  // 二の丸の中の道
+  [[-48, -32], [-30, -32], [-14, -24], [0, -24], [14, -24], [30, -32], [48, -32]],
+];
+
+// 堀にかかる橋(歩ける四角)
+const FACE = OUTER.x + OUTER.th / 2; // 外郭の壁の外の面
+const MO = FACE + MOAT.gap + MOAT.w;  // 堀の外のふち
+export const BRIDGES = [
+  { name: '大手橋', x0: -4.5, x1: 4.5, z0: OUTER.zS - 1, z1: OUTER.zS + MOAT.gap + MOAT.w + OUTER.th / 2 + 2 },
+  { name: '西の橋', x0: -MO - 2, x1: -OUTER.x + 1, z0: -60, z1: -52 },
+  { name: '東の跳ね橋', x0: OUTER.x - 1, x1: MO + 2, z0: -60, z1: -52 },
+];
+
+// ---------------- 形(高さ・水) ----------------
+const sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz; let t = l ? ((x - a[0]) * dx + (z - a[1]) * dz) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+export const roadDist = (x, z) => { let d = 1e9; for (const r of ROADS) for (let i = 1; i < r.length; i++) d = Math.min(d, segD(x, z, r[i - 1], r[i])); return d; };
+// 外郭の壁の外の面からの距離(内側は負)
+const outerD = (x, z) => { const dx = Math.abs(x) - FACE, dz = Math.max(z - (OUTER.zS + OUTER.th / 2), (OUTER.zN - OUTER.th / 2) - z); if (dx <= 0 && dz <= 0) return Math.max(dx, dz); return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)); };
+export const riverX = z => 114 + 4 * Math.sin(z * 0.03) + 2 * Math.sin(z * 0.071 + 1);
+export const onBridge = (x, z) => BRIDGES.find(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) || null;
+export const inMoat = (x, z) => { const d = outerD(x, z); return d > MOAT.gap + .6 && d < MOAT.gap + MOAT.w - .6; };
+export const inRiver = (x, z) => Math.abs(x - riverX(z)) < 4.4;
+export const isWater = (x, z) => (inMoat(x, z) || inRiver(x, z)) && !onBridge(x, z);
+export const inCastle = (x, z) => outerD(x, z) < 0;
+
+const hills = PLACES.filter(p => p.hill);
+// 地面の高さ(橋の上は橋の板の高さ)
+export function H(x, z) {
+  const d = outerD(x, z);
+  if (d < MOAT.gap) return 0; // 城の中と、堀のふちの道は平ら
+  if (d < MOAT.gap + MOAT.w) { // 堀:まん中が深い
+    const u = (d - MOAT.gap) / MOAT.w;
+    return -3.2 * Math.min(1, Math.sin(u * Math.PI) * 1.6);
+  }
+  // 外の野:ゆるい起伏。道と拠点のまわりは平らに
+  let k = sm(MOAT.gap + MOAT.w, MOAT.gap + MOAT.w + 10, d);
+  k *= .25 + .75 * sm(2.5, 7, roadDist(x, z));
+  for (const p of PLACES) if (!p.hill && !inCastle(p.x, p.z)) k *= sm(p.r + 1, p.r + 7, Math.hypot(x - p.x, z - p.z));
+  const n = .55 * Math.sin(x * .09) + .5 * Math.cos(z * .08 + 1) + .4 * Math.sin((x + z) * .045) + .35 * Math.sin(x * .23 + z * .19);
+  let h = k * (n + 1.4) * .7;
+  // 丘(上は平ら)
+  for (const p of hills) h += p.hill * sm(p.r + 10, p.r + 1, Math.hypot(x - p.x, z - p.z));
+  // 関所の左右の小山(関所を通るしかない峠にする)
+  for (const s of [-1, 1]) h += 4.5 * sm(13, 4, Math.hypot(x - s * 36, z - 58));
+  // 川:浅い谷
+  const rd = Math.abs(x - riverX(z));
+  if (rd < 9) h = h * sm(5, 9, rd) - 2.6 * sm(7, 3, rd);
+  // まわりの山
+  const e = Math.max(0, BOUNDS.x0 - 2 - x) + Math.max(0, x - (riverX(z) + 12)) + Math.max(0, z - BOUNDS.z1 - 2) + Math.max(0, BOUNDS.z0 - 4 - z);
+  return h + Math.min(e, 25) ** 2 * .1;
+}
+export const groundY = (x, z) => onBridge(x, z) ? .35 : H(x, z);
+
+// ---------------- 当たり判定 ----------------
+const cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const BOXES = [], CIRCS = [], RINGS = [];
+const boxPush = (o, r, b) => {
+  const cx = cl(o.x, b[0], b[1]), cz = cl(o.z, b[2], b[3]), dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz);
+  if (d >= r) return;
+  if (d > 1e-4) { o.x = cx + dx / d * r; o.z = cz + dz / d * r; return; }
+  const l = [o.x - b[0], b[1] - o.x, o.z - b[2], b[3] - o.z], i = l.indexOf(Math.min(...l));
+  if (i == 0) o.x = b[0] - r; else if (i == 1) o.x = b[1] + r; else if (i == 2) o.z = b[2] - r; else o.z = b[3] + r;
+};
+// o を (nx,nz) へ動かす。壁・柵・水に入らないように止める
+export function collide(o, nx, nz, r = .4) {
+  const p = { x: nx, z: nz };
+  for (let it = 0; it < 2; it++) {
+    for (const b of BOXES) boxPush(p, r, b);
+    for (const c of CIRCS) { const dx = p.x - c[0], dz = p.z - c[1], d = Math.hypot(dx, dz), m = c[2] + r; if (d < m && d > 1e-4) { p.x = c[0] + dx / d * m; p.z = c[1] + dz / d * m; } }
+    for (const g of RINGS) {
+      const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz);
+      if (d > 0 && Math.abs(d - g.r) < .3 + r) {
+        const a = Math.atan2(dx, dz);
+        if (!g.open.some(q => Math.abs(wrap(a - q)) < g.gap)) { const t = d < g.r ? g.r - .3 - r : g.r + .3 + r; p.x = g.x + dx / d * t; p.z = g.z + dz / d * t; }
+      }
+    }
+  }
+  p.x = cl(p.x, BOUNDS.x0, BOUNDS.x1); p.z = cl(p.z, BOUNDS.z0, BOUNDS.z1);
+  // 水には入らない(東西・南北に分けて、すべるように)
+  if (isWater(p.x, p.z)) {
+    if (!isWater(p.x, o.z)) p.z = o.z; else if (!isWater(o.x, p.z)) p.x = o.x; else { p.x = o.x; p.z = o.z; }
+  }
+  o.x = p.x; o.z = p.z;
+  return o;
+}
+export const colliders = { BOXES, CIRCS, RINGS };
+
+// 拠点の入り口の向き(道がどちらから入ってくるか)
+function openings(p) {
+  const out = [];
+  for (const r of ROADS) for (let i = 0; i < r.length; i++) {
+    if (Math.hypot(r[i][0] - p.x, r[i][1] - p.z) > .5) continue;
+    for (const j of [i - 1, i + 1]) if (r[j]) out.push(Math.atan2(r[j][0] - p.x, r[j][1] - p.z));
+  }
+  return out;
+}
+
+// ---------------- 3Dの組み立て ----------------
+export function buildMap(T, S, opt = {}) {
+  const low = !!opt.low;
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(91);
+  const LM = new Map(), L = c => { if (!LM.has(c)) LM.set(c, new T.MeshLambertMaterial({ color: c, flatShading: true })); return LM.get(c); };
+  const D = new T.Object3D();
+  const inst = (g, m, n, f, sh) => { const o = new T.InstancedMesh(g, m, n); for (let i = 0; i < n; i++) { D.position.set(0, 0, 0); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1); f(D, i); D.updateMatrix(); o.setMatrixAt(i, D.matrix); } o.castShadow = !!sh; o.receiveShadow = true; S.add(o); return o; };
+  const STONE = L('#c2baad'), STONE2 = L('#a69e92'), STONE3 = L('#8f887e'), WOOD = L('#7a5233'), WOOD2 = L('#9b7048'), ROOF = L('#3f5f96'), ROOF2 = L('#344f7e'), WHITE = L('#efe9de'), GOLD = L('#e2b64a'), RED = '#c8423a', BLUE = '#3f7fe0';
+  const statics = [];
+  const add = (o, sh = true) => { o.castShadow = sh; o.receiveShadow = true; S.add(o); statics.push(o); return o; };
+  // 四角(solid なら当たり判定も)
+  const box = (w, h, d, x, y, z, m, solid = false, ry = 0) => { const o = add(new T.Mesh(new T.BoxGeometry(w, h, d), m)); o.position.set(x, y, z); o.rotation.y = ry; if (solid) BOXES.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]); return o; };
+  const cyl = (r1, r2, h, x, y, z, m, s = 12, solid = false) => { const o = add(new T.Mesh(new T.CylinderGeometry(r1, r2, h, s), m)); o.position.set(x, y, z); if (solid) CIRCS.push([x, z, Math.max(r1, r2)]); return o; };
+  const cone = (r, h, x, y, z, m, s = 12, ry = 0, sz = 1) => { const o = add(new T.Mesh(new T.ConeGeometry(r, h, s), m)); o.position.set(x, y, z); o.rotation.y = ry; o.scale.z = sz; return o; };
+  const flags = [];
+  const flagMat = { enemy: new T.MeshLambertMaterial({ color: RED, side: 2 }), ally: new T.MeshLambertMaterial({ color: BLUE, side: 2 }) };
+  const flag = (x, y, z, side, s = 1) => { cyl(.07 * s, .07 * s, 3.4 * s, x, y + 1.7 * s, z, L('#5a4a3a'), 6); const g = new T.PlaneGeometry(1.6 * s, 1 * s, 4, 1).translate(.8 * s, 0, 0); const f = new T.Mesh(g, flagMat[side]); f.position.set(x + .05, y + 2.9 * s, z); f.userData.ph = x * .3 + z * .2; S.add(f); flags.push(f); return f; };
+
+  // --- 地面 ---
+  {
+    const W = BOUNDS.x1 - BOUNDS.x0 + 80, Dd = BOUNDS.z1 - BOUNDS.z0 + 80, cx = (BOUNDS.x0 + BOUNDS.x1) / 2, cz = (BOUNDS.z0 + BOUNDS.z1) / 2;
+    const sx = low ? 130 : 180, sz = low ? 150 : 210;
+    const g = new T.PlaneGeometry(W, Dd, sx, sz).rotateX(-Math.PI / 2).translate(cx, 0, cz), p = g.attributes.position, c = [];
+    const ga = new T.Color('#6fbf4f'), gb = new T.Color('#a6d65e'), dirt = new T.Color('#cdb98a'), dirt2 = new T.Color('#bca777'), st = new T.Color('#c4bcae'), st2 = new T.Color('#aea698'), bank = new T.Color('#7d6a4c'), mud = new T.Color('#5c5a44'), rock = new T.Color('#8d9a84'), k = new T.Color();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = H(x, z); p.setY(i, y);
+      k.lerpColors(ga, gb, .5 + .5 * Math.sin(x * .19 + Math.cos(z * .15) * 2));
+      const od = outerD(x, z);
+      if (od < MOAT.gap) {
+        // 城の中:石だたみ。本丸はひとまわり明るく
+        k.copy(((Math.floor(x / 2.5) + Math.floor(z / 2.5)) & 1) ? st : st2);
+        if (Math.abs(x) < INNER.x && z < INNER.zS) k.offsetHSL(0, 0, .03);
+        const rd = roadDist(x, z); if (rd < 3.2) k.lerp(dirt2, .35);
+      } else {
+        const rd = roadDist(x, z); if (rd < 3.4) k.lerp(dirt, Math.min(1, (3.4 - rd) * .8));
+        for (const q of PLACES) { if (inCastle(q.x, q.z)) continue; const d = Math.hypot(x - q.x, z - q.z); if (d < q.r - .5) k.lerp(dirt2, Math.min(.85, (q.r - .5 - d) * .4)); }
+        if (y < -.4) k.lerp(y < -1.6 ? mud : bank, Math.min(1, (-.4 - y) * .9));
+        if (y > 6) k.lerp(rock, Math.min(.8, (y - 6) * .08));
+      }
+      c.push(k.r, k.g, k.b);
+    }
+    g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+    const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; S.add(m);
+    // 水(堀と川):地図全体に1枚。地面より低いところだけ見える
+    const wm = new T.Mesh(new T.PlaneGeometry(W, Dd).rotateX(-Math.PI / 2).translate(cx, MOAT.water, cz), new T.MeshLambertMaterial({ color: '#4f8fc4', transparent: true, opacity: .86 }));
+    S.add(wm);
+  }
+
+  // --- 外郭の城壁:壁・胸壁・櫓・門 ---
+  const O = OUTER, I = INNER, fy = -3.5; // 壁の根元は堀の底まで
+  const wallZ = (x0, x1, z, th, h, gap, m) => { // 東西に伸びる壁(gap の中は門)
+    const segs = gap ? [[x0, gap[0]], [gap[1], x1]] : [[x0, x1]];
+    for (const [a, b] of segs) if (b - a > .1) box(b - a, h - fy, th, (a + b) / 2, (h + fy) / 2, z, m, true);
+  };
+  const wallX = (z0, z1, x, th, h, gap, m) => {
+    const segs = gap ? [[z0, gap[0]], [gap[1], z1]] : [[z0, z1]];
+    for (const [a, b] of segs) if (b - a > .1) box(th, h - fy, b - a, x, (h + fy) / 2, (a + b) / 2, m, true);
+  };
+  const gw = Object.fromEntries(GATES.map(g => [g.id, g]));
+  const gapOf = (g, along) => [along - g.w / 2 - 2.2, along + g.w / 2 + 2.2];
+  wallZ(-O.x, O.x, O.zS, O.th, O.h, gapOf(gw.ote, gw.ote.x), STONE);
+  wallZ(-O.x, O.x, O.zN, O.th, O.h, null, STONE);
+  wallX(O.zN, O.zS, -O.x, O.th, O.h, gapOf(gw.nishimon, gw.nishimon.z), STONE);
+  wallX(O.zN, O.zS, O.x, O.th, O.h, gapOf(gw.higashimon, gw.higashimon.z), STONE);
+  // 本丸の壁(北は外郭の壁を使う)
+  wallZ(-I.x, I.x, I.zS, I.th, I.h, gapOf(gw.honmaru, 0), STONE2);
+  wallX(I.zN, I.zS, -I.x, I.th, I.h, null, STONE2);
+  wallX(I.zN, I.zS, I.x, I.th, I.h, null, STONE2);
+  // 胸壁(壁の上のギザギザ)
+  {
+    const pts = [];
+    const runZ = (x0, x1, z, h, gap) => { for (let x = x0 + 1; x <= x1 - 1; x += 1.8) if (!gap || x < gap[0] || x > gap[1]) pts.push([x, z, h, 0]); };
+    const runX = (z0, z1, x, h, gap) => { for (let z = z0 + 1; z <= z1 - 1; z += 1.8) if (!gap || z < gap[0] || z > gap[1]) pts.push([x, z, h, Math.PI / 2]); };
+    runZ(-O.x, O.x, O.zS + 1, O.h, gapOf(gw.ote, 0)); runZ(-O.x, O.x, O.zN - 1, O.h); runX(O.zN, O.zS, -O.x - 1, O.h, gapOf(gw.nishimon, -56)); runX(O.zN, O.zS, O.x + 1, O.h, gapOf(gw.higashimon, -56));
+    runZ(-I.x, I.x, I.zS + .9, I.h, gapOf(gw.honmaru, 0)); runX(I.zN, I.zS, -I.x - .9, I.h); runX(I.zN, I.zS, I.x + .9, I.h);
+    inst(new T.BoxGeometry(1, 1, .8), STONE3, pts.length, (d, i) => { const [x, z, h, ry] = pts[i]; d.position.set(x, h + .5, z); d.rotation.y = ry; }, 1);
+  }
+  // 丸い櫓(青いとんがり屋根)
+  const tower = (x, z, r, h, solid = true) => { cyl(r, r * 1.08, h - fy, x, (h + fy) / 2, z, STONE, 14, solid); cyl(r * 1.12, r * 1.12, 1, x, h + .5, z, STONE3, 14); cone(r * 1.25, r * 1.4, x, h + 1 + r * .7, z, ROOF, 14); };
+  for (const [x, z] of [[-O.x, O.zS], [O.x, O.zS], [-O.x, O.zN], [O.x, O.zN]]) tower(x, z, 4, O.h + 4);
+  for (const [x, z] of [[-36, O.zS], [36, O.zS], [-O.x, -28], [O.x, -28], [-O.x, -86], [O.x, -86], [-36, O.zN], [36, O.zN]]) tower(x, z, 2.8, O.h + 2.5);
+  for (const [x, z] of [[-I.x, I.zS], [I.x, I.zS]]) tower(x, z, 3.2, I.h + 3);
+  // 門:両側の四角い塔、上の渡り、開いた扉
+  const doors = {};
+  const gate = (g, big) => {
+    const along = g.axis == 'z' ? g.x : g.z, s1 = g.w / 2 + 1.6, th = big ? 4.6 : 3.8, h = big ? O.h + 3.5 : O.h + 2;
+    for (const s of [-1, 1]) {
+      const [x, z] = g.axis == 'z' ? [g.x + s * s1, g.z] : [g.x, g.z + s * s1];
+      box(th, h - fy, th, x, (h + fy) / 2, z, STONE, true);
+      cone(th * .82, 3, x, h + 1.5, z, ROOF2, 4, Math.PI / 4);
+    }
+    // 渡り(門の上の屋根つき通路)
+    const span = g.w + 3.2;
+    if (g.axis == 'z') { box(span, 2.4, th * .8, g.x, O.h + .4, g.z, STONE2); box(span + 1, 1.2, th, g.x, O.h + 2.2, g.z, ROOF2); }
+    else { box(th * .8, 2.4, span, g.x, O.h + .4, g.z, STONE2); box(th, 1.2, span + 1, g.x, O.h + 2.2, g.z, ROOF2); }
+    // 扉(左右2枚。いまは開いている)
+    const ds = [];
+    for (const s of [-1, 1]) {
+      const pv = new T.Group(), dw = g.w / 2, dh = Math.min(6, O.h - 1.6);
+      if (g.axis == 'z') pv.position.set(g.x + s * dw, 0, g.z - .2); else pv.position.set(g.x - .2, 0, g.z + s * dw);
+      const dm = new T.Mesh(new T.BoxGeometry(g.axis == 'z' ? dw : .45, dh, g.axis == 'z' ? .45 : dw), WOOD); dm.castShadow = true;
+      if (g.axis == 'z') dm.position.set(-s * dw / 2, dh / 2, 0); else dm.position.set(0, dh / 2, -s * dw / 2);
+      pv.add(dm);
+      for (const y of [1.3, dh - 1.3]) { const b = new T.Mesh(new T.BoxGeometry(g.axis == 'z' ? dw - .1 : .55, .24, g.axis == 'z' ? .55 : dw - .1), L('#4b4b52')); b.position.copy(dm.position); b.position.y = y; pv.add(b); }
+      const open = 1.45 * s * (g.axis == 'z' ? -1 : g.x < 0 ? -1 : 1);
+      pv.rotation.y = open; pv.userData.open = open; S.add(pv); ds.push(pv);
+    }
+    doors[g.id] = ds;
+    flag(g.axis == 'z' ? g.x - s1 : g.x, h + 3, g.axis == 'z' ? g.z : g.z - s1, 'enemy', 1.1);
+  };
+  for (const g of GATES) gate(g, g.id == 'ote');
+  // 橋
+  for (const b of BRIDGES) {
+    const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, alongZ = d > w;
+    box(w, .4, d, cx, .15, cz, b.name.includes('跳ね') ? WOOD2 : WOOD);
+    const n = Math.max(2, Math.round((alongZ ? d : w) / 3));
+    for (let i = 0; i <= n; i++) for (const s of [-1, 1]) {
+      const t = i / n, x = alongZ ? cx + s * (w / 2 - .15) : b.x0 + w * t, z = alongZ ? b.z0 + d * t : cz + s * (d / 2 - .15);
+      cyl(.12, .12, 1.1, x, .9, z, WOOD, 6);
+      cyl(.22, .22, 4, x, -1.6, z, WOOD, 6);
+    }
+    // 手すり(橋の外へは落ちない)
+    for (const s of [-1, 1]) {
+      if (alongZ) { box(.15, .12, d, cx + s * (w / 2 - .15), 1.35, cz, WOOD2); }
+      else { box(w, .12, .15, cx, 1.35, cz + s * (d / 2 - .15), WOOD2); }
+    }
+  }
+  // 跳ね橋の鎖
+  { const g = gw.higashimon; for (const s of [-1, 1]) { const c = new T.Mesh(new T.CylinderGeometry(.06, .06, 10, 4), L('#3a3a40')); c.position.set(g.x + 4, O.h - 1, g.z + s * 3.6); c.rotation.z = 1.0; S.add(c); } }
+
+  // --- 天守(本丸の奥) ---
+  {
+    const x = 0, z = -100;
+    box(26, 5, 16, x, 2.5, z, STONE2, true);                 // 石垣の台
+    box(20, 6, 12, x, 8, z, WHITE); cone(15.5, 4.5, x, 13.2, z, ROOF, 4, Math.PI / 4, .62);
+    box(14, 5, 9, x, 17, z, WHITE); cone(11, 4, x, 21.4, z, ROOF, 4, Math.PI / 4, .66);
+    box(8, 4, 6, x, 25, z, WHITE); cone(6.6, 4.5, x, 29.2, z, ROOF, 4, Math.PI / 4, .8);
+    cyl(.15, .15, 3, x, 32.6, z, GOLD, 6); { const b = add(new T.Mesh(new T.SphereGeometry(.55, 12, 8), GOLD)); b.position.set(x, 34.2, z); }
+    for (const lv of [[8.6, 10], [17.6, 7], [25.4, 3.6]]) for (let i = 0; i < 3; i++) { const w = add(new T.Mesh(new T.PlaneGeometry(1.2, 1.6), L('#3a3040')), false); w.position.set(x + (i - 1) * lv[1] / 1.6, lv[0], z + (lv[0] < 10 ? 6.02 : lv[0] < 20 ? 4.52 : 3.02)); }
+    // 天守へ上がる石段(見た目だけ)
+    for (let i = 0; i < 5; i++) box(8, 1, 1.2, x, i + .5, z + 8.6 + (4 - i) * 1.2, STONE3);
+    BOXES.push([x - 4, x + 4, z + 8, z + 14.4]);
+    for (const s of [-1, 1]) flag(x + s * 9, 5, z + 7, 'enemy', 1.4);
+  }
+
+  // --- 拠点 ---
+  const markers = [];
+  const posts = [];
+  for (const p of PLACES) {
+    const y = H(p.x, p.z), op = openings(p);
+    p.y = y;
+    if (p.kind == 'saku' || p.kind == 'honjin') {
+      // 木の柵(本陣は青い幕)をぐるりと。道の向きは入り口
+      const gap = p.kind == 'honjin' ? .42 : .38, R = p.r;
+      RINGS.push({ x: p.x, z: p.z, r: R, open: op, gap });
+      const n = Math.round(R * 2 * Math.PI / 1.05);
+      for (let i = 0; i < n; i++) { const a = i / n * 6.2832; if (op.some(q => Math.abs(wrap(a - q)) < gap)) continue; posts.push([p.x + Math.sin(a) * R, p.z + Math.cos(a) * R, a, p.kind == 'honjin']); }
+      if (p.fence) {
+        // 関所:左右に長い柵(峠をふさぐ)
+        for (const s of [-1, 1]) {
+          const x0 = p.x + s * (R + .3), x1 = p.x + s * p.fence;
+          for (let x = x0; s > 0 ? x < x1 : x > x1; x += s * 1.05) posts.push([x, p.z, Math.PI / 2, false]);
+          BOXES.push([Math.min(x0, x1), Math.max(x0, x1), p.z - .35, p.z + .35]);
+        }
+      }
+    }
+    if (p.kind == 'saku') {
+      // 見張り台
+      const tx = p.x + p.r * .45, tz = p.z - p.r * .45;
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(.15, .15, 4.6, tx + a * .9, y + 2.3, tz + b * .9, WOOD, 6);
+      box(2.4, .25, 2.4, tx, y + 4.6, tz, WOOD); cone(1.9, 1.4, tx, y + 6, tz, L('#8f4a3a'), 4, Math.PI / 4);
+      CIRCS.push([tx, tz, 1.4]);
+      if (p.id == 'fune') { // 川へ出る桟橋と小舟
+        const px0 = p.x + p.r + .5, px1 = riverX(p.z) - 1.5; box(px1 - px0, .3, 3, (px0 + px1) / 2, .25, p.z, WOOD2);
+        for (let x = px0; x < px1; x += 3) for (const s of [-1, 1]) cyl(.14, .14, 4, x, -1.4, p.z + s * 1.4, WOOD, 6);
+        for (const dz of [-5, 5]) { const b = box(5, .8, 1.8, px1 - 2, MOAT.water + .2, p.z + dz, WOOD); b.rotation.y = .1 * dz; }
+      }
+      // 小屋
+      const hx = p.x - p.r * .5, hz = p.z - p.r * .35;
+      box(3.4, 2.4, 2.6, hx, y + 1.2, hz, WOOD2, true); cone(2.7, 1.5, hx, y + 3.1, hz, L('#8f4a3a'), 4, Math.PI / 4, .8);
+    }
+    if (p.kind == 'kuruwa') {
+      // 石の低い壁で囲った四角い曲輪。道の向きの辺に入り口
+      const R = p.r, hh = 2.2, sides = { s: op.some(a => Math.abs(wrap(a)) < .79), n: op.some(a => Math.abs(wrap(a - Math.PI)) < .79), e: op.some(a => Math.abs(wrap(a - Math.PI / 2)) < .79), w: op.some(a => Math.abs(wrap(a + Math.PI / 2)) < .79) }, gp = 3.2;
+      const side = (horiz, c, hasGap) => {
+        const segs = hasGap ? [[-R, -gp], [gp, R]] : [[-R, R]];
+        for (const [a, b] of segs) { const L2 = b - a, m = (a + b) / 2; if (horiz) box(L2, hh, 1.2, p.x + m, hh / 2, p.z + c, STONE2, true); else box(1.2, hh, L2, p.x + c, hh / 2, p.z + m, STONE2, true); }
+      };
+      side(true, R, sides.s); side(true, -R, sides.n); side(false, R, sides.e); side(false, -R, sides.w);
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { box(2, hh + 1.2, 2, p.x + a * R, (hh + 1.2) / 2, p.z + b * R, STONE3, true); }
+      if (p.id == 'hyoro') { for (const [dx, dz] of [[-4, -5], [4, -5], [-4, 4.5]]) { box(6, 3, 3.6, p.x + dx, 1.5, p.z + dz, WOOD2, true); cone(4.4, 1.8, p.x + dx, 3.9, p.z + dz, L('#6e4a35'), 4, Math.PI / 4, .6); } }
+      else if (p.id == 'yumi') { const tx = p.x, tz = p.z - 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(.22, .22, 10, tx + a * 1.4, 5, tz + b * 1.4, WOOD, 6); box(3.8, .3, 3.8, tx, 10, tz, WOOD); box(3.8, 1, .2, tx, 10.6, tz + 1.8, WOOD2); box(3.8, 1, .2, tx, 10.6, tz - 1.8, WOOD2); cone(3.2, 2, tx, 12.2, tz, ROOF2, 4, Math.PI / 4); CIRCS.push([tx, tz, 2.2]); }
+      else { box(7, 2.6, 3.6, p.x - R + 5, 1.3, p.z - R + 3, WOOD2, true); cone(5.2, 1.6, p.x - R + 5, 3.4, p.z - R + 3, ROOF2, 4, Math.PI / 4, .55); }
+    }
+    if (p.kind == 'honjin') {
+      // 本陣:テントと味方の旗
+      for (const [dx, dz, s] of [[-6, -2, 1.2], [6, -2, 1.2], [-5, 6, 1], [5, 6, 1], [0, 4, 1.5]]) { const t = cone(2.6 * s, 3.2 * s, p.x + dx, y + 1.6 * s, p.z + dz, L(dx == 0 ? '#e9e3d4' : '#d8dfe9'), 6); CIRCS.push([p.x + dx, p.z + dz, 2.2 * s]); }
+      for (const [dx, dz] of [[-9, -9], [9, -9], [-3, -11], [3, -11]]) flag(p.x + dx, y, p.z + dz, 'ally', 1.2);
+      // 攻城のための丸太(破城槌)
+      for (const s of [-1, 1]) { const rx = p.x + s * 17, rz = p.z - 10, ry = H(rx, rz); box(2.6, .4, 6, rx, ry + .9, rz, WOOD2, true); for (const a of [-1, 1]) for (const b of [-2, 2]) { const w = cyl(.55, .55, .3, rx + a * 1.4, ry + .55, rz + b, WOOD, 10); w.rotation.z = Math.PI / 2; } const lg = cyl(.5, .5, 7, rx, ry + 1.7, rz, WOOD, 10); lg.rotation.x = Math.PI / 2; cone(.55, 1, rx, ry + 1.7, rz - 4, L('#5a5a62'), 10).rotation.x = -Math.PI / 2; }
+    } else if (p.kind != 'boss') {
+      flag(p.x, y, p.z, p.side, 1.3);
+    }
+    // 隊長がいる場所の印(赤い輪)。総大将は大きめの紫
+    const mk = new T.Mesh(new T.RingGeometry(p.kind == 'boss' ? 3.4 : 1.9, p.kind == 'boss' ? 4 : 2.3, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: p.side == 'ally' ? '#3f86f0' : p.kind == 'boss' ? '#b04ae0' : '#ff4a3a', transparent: true, opacity: .75, depthWrite: false }));
+    mk.position.set(p.kind == 'saku' || p.kind == 'kuruwa' ? p.x + 0 : p.x, y + .06, p.kind == 'saku' ? p.z + 2.6 : p.z); mk.userData.p = p; S.add(mk); markers.push(mk);
+  }
+  // 柵の杭(1回でまとめて描く)
+  {
+    const wood = posts.filter(q => !q[3]), maku = posts.filter(q => q[3]);
+    const pg = new T.CylinderGeometry(.2, .2, 2.4, 6).translate(0, 1.2, 0), tg = new T.ConeGeometry(.2, .45, 6).translate(0, 2.62, 0);
+    for (const g of [pg, tg]) inst(g, L('#8b6644'), wood.length, (d, i) => { const [x, z] = wood[i]; d.position.set(x, H(x, z) - .05, z); d.rotation.y = i; d.scale.set(1, .9 + (i * 7 % 5) * .05, 1); }, 1);
+    // 本陣の幕(白地に青)
+    inst(new T.BoxGeometry(1.12, 2.2, .08).translate(0, 1.4, 0), L('#f2f0ea'), maku.length, (d, i) => { const [x, z, a] = maku[i]; d.position.set(x, H(x, z), z); d.rotation.y = a + Math.PI / 2; });
+    inst(new T.BoxGeometry(1.14, .5, .1).translate(0, 1.6, 0), L(BLUE), maku.length, (d, i) => { const [x, z, a] = maku[i]; d.position.set(x, H(x, z), z); d.rotation.y = a + Math.PI / 2; });
+  }
+
+  // --- 自然:木・岩・草・花・遠くの山・雲 ---
+  const nearSomething = (x, z, m) => roadDist(x, z) < m || PLACES.some(p => !inCastle(p.x, p.z) && Math.hypot(x - p.x, z - p.z) < p.r + m) || outerD(x, z) < MOAT.gap + MOAT.w + 3 || Math.abs(x - riverX(z)) < 7;
+  const trees = [];
+  let guard = 0;
+  while (trees.length < (low ? 220 : 320) && guard++ < 20000) {
+    // 西は森。ほかはまばら
+    const west = rnd() < .55;
+    const x = west ? BOUNDS.x0 + 2 + rnd() * 50 : BOUNDS.x0 + rnd() * (riverX(0) + 16 - BOUNDS.x0), z = west ? 28 + rnd() * (BOUNDS.z1 - 22) : BOUNDS.z0 - 6 + rnd() * (BOUNDS.z1 - BOUNDS.z0 + 12);
+    if (!west && rnd() < .55 && x < riverX(z) - 6) continue;
+    if (inCastle(x, z) || nearSomething(x, z, 4.5)) continue;
+    if (x > riverX(z) - 6 && x < riverX(z) + 6) continue;
+    trees.push([x, z, .85 + rnd() * .8]);
+  }
+  for (const [x, z, s] of trees) if (x > BOUNDS.x0 - 1 && x < BOUNDS.x1 + 1 && z > BOUNDS.z0 - 1 && z < BOUNDS.z1 + 1) CIRCS.push([x, z, .32 * s]);
+  inst(new T.CylinderGeometry(.16, .28, 2.4, 7).translate(0, 1.2, 0), L('#8a5f42'), trees.length, (d, i) => { const [x, z, s] = trees[i]; d.position.set(x, H(x, z) - .1, z); d.rotation.y = i; d.scale.setScalar(s); }, 1);
+  [[0, 3, 0, 1.5, '#4f9a49'], [.8, 2.6, .3, 1, '#5dab4d'], [-.7, 2.7, -.4, 1.05, '#469045']].forEach(([a, b, c, r, k]) => inst(new T.IcosahedronGeometry(r, 1).translate(a, b, c), L(k), trees.length, (d, i) => { const [x, z, s] = trees[i]; d.position.set(x, H(x, z) - .1, z); d.rotation.y = i; d.scale.setScalar(s); }, 1));
+  // 岩
+  { const rocks = []; guard = 0; while (rocks.length < 60 && guard++ < 5000) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (BOUNDS.z1 - BOUNDS.z0); if (inCastle(x, z) || nearSomething(x, z, 3.5)) continue; rocks.push([x, z, .5 + rnd() * 1.1]); }
+    inst(new T.DodecahedronGeometry(1, 0), L('#9b968c'), rocks.length, (d, i) => { const [x, z, s] = rocks[i]; d.position.set(x, H(x, z) + s * .2, z); d.rotation.set(i, i * 2, 0); d.scale.set(s * 1.3, s * .7, s); }, 1);
+    for (const [x, z, s] of rocks) CIRCS.push([x, z, s * .9]); }
+  // 草(風でゆれる)
+  const time = { value: 0 };
+  const windy = m => { m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;vec4 iw=instanceMatrix*vec4(0.,0.,0.,1.);transformed.x+=sin(uT*2.+iw.x*.6+iw.z*.4)*.12*position.y;'); }; return m; };
+  {
+    const g = new T.BufferGeometry(), v = [], n = [], c = [];
+    for (let b = 0; b < 4; b++) { const a = b * 1.7, x = Math.cos(a) * .09, z = Math.sin(a) * .09, h = .22 + b * .04, dx = Math.cos(a + 1.2) * .03, dz = Math.sin(a + 1.2) * .03; v.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x * 1.9, h, z * 1.9); for (let k = 0; k < 3; k++) { n.push(0, 1, 0); c.push(...(k < 2 ? [.27, .52, .19] : [.62, .84, .32])); } }
+    g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    const N = low ? 6000 : 11000, pts = []; guard = 0;
+    while (pts.length < N && guard++ < N * 4) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (BOUNDS.z1 - BOUNDS.z0); if (inCastle(x, z) || outerD(x, z) < MOAT.gap + MOAT.w + 1 || roadDist(x, z) < 2.6 || Math.abs(x - riverX(z)) < 6) continue; pts.push([x, z]); }
+    inst(g, windy(new T.MeshLambertMaterial({ vertexColors: true, side: 2 })), pts.length, (d, i) => { const [x, z] = pts[i]; d.position.set(x, H(x, z) - .02, z); d.rotation.y = rnd() * 6; d.scale.setScalar(.8 + rnd() * .8); });
+    ['#fff', '#f27a9a', '#ffd650'].forEach(k => { const fp = pts.filter((_, i) => i % 37 == k.length); inst(new T.IcosahedronGeometry(.06, 0).translate(0, .26, 0), windy(new T.MeshLambertMaterial({ color: k })), fp.length, (d, i) => { const [x, z] = fp[i]; d.position.set(x + .3, H(x, z), z + .2); d.scale.setScalar(.8 + rnd() * .6); }); });
+  }
+  // 遠くの山と雲
+  inst(new T.ConeGeometry(1, 1, 7), L('#7d9a86'), 22, (d, i) => { const a = i / 22 * 6.28, r = 190 + rnd() * 20; d.position.set(Math.cos(a) * r, -2, Math.sin(a) * r); d.scale.set(30 + rnd() * 20, 30 + rnd() * 34, 30 + rnd() * 20); d.rotation.y = rnd() * 3; });
+  { const cm = new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .9, fog: false }); inst(new T.IcosahedronGeometry(1, 2), cm, 60, (d, i) => { const a = (i / 5 | 0) * .52, b = 170 + (i / 5 | 0) % 3 * 16; d.position.set(Math.cos(a) * b + (i % 5 - 2) * 9 * Math.sin(a), 60 + (i / 5 | 0) % 4 * 9 + rnd() * 3, Math.sin(a) * b - (i % 5 - 2) * 9 * Math.cos(a)); d.scale.set(10 + rnd() * 5, 3.5 + rnd() * 2.5, 8 + rnd() * 3); }); }
+  // 空
+  S.add(new T.Mesh(new T.SphereGeometry(320, 24, 12), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;void main(){float h=clamp(v.y*1.6,0.,1.);gl_FragColor=vec4(mix(vec3(.86,.90,.93),vec3(.30,.55,.84),h),1.);}' })));
+
+  // 動かない部品は、色ごとに1つにまとめる(描く回数を減らして iPhone でも軽く)
+  {
+    const byMat = new Map();
+    for (const o of statics) { o.updateMatrixWorld(true); if (!byMat.has(o.material)) byMat.set(o.material, []); byMat.get(o.material).push(o); }
+    for (const [m, list] of byMat) {
+      if (list.length < 2) continue;
+      let n = 0; const parts = list.map(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); n += g.attributes.position.count; return g; });
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3); let k = 0;
+      for (const g of parts) { P.set(g.attributes.position.array, k * 3); N.set(g.attributes.normal.array, k * 3); k += g.attributes.position.count; g.dispose(); }
+      const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3)); G.computeBoundingSphere();
+      const mm = new T.Mesh(G, m); mm.castShadow = list.some(o => o.castShadow); mm.receiveShadow = true; S.add(mm);
+      for (const o of list) { S.remove(o); o.geometry.dispose(); }
+    }
+  }
+  // 毎コマ:旗と草をゆらす
+  const update = t => { time.value = t; for (const f of flags) f.rotation.y = Math.sin(t * 2 + f.userData.ph) * .25; for (const m of markers) m.material.opacity = .5 + .3 * Math.sin(t * 3 + m.position.x); };
+  return { update, doors, flags, markers, trees };
+}
+
+// ---------------- 2Dの地図 ----------------
+// ctx に、(ox,oy) から幅 w・高さ h の中へ地図を描く。full なら名前も。戻り値は座標の変換
+export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
+  const full = !!opt.full, W = BOUNDS.x1 - BOUNDS.x0 + 8, Hh = BOUNDS.z1 - BOUNDS.z0 + 8;
+  const s = Math.min(w / W, h / Hh), mx = x => ox + (w - W * s) / 2 + (x - BOUNDS.x0 + 4) * s, mz = z => oy + (h - Hh * s) / 2 + (z - BOUNDS.z0 + 4) * s;
+  const c = ctx;
+  c.save();
+  c.fillStyle = '#3d6b35'; c.fillRect(mx(BOUNDS.x0 - 4), mz(BOUNDS.z0 - 4), W * s, Hh * s);
+  // 森
+  c.fillStyle = '#2f5a2c'; c.fillRect(mx(BOUNDS.x0 - 4), mz(28), (54) * s, (BOUNDS.z1 - 28 + 4) * s);
+  // 川
+  c.strokeStyle = '#5aa0d8'; c.lineWidth = Math.max(2, 8.8 * s); c.beginPath(); for (let z = BOUNDS.z0 - 4; z <= BOUNDS.z1 + 4; z += 4) { const x = Math.min(riverX(z), BOUNDS.x1 + 4); z == BOUNDS.z0 - 4 ? c.moveTo(mx(x), mz(z)) : c.lineTo(mx(x), mz(z)); } c.stroke();
+  // 堀
+  const g0 = FACE + MOAT.gap, g1 = g0 + MOAT.w;
+  c.fillStyle = '#5aa0d8'; c.beginPath(); c.rect(mx(-g1), mz(OUTER.zN - OUTER.th / 2 - MOAT.gap - MOAT.w), (g1 * 2) * s, (OUTER.zS - OUTER.zN + OUTER.th + (MOAT.gap + MOAT.w) * 2) * s); c.fill();
+  c.fillStyle = '#9b9384'; c.fillRect(mx(-g0), mz(OUTER.zN - OUTER.th / 2 - MOAT.gap), g0 * 2 * s, (OUTER.zS - OUTER.zN + OUTER.th + MOAT.gap * 2) * s);
+  // 道
+  c.strokeStyle = '#d9c393'; c.lineWidth = Math.max(1.5, 4.5 * s); c.lineJoin = c.lineCap = 'round';
+  for (const r of ROADS) { c.beginPath(); r.forEach(([x, z], i) => i ? c.lineTo(mx(x), mz(z)) : c.moveTo(mx(x), mz(z))); c.stroke(); }
+  // 橋
+  c.fillStyle = '#a0764a'; for (const b of BRIDGES) c.fillRect(mx(b.x0), mz(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s);
+  // 城壁
+  c.strokeStyle = '#efe8da'; c.lineWidth = Math.max(1.5, 3 * s);
+  c.strokeRect(mx(-OUTER.x), mz(OUTER.zN), OUTER.x * 2 * s, (OUTER.zS - OUTER.zN) * s);
+  c.beginPath(); c.moveTo(mx(-INNER.x), mz(INNER.zN)); c.lineTo(mx(-INNER.x), mz(INNER.zS)); c.lineTo(mx(INNER.x), mz(INNER.zS)); c.lineTo(mx(INNER.x), mz(INNER.zN)); c.stroke();
+  // 天守
+  c.fillStyle = '#3f5f96'; c.fillRect(mx(-13), mz(-108), 26 * s, 16 * s);
+  // 門
+  for (const g of GATES) { c.fillStyle = '#ffd35c'; const a = g.w / 2 + 1; if (g.axis == 'z') c.fillRect(mx(g.x - a), mz(g.z) - Math.max(2, 2 * s), 2 * a * s, Math.max(4, 4 * s)); else c.fillRect(mx(g.x) - Math.max(2, 2 * s), mz(g.z - a), Math.max(4, 4 * s), 2 * a * s); }
+  // 拠点
+  for (const p of PLACES) {
+    const st = opt.state?.[p.id], side = st || p.side;
+    c.fillStyle = side == 'ally' ? '#3f86f0' : p.kind == 'boss' ? '#b04ae0' : '#e0443a';
+    c.strokeStyle = '#fff'; c.lineWidth = full ? 2 : 1;
+    const r = Math.max(full ? 6 : 2.6, p.r * s * (p.kind == 'boss' ? .6 : 1));
+    c.beginPath();
+    if (p.kind == 'kuruwa') c.rect(mx(p.x) - r, mz(p.z) - r, r * 2, r * 2); else if (p.kind == 'boss') { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, l = i % 2 ? r * .5 : r * 1.25; c.lineTo(mx(p.x) + Math.sin(a) * l, mz(p.z) - Math.cos(a) * l); } c.closePath(); } else c.arc(mx(p.x), mz(p.z), r, 0, Math.PI * 2);
+    c.fill(); c.stroke();
+  }
+  if (full) {
+    const fs = Math.max(11, Math.min(15, w / 30));
+    c.font = `700 ${fs}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top';
+    const label = (t, x, y, col = '#fff') => { c.lineWidth = 3.5; c.strokeStyle = '#0b1c2ae0'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
+    for (const p of PLACES) { const r = Math.max(6, p.r * s); label(p.name, mx(p.x), mz(p.z) + r + 2, p.side == 'ally' ? '#bfe0ff' : '#fff'); }
+    c.font = `600 ${fs - 1}px "Hiragino Maru Gothic ProN","Zen Maru Gothic",sans-serif`;
+    for (const g of GATES) { const off = g.axis == 'z' ? [0, g.id == 'honmaru' ? 10 : -fs - 8] : [g.x < 0 ? -fs * 1.6 : fs * 1.6, -fs / 2]; label(g.name, mx(g.x) + off[0], mz(g.z) + off[1], '#ffe28a'); }
+    label('天守', mx(0), mz(-108) - fs - 2, '#cfe0ff');
+    label('堀', mx(-FACE - MOAT.gap - MOAT.w / 2), mz(-20), '#d6ecff');
+    label('川', mx(riverX(-60)), mz(-60), '#d6ecff');
+    label('森', mx(BOUNDS.x0 + 18), mz(100), '#cfe8c8');
+  }
+  // 自分
+  if (opt.me) {
+    const { x, z, yaw } = opt.me, px = mx(x), pz = mz(z), r = full ? 9 : 5;
+    c.save(); c.translate(px, pz); c.rotate(-yaw + Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#1b1f38'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * .7, r * .7); c.lineTo(0, r * .35); c.lineTo(-r * .7, r * .7); c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+  c.restore();
+  return { s, mx, mz, toWorld: (px, py) => ({ x: (px - ox - (w - W * s) / 2) / s + BOUNDS.x0 - 4, z: (py - oy - (h - Hh * s) / 2) / s + BOUNDS.z0 - 4 }) };
+}
