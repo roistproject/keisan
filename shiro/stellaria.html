@@ -373,6 +373,8 @@ const N=26,G=new T.BufferGeometry(),P=new Float32Array(N*6),CA=new Float32Array(
 // 地面の魔法陣
 const mj=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.translate(256,256);g.strokeStyle='#ffd272';g.fillStyle='#ffe9ae';for(const[r,w]of[[246,7],[226,3],[150,4],[92,3]]){g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,7);g.stroke()}g.lineWidth=5;for(const o of[0,Math.PI/5]){g.beginPath();for(let i=0;i<=5;i++){const a=i*Math.PI*4/5+o;g.lineTo(Math.sin(a)*150,-Math.cos(a)*150)}g.stroke()}for(let i=0;i<12;i++){const a=i*Math.PI/6;g.save();g.rotate(a);g.translate(0,-188);g.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?6:i%3?17:27;g.lineTo(Math.sin(b)*l,-Math.cos(b)*l)}g.fill();g.restore()}const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:x,transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.012;m.renderOrder=1;S.add(m);return m})();
 const ea=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),MATO=v3().set(0,.45,2.1);let done=0;
+// 3段目:大きな月を空から落とす。FAR=1・2段目の星がまっすぐ届く距離(14.2=約12m)
+const FAR=14.2,OT=makeTsue(T,'m'),otP=v3();let ot=-1;OT.root.visible=false;S.add(OT.root);
 const mw=(b,ax,a)=>{if(!b)return;if(!sv.has(b))sv.set(b,b.quaternion.clone());b.parent.updateWorldMatrix(true,false);b.getWorldQuaternion(w0);setW(b,w1.setFromAxisAngle(ax,a*D).multiply(w0))};
 return{KF,MATO,get kd(){return on&&o&&t>=0?o[8]:0},get on(){return on},
 hajime(){if(on)return false;t=mv=='月'?-.62:0;on=true;done=0;n=1;bk=-1;return true},more(){if(on&&bk<0)n=Math.min(3,n+1)},get tt(){return t},get n(){return n},get bk(){return bk},
@@ -383,10 +385,11 @@ hp.copy(bone.Hips.position);const y=o[6],f=o[7];mw(bone.Hips,Y,y*.35);bone.Hips.
 if(t>END||bk>.38){on=false;bk=-1;motion('待機')}},
 // 星と光(杖の位置が決まったあと)
 waza(dt){const s=TU.o,ta=on?t:9;
+if(ot>=0){ot+=dt;const F=.45,u=Math.min(1,ot/F),r=OT.root,sc=1.9,g=ot<F?1:Math.max(.001,1-(ot-F)/.7);r.visible=true;r.scale.setScalar(sc*g);r.position.set(otP.x-2.6*(1-u)*(1-u),otP.y+sc*.62*g+10*(1-u)*(1-u),otP.z);r.rotation.set(0,0,-.55*(1-u)-.08);OT.spin(dt,ot<F+.3?1:.3);if(ot<F)NO.kobore(r.position,3,.7);if(ot>=F&&ot-dt<F){NO.kobore(v.copy(otP).setY(.4),70,3.4);NO.kobore(v.copy(otP).setY(1.2),30,2.2)}if(ot>F+.7){ot=-1;r.visible=false}}
 if(on&&t>=0){const f=(n,x)=>done<n&&t>=x&&(done=n,true);s.orb.updateWorldMatrix(true,false);
-if(f(1,.33)){s.orb.getWorldPosition(v);NO.nage({p:v.clone(),e:MATO.clone().add(e.set(.05,.15,0)),c:v3().set(.35,1.35,1.5),R:.42,L:.42,big:1})}
-if(f(2,.72)){s.orb.getWorldPosition(v);for(const i of[-1,1])NO.nage({p:v.clone(),e:MATO.clone().add(e.set(i*.28,.1,0)),c:v3().set(i*1.0,1.6,1.2),R:.36,L:.44,big:1,w:i>0?.05:0})}
-if(f(3,1.64)){mj.userData.t=0;NO.kobore(v.set(-.42,.05,.36),18,.9);NO.nage({p:v3().set(-1.5,4.4,.6),e:MATO.clone().setY(.32),c:v3().set(-.9,2.6,1.3),R:.95,L:.40,w:.06,big:1})}
+if(f(1,.33)){s.orb.getWorldPosition(v);const E=v3().set(0,.75,FAR);NO.nage({p:v.clone(),e:E,c:v.clone().lerp(E,.5),R:.46,L:.5,big:1})}
+if(f(2,.72)){s.orb.getWorldPosition(v);for(const i of[-1,1]){const E=v3().set(i*1.07,.75,FAR);NO.nage({p:v.clone(),e:E,c:v.clone().lerp(E,.5),R:.40,L:.5,big:1,w:i>0?.05:0})}}
+if(f(3,1.64)){mj.userData.t=0;NO.kobore(v.set(-.42,.05,.36),18,.9);ot=0;otP.copy(MATO).setY(0)}
 if(t>.95&&t<1.6){tame+=dt*46;while(tame>1){tame--;s.orb.getWorldPosition(v);NO.atsumaru(v)}}}
 const cg=on?ea((t-.95)/.45)*(1-ea((t-1.6)/.3)):0,sw=on?Math.max(ea(1-Math.abs(t-.32)/.16),ea(1-Math.abs(t-.72)/.16)):0;s.spin(dt*(cg*3+sw*3),Math.max(cg*.9,sw*.5));
 // 跡
@@ -464,7 +467,10 @@ const attack=()=>{$('tip').style.opacity=0;fastT=0;if(downT>0||endT>=0)return;if
 if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.35;const s=pick(),w0=NO.on&&NO.tt>.6?.06:.70,v=V3(),f=fwd(10),tgt={s,wp:s?null:V3(f.x,H(f.x,f.z)+.5,f.z),v,until:clock+w0+.6};upd(tgt);homing.push(tgt);NO.tk.orb.getWorldPosition(oW).applyMatrix4(chI);const c=oW.clone().lerp(v,.45);c.y+=.25;NO.ichi(v,c);HQ.push({at:clock+w0+.45,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1});return}
 if(!KO.on){if(KO.hajime()){ST.motion('攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ(大勢を巻き込めるよう草原より広め)
-const KH=[[.33,.42,2.4,1,4,1.3],[.72,.44,2.4,1,4,1.2],[.77,.44,2.4,1,4,1.2],[1.64,.40,4.0,3,9,2.6]],
+// 3段目の月:[時刻, 落ちるまで, 広さ, 威力, 飛ばす強さ, 爆発の大きさ]
+const KH=[[1.64,.45,4.6,3,10,3.2]],
+// 1・2段目の星:まっすぐ約12m飛び、通り道の敵に当たる。[時刻, 飛ぶ時間, 横のずれ(m)]
+LN=[[.33,.5,0],[.72,.5,-.9],[.77,.5,.9]],LEN=12,
 // 杖を振った瞬間のなぎ払い:[時刻, とどく距離, 左右の角度, 威力, 飛ばす強さ]
 SWP=[[.31,2.8,1.5,1,5],[.71,2.8,1.5,1,5]];
 // ---- こちらがやられる ----
@@ -578,7 +584,7 @@ for(const f of FORTS)f.flag.rotation.y=Math.sin(t*2+f.x)*.25;for(const f of cast
 if(!ride&&!busy){const m=ST.mv;if(m!='月'||rk<.02){if(P.sp>.15&&m!='歩く')ST.motion('歩く');else if(P.sp<.06&&m!='待機')ST.motion('待機')}}
 ST.act['歩く'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));
 yawOff=rk*(Math.PI/2+.6);setCH(yawOff);
-if(P.tg&&alive(P.tg))toLocal(P.tg,KO.MATO,.3);else KO.MATO.set(0,.45,2.1);
+if(P.tg&&alive(P.tg))toLocal(P.tg,KO.MATO,.3);else KO.MATO.set(0,.45,4.2);
 for(let i=homing.length-1;i>=0;i--){const h=homing[i];if(clock>h.until){homing.splice(i,1);continue}upd(h)}
 const k0=KO.on?KO.tt:-9;
 CH.position.set(0,0,0);CH.rotation.set(0,0,0);CH.scale.setScalar(1);CH.updateMatrixWorld(true);
@@ -586,7 +592,8 @@ ST.step(Math.max(dt,1e-4));
 CH.position.set(P.x,P.y,P.z);CH.rotation.set(0,P.yaw+yawOff,0);CH.scale.setScalar(KS);CH.updateMatrixWorld(true);ST.UM.uCH.value.copy(CH.matrixWorld);ST.UM.uCHi.value.copy(CH.matrixWorld).invert();
 CH.visible=!(P.inv>0&&downT<=0&&P.inv<.7&&Math.sin(t*40)>.6);
 if(KO.on&&KO.bk<0){const k1=KO.tt;for(const[ts,rg,an,pw,kb]of SWP)if(k0<ts&&k1>=ts){let n=0;for(const s of foes){if(!(alive(s)))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>rg+(s.r||0)*.6||d>.7&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))>an)continue;hurt(s,pw,kb,P.x,P.z);n++}const f=fwd(1.4);boom(f.x,f.z,1.05);if(n){stop_=Math.max(stop_,.05);shake=Math.max(shake,.04)}}
-for(const[ts,L,r,pw,kb,bm]of KH)if(k0<ts&&k1>=ts){const f=P.tg&&alive(P.tg)?null:fwd(1.77);HQ.push({at:clock+L,s:f?null:P.tg,x:f?f.x:0,z:f?f.z:0,r,pw,kb,boom:bm})}}
+for(const[ts,L,off]of LN)if(k0<ts&&k1>=ts){const sx=Math.sin(P.yaw),sz=Math.cos(P.yaw),ex=P.x+sx*LEN-sz*off,ez=P.z+sz*LEN+sx*off,lx=ex-P.x,lz=ez-P.z,ll=lx*lx+lz*lz;for(const s of foes){if(!(alive(s)))continue;const u=Math.max(0,Math.min(1,((s.x-P.x)*lx+(s.z-P.z)*lz)/ll)),d=Math.hypot(P.x+lx*u-s.x,P.z+lz*u-s.z);if(d<1.2+(s.r||0)*.6&&u<.97)HQ.push({at:clock+L*Math.max(.15,u),s,x:s.x,z:s.z,r:.6,pw:1,kb:5})}HQ.push({at:clock+L,s:null,x:ex,z:ez,r:2.2,pw:1,kb:5,boom:1.3})}
+for(const[ts,L,r,pw,kb,bm]of KH)if(k0<ts&&k1>=ts){const f=P.tg&&alive(P.tg)?null:fwd(3.54);HQ.push({at:clock+L,s:f?null:P.tg,x:f?f.x:0,z:f?f.z:0,r,pw,kb,boom:bm})}}
 hits();booms(dt);
 if(rk>.7)for(const s of foes){if(!alive(s)||s.bump>0)continue;if(Math.hypot(s.x-P.x,s.z-P.z)<1.15+s.r*.6){if(s.k==0)hurt(s,1,5+P.sp*.6,P.x,P.z);else{hurt(s,1,2,P.x,P.z);P.sp*=.2}s.bump=.5;shake=Math.max(shake,.03)}}
 shake*=Math.exp(-dt*12);
