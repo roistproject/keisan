@@ -243,7 +243,7 @@ const nb=(s,e)=>{s.uniforms.uT=uT;s.vertexShader='uniform float uT;\n'+s.vertexS
 li.defines={USE_UV:''};li.onBeforeCompile=s=>nb(s,'.0028');const l=new T.Mesh(G,li);m.frustumCulled=l.frustumCulled=false;const gr=new T.Group();gr.add(m,l);mo.add(gr);return gr})();
 const rh=Q(),s1q=Q(),s1=v3(),sq=Q(),sp0=Q();
 let negi=0,su=v3(),sr=Q();
-let t=0,k=0,on=false,ph=0,pw=0;const cen=v3(),mq=Q(),ea=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),gp=v3(),I0=Q(),v=v3();
+let t=9,k=0,on=false,ph=0,pw=0;const cen=v3(),mq=Q(),ea=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),gp=v3(),I0=Q(),v=v3();
 const N={tk,PZ,katachi,
 // スカートも脚と一緒に前へたおす
 suso(s){bone.Hips.getWorldQuaternion(sq);s1.set(1,0,0).applyQuaternion(rh.copy(rq.Hips).invert()).applyQuaternion(sq);s.b.parent.getWorldQuaternion(sp0);sq.setFromAxisAngle(s1,-PZ.suso*D*k);s.b.quaternion.copy(rh.copy(sp0).invert().multiply(sq).multiply(sp0).multiply(s.q))},get k(){return k},set pw(x){pw=x},
