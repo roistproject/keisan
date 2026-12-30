@@ -171,7 +171,7 @@ export function loadTextures(T) {
   const ld = new T.TextureLoader();
   const one = (k, url, rep) => new Promise(res => ld.load(new URL(url, import.meta.url).href,
     t => { if (k == 'sora') { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } if (rep) t.wrapS = T.RepeatWrapping; if (rep === true) t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; res([k, t]); }, undefined, () => res([k, null])));
-  return Promise.all([...TEX_NAMES.map(k => one(k, `./tex/${k}.jpg?v=1`, true)), ...Object.entries(TEX_ONE).map(([k, x]) => one(k, `./tex/${k}.jpg?v=1`, x ? 'x' : false)), ...Object.keys(SPR_NAMES).map(k => one(k, `./tex/${k}.webp?v=1`, false))]).then(a => Object.fromEntries(a));
+  return Promise.all([...TEX_NAMES.map(k => one(k, `./tex/${k}.jpg?v=2`, true)), ...Object.entries(TEX_ONE).map(([k, x]) => one(k, `./tex/${k}.jpg?v=2`, x ? 'x' : false)), ...Object.keys(SPR_NAMES).map(k => one(k, `./tex/${k}.webp?v=1`, false))]).then(a => Object.fromEntries(a));
 }
 // 絵を板に貼って、いつもカメラの方を向かせる材質。cyl なら縦はまっすぐのまま(旗・松)。
 // 光は上から当たる向きにして、地面と同じ明るさになるようにする
