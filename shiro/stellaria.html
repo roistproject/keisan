@@ -32,6 +32,7 @@ button:focus-visible{outline:3px solid #ffd35c}
 #map{right:10px;top:66px;width:96px;height:120px;border-radius:9px;pointer-events:none;opacity:.92}
 #red{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 45%,#e01020a0 100%);transition:opacity .2s}
 #end{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;background:#1b1f38d8;padding:24px}#end[hidden]{display:none}#end b{font-size:34px}#end button,#end a{font:inherit;font-size:18px;min-width:180px;min-height:50px;border-radius:25px;color:#fff;border:2px solid #fff;background:#3c3f8f;text-decoration:none;display:grid;place-items:center}
+#pick{display:grid;gap:12px;justify-items:center;margin-top:6px}#pick>span{font-size:18px}#pick button{font:inherit;font-size:22px;font-weight:800;min-width:230px;min-height:64px;border-radius:32px;color:#fff;border:2px solid #fff;background:#3c3f8f;display:grid;place-items:center;padding:8px 18px;line-height:1.2;touch-action:manipulation}#pick button[data-c=akane]{background:#8f1d24}#pick small{font-size:13px;font-weight:400;opacity:.9}
 #tip{left:0;right:0;bottom:200px;text-align:center;font-size:14px;pointer-events:none;transition:opacity .6s}
 </style></head><body>
 <div class="hud" id="who"><b>ステラリア</b><span id="score">たおした数 0</span><div id="hp"><i></i></div><div id="hon">本陣<div id="honbar"><i></i></div></div></div>
@@ -50,6 +51,11 @@ button:focus-visible{outline:3px solid #ffd35c}
 <script type="module">
 const $=i=>document.getElementById(i),fail=e=>{$('msg').textContent='読み込めませんでした。ページを開き直してください（'+(e?.message||e)+'）'};
 try{
+// だれで戦うか(?chara=akane / stellaria で選ばずに始められる。?demo= の確かめはステラリア)
+const QS=new URLSearchParams(location.search);let CHARA=QS.get('chara');
+if(!CHARA&&!QS.get('demo')){$('msg').style.display=$('bar').style.display='none';$('load').querySelector('b').textContent='城攻め';CHARA=await new Promise(res=>{const box=document.createElement('div');box.id='pick';box.innerHTML='<span>だれで戦う?</span><button data-c="stellaria">ステラリア<small>杖の3段攻撃・2秒走ると月に乗る</small></button><button data-c="akane">アカネ<small>二刀の三連撃・大きく倒すと疾走</small></button>';$('load').appendChild(box);box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;box.remove();res(b.dataset.c)})});$('msg').style.display=$('bar').style.display=''}
+const IS_AK=CHARA=='akane';
+if(IS_AK){$('load').querySelector('b').textContent='アカネ';$('who').querySelector('b').textContent='アカネ';$('tip').innerHTML='拠点の隊長をたおすと、その拠点を落とせます。大手門を開けて城へ攻めこもう<br>本陣が落ちたら負け。左で歩く・大きく倒すと疾走/「攻撃」を続けて押すと三連撃。走りながら押すと斬り込み';for(const a of document.querySelectorAll('a[href^="../stellaria3d/"]'))a.href=a.href.replace('/stellaria3d/','/akane3d/')}else $('load').querySelector('b').textContent='ステラリア';
 const{makeTsue}=await import('../stellaria3d/tsue.js?v=2194bb39');
 const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
@@ -64,7 +70,14 @@ S.add(new T.HemisphereLight('#eaf6ff','#9dbb74',2.1));const sun=new T.Directiona
 const GATE_OPEN={},gateK={},GATEBOX={};for(const g of MAPM.GATES){GATE_OPEN[g.id]=false;gateK[g.id]=0;for(const d of MAP.doors[g.id])d.rotation.y=0;GATEBOX[g.id]=g.axis=='z'?[g.x-g.w/2-.3,g.x+g.w/2+.3,g.z-1.7,g.z+1.7]:[g.x-1.7,g.x+1.7,g.z-g.w/2-.3,g.z+g.w/2+.3]}
 // ステラリア(1.9mの体を1.6mにそろえる)
 const CH=new T.Group(),KS=.842;S.add(CH);
-const ST=await(async S=>{const msg={set textContent(t){$('msg').textContent=t;$('bar').firstElementChild.style.width=(t.match(/(\d+)%/)?.[1]||0)+'%'}};
+// アカネ:akane.js で読み、ステラリアと同じ呼び方で動かせる入れ物にする(月・星の技はない)
+const akaneST=async()=>{const{loadAkane}=await import('./akane.js?v=1');const msg=t=>{$('msg').textContent=t;$('bar').firstElementChild.style.width=(t.match(/(\d+)%/)?.[1]||0)+'%'};
+ const AK=await loadAkane({T,GLTFLoader,scene:S,cam,url:'./models/akane_shiro.glb?v=1',size:2356696,decoder:new URL('../akane3d/lib/meshopt_decoder.module.js',location.href).href,msg});
+ const nop={setEffectiveTimeScale(){}},o3=()=>new T.Object3D(),M4=()=>new T.Matrix4();
+ return{AK,g:{scene:AK.me},act:{'歩く':nop,'攻撃歩き':nop},motion(){},get mv(){return AK.ATK.t>=0&&!AK.ATK.out?'攻撃':P.sp>.15?'歩く':'待機'},step(dt){AK.pose(dt,{sp:P.sp,yaw:P.yaw,air:false,vy:0});AK.place(P.x,P.y,P.z,P.yaw);AK.kami()},
+  NO:{k:0,on:false,tt:0,tk:{orb:o3()},ichi(){},mae(){},run(){}},KO:{get on(){return AK.ATK.t>=0&&!AK.ATK.out},get tt(){return AK.ATK.t},bk:-1,MATO:new T.Vector3(),hajime(){return false},more(){}},
+  UM:{uCH:{value:M4()},uCHi:{value:M4()}},mesh:o3(),hat:o3(),nuno:o3(),ramp:AK.ramp}};
+const ST=IS_AK?await akaneST():await(async S=>{const msg={set textContent(t){$('msg').textContent=t;$('bar').firstElementChild.style.width=(t.match(/(\d+)%/)?.[1]||0)+'%'}};
 // 読み込み(進み具合つき)
 // 城攻め用に軽くした同じ形(模様の圧縮・頂点データの詰め直し。草原アクションの stellaria3d/stellaria.glb から作る)
 const r=await fetch('./models/stellaria_shiro.glb?v=1');if(!r.ok)throw Error('stellaria_shiro.glb '+r.status);
@@ -358,6 +371,7 @@ return{g,bone,act,motion,get mv(){return mv},step,NO,KO,TU,TS,UM,mesh,hat,nuno,r
 {vec3 wn=inverseTransformDirection(normal,viewMatrix),Ld=normalize(vec3(.8,1.6,3.));reflectedLight.indirectDiffuse=diffuseColor.rgb*mix(${c('#f1dfe0')},vec3(1.),.5*wn.y+.5)*${(2.1/Math.PI).toFixed(4)};reflectedLight.directDiffuse=diffuseColor.rgb*getGradientIrradiance(normal,Ld)*${c('#fff3e4')}*${(1.5/Math.PI).toFixed(4)};}`)};m.customProgramCacheKey=()=>'hikari'+k})}
 for(const o of[ST.mesh,ST.hat,ST.nuno])o.castShadow=true;
 const{NO,KO,ramp}=ST,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),RN=Math.random;
+const AKO=IS_AK?ST.AK:null,ATK=AKO?AKO.ATK:{t:-1,out:0},AKC=AKO?(await import('./akane.js?v=1')).makeCombo(ATK,()=>aim()):null,AKP=2,AKW=1.0,AKRUN=6.4;
 const WALK=1.25,WS=1.47,MOON=6.2,START={x:MAPM.START.x,z:MAPM.START.z},MAXHP=100;
 const P={x:START.x,z:START.z,_px:START.x,_pz:START.z,y:0,yaw:Math.PI,sp:0,tg:null,hp:MAXHP,inv:0,kx:0,kz:0,calm:9};let camYaw=0,camP=.3,kills=0,ride=false,fastT=0,stillT=0,clock=0,phase=0,downT=0,gateT=-1,endT=-1;let honHP=MAPM.RULES.honjinHP;
 // 声かけ(画面のまん中に出る文字)
@@ -433,7 +447,7 @@ const homing=[],oW=V3();let moonCD=0;
 // 月の上の星:進む向きの前(左右50度)で一番近い敵を1体だけ追う。いなければまっすぐ前へ
 const pick=()=>{let b=null,bs=1e9;for(const s of foes){if(!(alive(s)))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz),a=Math.abs(wrap(Math.atan2(dx,dz)-P.yaw));if(d>14||a>.9)continue;const sc=d+a*6;if(sc<bs){bs=sc;b=s}}return b},upd=h=>{const s=h.s;if(s&&(alive(s)))toLocal(s,h.v);else if(h.wp)h.v.copy(h.wp).applyMatrix4(chI)};
 const fwd=(d)=>V3(Math.sin(P.yaw)*d+P.x,0,Math.cos(P.yaw)*d+P.z);
-const attack=()=>{$('tip').style.opacity=0;fastT=0;if(downT>0||endT>=0)return;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
+const attack=()=>{$('tip').style.opacity=0;fastT=0;if(downT>0||endT>=0)return;if(IS_AK){const d=P.sp>3.2;AKC.press(d);return}if(!ride&&ST.mv!='月'&&NO.k>.02)return;
 if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.35;const s=pick(),w0=NO.on&&NO.tt>.6?.06:.70,v=V3(),f=fwd(10),tgt={s,wp:s?null:V3(f.x,H(f.x,f.z)+.5,f.z),v,until:clock+w0+.6};upd(tgt);homing.push(tgt);NO.tk.orb.getWorldPosition(oW).applyMatrix4(chI);const c=oW.clone().lerp(v,.45);c.y+=.25;NO.ichi(v,c);HQ.push({at:clock+w0+.45,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1});return}
 if(!KO.on){if(KO.hajime()){ST.motion(P.sp>.3?'攻撃歩き':'攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ(大勢を巻き込めるよう草原より広め)
@@ -445,7 +459,7 @@ LN=[[.33,.5,0],[.72,.5,-.9],[.77,.5,.9]],LEN=12,
 SWP=[[.31,2.8,1.5,1,5],[.71,2.8,1.5,1,5]];
 // ---- こちらがやられる ----
 const hitMe=(dmg,fx,fz,kb=4)=>{if(P.inv>0||downT>0||endT>=0)return;P.hp=Math.max(0,P.hp-dmg);P.inv=.7;P.calm=0;const dx=P.x-fx,dz=P.z-fz,d=Math.hypot(dx,dz)||1;P.kx=dx/d*kb;P.kz=dz/d*kb;shake=Math.max(shake,.07);$('red').style.opacity=1;setTimeout(()=>$('red').style.opacity=0,160);
-if(P.hp<=0){downT=2.6;ride=false;if(KO.on)ST.motion('待機');say('たおれてしまった…',2.4)}};
+if(P.hp<=0){downT=2.6;ride=false;if(KO.on)ST.motion('待機');if(IS_AK)ATK.t=-1;say('たおれてしまった…',2.4)}};
 const respawn=()=>{const c=[byId.honjin,...GROUPS.filter(g=>g.captured&&g.p).map(g=>g.p)];let p=c[0],bd=1e9;for(const q of c){const d=Math.hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;p=q}}
 P.x=P._px=p.x;P.z=P._pz=p.z+(p.id=='honjin'?-4:3);P.hp=MAXHP;P.inv=2;P.sp=0;P.kx=P.kz=0;for(const s of foes)if(s.k==0&&alive(s)&&Math.hypot(s.x-P.x,s.z-P.z)<7)s.poof=.01;say('もう一度!',1.4)};
 // ---- 拠点を落とす・門が開く・総大将 ----
@@ -583,13 +597,13 @@ if(downT>0){downT-=dt;ix=iy=0;if(downT<=0)respawn()}if(endT>=0){endT+=dt;ix=iy=0
 if(P.calm>5&&P.hp<MAXHP&&downT<=0)P.hp=Math.min(MAXHP,P.hp+2*dt);
 let l=Math.min(1,Math.hypot(ix,iy));if(l<.12)l=0;
 fastT=!KO.on&&l>.62&&P.sp>1?fastT+dt:KO.on?0:Math.max(0,fastT-dt*3);stillT=l<.12?stillT+dt:0;
-if(!ride&&!KO.on&&fastT>RIDE_T){ride=true;fastT=0;ST.motion('月')}
-{const g=ride||fastT<.05?'':`conic-gradient(#ffd77ac8 ${Math.min(360,fastT/RIDE_T*360)|0}deg,#1b2c3a55 0)`;if(g!==gBg){gBg=g;$('stick').style.background=g}}
+if(!IS_AK&&!ride&&!KO.on&&fastT>RIDE_T){ride=true;fastT=0;ST.motion('月')}
+{const g=IS_AK||ride||fastT<.05?'':`conic-gradient(#ffd77ac8 ${Math.min(360,fastT/RIDE_T*360)|0}deg,#1b2c3a55 0)`;if(g!==gBg){gBg=g;$('stick').style.background=g}}
 if(ride&&stillT>.3&&!(DEMO=='ride'||DEMO=='moonatk')){ride=false;ST.motion('待機')}
-const busy=KO.on,rk=NO.k;
-const go=busy?(l?mix(.45,WALK,cl((l-.12)/.45))*.8:0):ride?(l?mix(2.6,MOON,cl((l-.3)/.5))*cl((rk-.3)/.5):0):(l?mix(.45,WALK,cl((l-.12)/.45)):0);
-P.sp=mix(P.sp,go,1-Math.exp(-dt*(busy?10:ride?(go>P.sp?2.2:3.2):8)));
-if(busy){if(P.tg&&(P.tg.dead||!P.tg.act))aim();const ya=P.tg?Math.atan2(P.tg.x-P.x,P.tg.z-P.z):l?Math.atan2(ix,iy)+camYaw:P.yaw,a=KO.tt;if(KO.bk<0&&(a<.3||a>.6&&a<.7||a>.86&&a<1.5))P.yaw+=wrap(ya-P.yaw)*(1-Math.exp(-dt*11))}
+const busy=IS_AK?AKC.busy:KO.on,rk=IS_AK?0:NO.k;
+const go=IS_AK?(busy?(l?mix(.45,AKW,cl((l-.12)/.45))*.8:0):l<.12?0:l<.62?mix(.45,AKW,cl((l-.12)/.45)):mix(3.6,AKRUN,cl((l-.62)/.3))):busy?(l?mix(.45,WALK,cl((l-.12)/.45))*.8:0):ride?(l?mix(2.6,MOON,cl((l-.3)/.5))*cl((rk-.3)/.5):0):(l?mix(.45,WALK,cl((l-.12)/.45)):0);
+P.sp=mix(P.sp,go,1-Math.exp(-dt*(busy?10:ride?(go>P.sp?2.2:3.2):IS_AK?(go>P.sp?7:9):8)));
+if(busy){if(P.tg&&(P.tg.dead||!P.tg.act))aim();const ya=P.tg?Math.atan2(P.tg.x-P.x,P.tg.z-P.z):l?Math.atan2(ix,iy)+camYaw:P.yaw,a=KO.tt;if(IS_AK?(a<.5||a>.74&&a<.86||a>1.02&&a<1.4):KO.bk<0&&(a<.3||a>.6&&a<.7||a>.86&&a<1.5))P.yaw+=wrap(ya-P.yaw)*(1-Math.exp(-dt*11))}
 else if(l){const a=Math.atan2(ix,iy)+camYaw;P.yaw+=wrap(a-P.yaw)*(1-Math.exp(-dt*(ride?3.2:12)));if(ck.id===null)camYaw+=wrap(P.yaw+Math.PI-camYaw)*dt*(ride?.6:.35)*Math.abs(Math.sin(P.yaw-camYaw))}
 // 攻撃中も、スティックの向きへ歩ける(体は敵や進む向きへ向く)
 const mA=busy&&l?Math.atan2(ix,iy)+camYaw:P.yaw;if(busy){const w=P.sp>.25?'攻撃歩き':'攻撃';if(ST.mv!=w&&(ST.mv=='攻撃'||ST.mv=='攻撃歩き'))ST.motion(w)}
@@ -597,21 +611,24 @@ P.x+=(Math.sin(mA)*P.sp+P.kx)*dt;P.z+=(Math.cos(mA)*P.sp+P.kz)*dt;P.kx*=Math.exp
 for(const[x,z,s]of trees){const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz),m=.28*s+.3+rk*.45;if(d<m&&d>0){P.x=x+dx/d*m;P.z=z+dz/d*m}}
 for(const s of foes){if(s.k==0||!alive(s))continue;const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz),m=s.r+.35;if(d<m&&d>0){P.x=s.x+dx/d*m;P.z=s.z+dz/d*m}}
 solid(P,.35+rk*.4);P.y=H(P.x,P.z);
+// アカネの三連撃:時間を進め、立ち止まって斬るときは前へ踏みこむ
+let ak0=-1,ak1=-1;if(IS_AK){ak0=ATK.t<0?0:ATK.t;AKC.tick(dt,l>0);ak1=ATK.t;if(ak1>ak0&&!ATK.out&&AKO.wa<.5){let m=AKC.rm(ak1)-AKC.rm(ak0);if(P.tg&&alive(P.tg)){const d=Math.hypot(P.tg.x-P.x,P.tg.z-P.z);m=Math.min(m,Math.max(0,d-.95))}P.x+=Math.sin(P.yaw)*m;P.z+=Math.cos(P.yaw)*m;solid(P,.35);P.y=H(P.x,P.z)}}
 // 門と城の主
 for(const g of MAPM.GATES)if(GATE_OPEN[g.id]&&gateK[g.id]<1){gateK[g.id]=Math.min(1,gateK[g.id]+dt/2.4);const e=1-(1-gateK[g.id])**3;for(const d of MAP.doors[g.id])d.rotation.y=d.userData.open*e}
 if(phase<2&&GATE_OPEN.honmaru&&Math.abs(P.x)<MAPM.INNER.x&&P.z<MAPM.INNER.zS-2){phase=2;BOSS.cd=1.5;say('敵の総大将ドラゴンがあらわれた!',2.4)}
 MAP.update(t);raids(dt);arrows(dt);
 if(!ride&&!busy){const m=ST.mv;if(m!='月'||rk<.02){if(P.sp>.15&&m!='歩く')ST.motion('歩く');else if(P.sp<.06&&m!='待機')ST.motion('待機')}}
 ST.act['歩く'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));ST.act['攻撃歩き'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));
-yawOff=rk*(Math.PI/2+.6);setCH(yawOff);
+yawOff=IS_AK?0:rk*(Math.PI/2+.6);setCH(yawOff);
 if(P.tg&&alive(P.tg))toLocal(P.tg,KO.MATO,.3);else KO.MATO.set(0,.45,4.2);
 for(let i=homing.length-1;i>=0;i--){const h=homing[i];if(clock>h.until){homing.splice(i,1);continue}upd(h)}
 const k0=KO.on?KO.tt:-9;
 CH.position.set(0,0,0);CH.rotation.set(0,0,0);CH.scale.setScalar(1);CH.updateMatrixWorld(true);
 ST.step(Math.max(dt,1e-4));
 CH.position.set(P.x,P.y,P.z);CH.rotation.set(0,P.yaw+yawOff,0);CH.scale.setScalar(KS);CH.updateMatrixWorld(true);ST.UM.uCH.value.copy(CH.matrixWorld);ST.UM.uCHi.value.copy(CH.matrixWorld).invert();
-CH.visible=!(P.inv>0&&downT<=0&&P.inv<.7&&Math.sin(t*40)>.6);
-if(KO.on&&KO.bk<0){const k1=KO.tt;for(const[ts,rg,an,pw,kb]of SWP)if(k0<ts&&k1>=ts){let n=0;for(const s of foes){if(!(alive(s)))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>rg+(s.r||0)*.6||d>.7&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))>an)continue;hurt(s,pw,kb,P.x,P.z);n++}const f=fwd(1.4);boom(f.x,f.z,1.05);if(n){stop_=Math.max(stop_,.05);shake=Math.max(shake,.04)}}
+CH.visible=!(P.inv>0&&downT<=0&&P.inv<.7&&Math.sin(t*40)>.6);if(AKO)AKO.me.visible=CH.visible;
+if(IS_AK)for(const[ht,pw,rg,an,kb]of AKC.HIT)if(ak0<ht&&ak1>=ht&&ak1-ak0<.2){let n=0;for(const s of foes){if(!alive(s))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>rg+(s.r||0)*.6||d>.8&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))>an)continue;hurt(s,pw*AKP,kb+2,P.x,P.z);n++}if(n){stop_=Math.max(stop_,pw>1?.10:.05);shake=Math.max(shake,pw>1?.07:.03)}}
+if(!IS_AK&&KO.on&&KO.bk<0){const k1=KO.tt;for(const[ts,rg,an,pw,kb]of SWP)if(k0<ts&&k1>=ts){let n=0;for(const s of foes){if(!(alive(s)))continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>rg+(s.r||0)*.6||d>.7&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))>an)continue;hurt(s,pw,kb,P.x,P.z);n++}const f=fwd(1.4);boom(f.x,f.z,1.05);if(n){stop_=Math.max(stop_,.05);shake=Math.max(shake,.04)}}
 for(const[ts,L,off]of LN)if(k0<ts&&k1>=ts){const sx=Math.sin(P.yaw),sz=Math.cos(P.yaw),ex=P.x+sx*LEN-sz*off,ez=P.z+sz*LEN+sx*off,lx=ex-P.x,lz=ez-P.z,ll=lx*lx+lz*lz;for(const s of foes){if(!(alive(s)))continue;const u=Math.max(0,Math.min(1,((s.x-P.x)*lx+(s.z-P.z)*lz)/ll)),d=Math.hypot(P.x+lx*u-s.x,P.z+lz*u-s.z);if(d<1.2+(s.r||0)*.6&&u<.97)HQ.push({at:clock+L*Math.max(.15,u),s,x:s.x,z:s.z,r:.6,pw:1,kb:5})}HQ.push({at:clock+L,s:null,x:ex,z:ez,r:2.2,pw:1,kb:5,boom:1.3})}
 for(const[ts,L,r,pw,kb,bm]of KH)if(k0<ts&&k1>=ts){const f=P.tg&&alive(P.tg)?null:fwd(3.54);HQ.push({at:clock+L,s:f?null:P.tg,x:f?f.x:0,z:f?f.z:0,r,pw,kb,boom:bm})}}
 hits();booms(dt);
@@ -620,7 +637,7 @@ shake*=Math.exp(-dt*12);
 reinforce(dt);tokens=0;for(const s of foes){s.bump=Math.max(0,(s.bump||0)-dt);s.fl=Math.max(0,(s.fl||0)-dt);if(s.k==0&&s.act&&s.wind>0)tokens++}
 for(const s of foes)if(s.act&&!s.dead)foeStep(s,dt);spread();drawFoes(dt);drawWarn(dt);
 if((mapT-=dt)<=0){mapT=.12;drawMap();hud()}
-{const w=(cam.aspect<1?4.6:4.3)+rk*1.6+(KO.on?.4:0)+(phase==2?1.4:0);R0=snap?w:mix(R0,w,1-Math.exp(-dt*3))}look.set(P.x,P.y+1.0+rk*.15,P.z);want.set(look.x+Math.sin(camYaw)*Math.cos(camP)*R0,look.y+Math.sin(camP)*R0,look.z+Math.cos(camYaw)*Math.cos(camP)*R0);want.y=Math.max(want.y,H(want.x,want.z)+.9,P.y+.95);cam.position.lerp(want,snap?1:1-Math.exp(-dt*14));cam.lookAt(look);if(shake>.002)cam.position.y+=Math.sin(t*90)*shake;cam.updateMatrixWorld();
+{const w=(cam.aspect<1?4.6:4.3)+rk*1.6+(KO.on?.4:0)+(phase==2?1.4:0)+(IS_AK&&P.sp>4?1.1:0);R0=snap?w:mix(R0,w,1-Math.exp(-dt*3))}look.set(P.x,P.y+1.0+rk*.15,P.z);want.set(look.x+Math.sin(camYaw)*Math.cos(camP)*R0,look.y+Math.sin(camP)*R0,look.z+Math.cos(camYaw)*Math.cos(camP)*R0);want.y=Math.max(want.y,H(want.x,want.z)+.9,P.y+.95);cam.position.lerp(want,snap?1:1-Math.exp(-dt*14));cam.lookAt(look);if(shake>.002)cam.position.y+=Math.sin(t*90)*shake;cam.updateMatrixWorld();
 sun.position.set(P.x+8,P.y+16,P.z+7);sun.target.position.set(P.x,P.y,P.z);
 if(DBG)DBG.textContent=`${ST.mv} hp:${P.hp|0} ph:${phase} foes:${foes.filter(alive).length} pos:${P.x.toFixed(1)},${P.z.toFixed(1)} fps:${(1/Math.max(dt,1e-3)).toFixed(0)}`}
 const DBG=DEMO||location.hash=='#dbg'?document.body.appendChild(Object.assign(document.createElement('div'),{id:'dbg'})):null;
