@@ -21,7 +21,7 @@ const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePix
 const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new T.Color('#d5e0ee');
 S.add(new T.HemisphereLight('#ffffff','#e8e2ee',2.1));const sun=new T.DirectionalLight('#fff6ea',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.64,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#b4c6de'}));floor.position.y=-.003;S.add(floor);
-const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=2b9d2270');S.add(g.scene);
+const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=f64dff60');S.add(g.scene);
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
 let mesh;const bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});mesh.frustumCulled=false;
 const map=mesh.material.map;map.anisotropy=8;
@@ -32,7 +32,7 @@ const a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const j=id[i]*3,l
 const U={uUp:{value:new T.Vector3(0,1,0)},uHA:{value:[new T.Vector3(),new T.Vector3()]},uKA:{value:[new T.Vector3(),new T.Vector3()]},uS:{value:Array.from({length:12},()=>new T.Vector3())}};
 const NUNO=(s,ink)=>{Object.assign(s.uniforms,U);s.vertexShader='attribute float _sk;attribute vec3 even;uniform vec3 uHA[2],uKA[2],uUp,uS[12];\n'+s.vertexShader.replace('#include <project_vertex>',`
 vec4 wp=modelMatrix*vec4(transformed,1.);
-if(_sk>.01){float yb=position.y*.95+.95,hh=clamp((1.09-yb)/.27,0.,1.);hh=pow(hh,1.5)*smoothstep(0.,.3,_sk);float an=atan(position.x*.95,position.z*.95-.085)/6.2831853*12.+12.;int i0=int(floor(an));float fr=fract(an);fr=fr*fr*(3.-2.*fr);wp.xyz+=mix(uS[i0%12],uS[(i0+1)%12],fr)*hh;vec3 hc=(uHA[0]+uHA[1])*.5;
+if(_sk>.01){float yb=position.y*.95+.95,hh=clamp((1.09-yb)/.22,0.,1.);hh=pow(hh,1.5)*smoothstep(0.,.3,_sk);float an=atan(position.x*.95,position.z*.95-.102)/6.2831853*12.+12.;int i0=int(floor(an));float fr=fract(an);fr=fr*fr*(3.-2.*fr);wp.xyz+=mix(uS[i0%12],uS[(i0+1)%12],fr)*hh;vec3 hc=(uHA[0]+uHA[1])*.5;
 for(int i=0;i<2;i++){vec3 ax=uKA[i]-uHA[i];float t=dot(wp.xyz-uHA[i],ax)/dot(ax,ax);if(t<-.05||t>1.1)continue;vec3 u=normalize(ax),c=uHA[i]+ax*t;
 vec3 o=wp.xyz-hc;o-=uUp*dot(o,uUp);o-=u*dot(o,u);float ol=length(o);if(ol<.02)continue;o/=ol;vec3 d=wp.xyz-c;float sd=dot(d,o),e=length(d-o*sd);
 const float R0=.090,R1=.135;float w=(1.-smoothstep(R0*.92,R1,e))*smoothstep(-.05,.10,t)*smoothstep(0.,.35,_sk);if(sd<-.12||w<=0.)continue;
@@ -73,7 +73,7 @@ g.scene.updateMatrixWorld(true);bowN.getWorldQuaternion(qa);bone.Hips.getWorldQu
 M4.makeBasis(v1,UP,vz);qc.setFromRotationMatrix(M4).slerp(qa,bowW);bowN.parent.getWorldQuaternion(q2);bowN.quaternion.copy(q2.invert().multiply(qc))}
 const wings=['part_wingL','part_wingR'].map(n=>g.scene.getObjectByName(n)).filter(Boolean);let wingOn=true;
 // スカート:12の向きに分けたすその点が、それぞれ遅れてついてくる。上は腰に付き、すそほど大きく動く
-const SW={k:95,c:9.5,near:26,level:.5,open:.055,max:.075},HM=Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return{x:Math.sin(a),z:Math.cos(a),r:.26,p:null,v:new T.Vector3(),d:new T.Vector3(),t:new T.Vector3()}});const sk={},qf=new T.Quaternion(),qs=new T.Quaternion(),vy=new T.Vector3(),vl=[new T.Vector3(),new T.Vector3()],vr=new T.Vector3();
+const SW={k:95,c:9.5,near:26,level:.5,open:.04,max:.075},HM=Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return{x:Math.sin(a),z:Math.cos(a),r:.26,p:null,v:new T.Vector3(),d:new T.Vector3(),t:new T.Vector3()}});const sk={},qf=new T.Quaternion(),qs=new T.Quaternion(),vy=new T.Vector3(),vl=[new T.Vector3(),new T.Vector3()],vr=new T.Vector3();
 function skirt(dt){bone.Hips.getWorldPosition(v1);bone.Hips.getWorldQuaternion(q1);if(!sk.b)sk.b=q1.clone();qf.copy(sk.b).invert().premultiply(q1);
 vy.set(0,0,1).applyQuaternion(qf);qs.setFromAxisAngle(v2.set(0,1,0),Math.atan2(vy.x,vy.z)).slerp(qf,1-SW.level);
 ['Left','Right'].forEach((s,i)=>{bone[s+'UpLeg'].getWorldPosition(v2);bone[s+'Leg'].getWorldPosition(v3);vl[i].subVectors(v3,v2).setY(0)});
