@@ -30,8 +30,8 @@ const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new 
 S.add(new T.HemisphereLight('#ffffff','#f1dfe0',2.1));const sun=new T.DirectionalLight('#fff3e4',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.56,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#c3ccd2'}));floor.position.y=-.003;S.add(floor);
 // 読み込み(進み具合つき)
-const r=await fetch('akane2.glb?v=96c33625');if(!r.ok)throw Error('akane2.glb '+r.status);
-const rd=r.body.getReader(),part=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;part.push(value);got+=value.length;msg.textContent='読み込み中 '+Math.min(100,Math.round(got/4163196*100))+'%'}
+const r=await fetch('akane2.glb?v=ba8b85c3');if(!r.ok)throw Error('akane2.glb '+r.status);
+const rd=r.body.getReader(),part=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;part.push(value);got+=value.length;msg.textContent='読み込み中 '+Math.min(100,Math.round(got/4159560*100))+'%'}
 const g=await new GLTFLoader().setMeshoptDecoder((await import('./lib/meshopt_decoder.module.js')).MeshoptDecoder).parseAsync(await new Blob(part).arrayBuffer(),'');
 // アニメ調の2段の陰と、輪郭線
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
