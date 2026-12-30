@@ -71,8 +71,8 @@ const GATE_OPEN={},gateK={},GATEBOX={};for(const g of MAPM.GATES){GATE_OPEN[g.id
 // ステラリア(1.9mの体を1.6mにそろえる)
 const CH=new T.Group(),KS=.842;S.add(CH);
 // アカネ:akane.js で読み、ステラリアと同じ呼び方で動かせる入れ物にする(月・星の技はない)
-const akaneST=async()=>{const{loadAkane}=await import('./akane.js?v=1');const msg=t=>{$('msg').textContent=t;$('bar').firstElementChild.style.width=(t.match(/(\d+)%/)?.[1]||0)+'%'};
- const AK=await loadAkane({T,GLTFLoader,scene:S,cam,url:'./models/akane_shiro.glb?v=1',size:2356696,decoder:new URL('../akane3d/lib/meshopt_decoder.module.js',location.href).href,msg});
+const akaneST=async()=>{const{loadAkane}=await import('./akane.js?v=2');const msg=t=>{$('msg').textContent=t;$('bar').firstElementChild.style.width=(t.match(/(\d+)%/)?.[1]||0)+'%'};
+ const AK=await loadAkane({T,GLTFLoader,scene:S,cam,url:'./models/akane_shiro.glb?v=2',size:2405344,decoder:new URL('../akane3d/lib/meshopt_decoder.module.js',location.href).href,msg});
  const nop={setEffectiveTimeScale(){}},o3=()=>new T.Object3D(),M4=()=>new T.Matrix4();
  return{AK,g:{scene:AK.me},act:{'歩く':nop,'攻撃歩き':nop},motion(){},get mv(){return AK.ATK.t>=0&&!AK.ATK.out?'攻撃':P.sp>.15?'歩く':'待機'},step(dt){AK.pose(dt,{sp:P.sp,yaw:P.yaw,air:false,vy:0});AK.place(P.x,P.y,P.z,P.yaw);AK.kami()},
   NO:{k:0,on:false,tt:0,tk:{orb:o3()},ichi(){},mae(){},run(){}},KO:{get on(){return AK.ATK.t>=0&&!AK.ATK.out},get tt(){return AK.ATK.t},bk:-1,MATO:new T.Vector3(),hajime(){return false},more(){}},
@@ -371,7 +371,7 @@ return{g,bone,act,motion,get mv(){return mv},step,NO,KO,TU,TS,UM,mesh,hat,nuno,r
 {vec3 wn=inverseTransformDirection(normal,viewMatrix),Ld=normalize(vec3(.8,1.6,3.));reflectedLight.indirectDiffuse=diffuseColor.rgb*mix(${c('#f1dfe0')},vec3(1.),.5*wn.y+.5)*${(2.1/Math.PI).toFixed(4)};reflectedLight.directDiffuse=diffuseColor.rgb*getGradientIrradiance(normal,Ld)*${c('#fff3e4')}*${(1.5/Math.PI).toFixed(4)};}`)};m.customProgramCacheKey=()=>'hikari'+k})}
 for(const o of[ST.mesh,ST.hat,ST.nuno])o.castShadow=true;
 const{NO,KO,ramp}=ST,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),RN=Math.random;
-const AKO=IS_AK?ST.AK:null,ATK=AKO?AKO.ATK:{t:-1,out:0},AKC=AKO?(await import('./akane.js?v=1')).makeCombo(ATK,()=>aim()):null,AKP=2,AKW=1.0,AKRUN=6.4;
+const AKO=IS_AK?ST.AK:null,ATK=AKO?AKO.ATK:{t:-1,out:0},AKC=AKO?(await import('./akane.js?v=2')).makeCombo(ATK,()=>aim()):null,AKP=2,AKW=1.0,AKRUN=6.4;
 const WALK=1.25,WS=1.47,MOON=6.2,START={x:MAPM.START.x,z:MAPM.START.z},MAXHP=100;
 const P={x:START.x,z:START.z,_px:START.x,_pz:START.z,y:0,yaw:Math.PI,sp:0,tg:null,hp:MAXHP,inv:0,kx:0,kz:0,calm:9};let camYaw=0,camP=.3,kills=0,ride=false,fastT=0,stillT=0,clock=0,phase=0,downT=0,gateT=-1,endT=-1;let honHP=MAPM.RULES.honjinHP;
 // 声かけ(画面のまん中に出る文字)
@@ -601,12 +601,12 @@ if(!IS_AK&&!ride&&!KO.on&&fastT>RIDE_T){ride=true;fastT=0;ST.motion('月')}
 {const g=IS_AK||ride||fastT<.05?'':`conic-gradient(#ffd77ac8 ${Math.min(360,fastT/RIDE_T*360)|0}deg,#1b2c3a55 0)`;if(g!==gBg){gBg=g;$('stick').style.background=g}}
 if(ride&&stillT>.3&&!(DEMO=='ride'||DEMO=='moonatk')){ride=false;ST.motion('待機')}
 const busy=IS_AK?AKC.busy:KO.on,rk=IS_AK?0:NO.k;
-const go=IS_AK?(busy?(l?mix(.45,AKW,cl((l-.12)/.45))*.8:0):l<.12?0:l<.62?mix(.45,AKW,cl((l-.12)/.45)):mix(3.6,AKRUN,cl((l-.62)/.3))):busy?(l?mix(.45,WALK,cl((l-.12)/.45))*.8:0):ride?(l?mix(2.6,MOON,cl((l-.3)/.5))*cl((rk-.3)/.5):0):(l?mix(.45,WALK,cl((l-.12)/.45)):0);
-P.sp=mix(P.sp,go,1-Math.exp(-dt*(busy?10:ride?(go>P.sp?2.2:3.2):IS_AK?(go>P.sp?7:9):8)));
+const go=IS_AK?(busy?0:l<.12?0:l<.62?mix(.45,AKW,cl((l-.12)/.45)):mix(3.6,AKRUN,cl((l-.62)/.3))):busy?(l?mix(.45,WALK,cl((l-.12)/.45))*.8:0):ride?(l?mix(2.6,MOON,cl((l-.3)/.5))*cl((rk-.3)/.5):0):(l?mix(.45,WALK,cl((l-.12)/.45)):0);
+P.sp=mix(P.sp,go,1-Math.exp(-dt*(busy?(IS_AK?20:10):ride?(go>P.sp?2.2:3.2):IS_AK?(go>P.sp?7:9):8)));
 if(busy){if(P.tg&&(P.tg.dead||!P.tg.act))aim();const ya=P.tg?Math.atan2(P.tg.x-P.x,P.tg.z-P.z):l?Math.atan2(ix,iy)+camYaw:P.yaw,a=KO.tt;if(IS_AK?(a<.5||a>.74&&a<.86||a>1.02&&a<1.4):KO.bk<0&&(a<.3||a>.6&&a<.7||a>.86&&a<1.5))P.yaw+=wrap(ya-P.yaw)*(1-Math.exp(-dt*11))}
 else if(l){const a=Math.atan2(ix,iy)+camYaw;P.yaw+=wrap(a-P.yaw)*(1-Math.exp(-dt*(ride?3.2:12)));if(ck.id===null)camYaw+=wrap(P.yaw+Math.PI-camYaw)*dt*(ride?.6:.35)*Math.abs(Math.sin(P.yaw-camYaw))}
 // 攻撃中も、スティックの向きへ歩ける(体は敵や進む向きへ向く)
-const mA=busy&&l?Math.atan2(ix,iy)+camYaw:P.yaw;if(busy){const w=P.sp>.25?'攻撃歩き':'攻撃';if(ST.mv!=w&&(ST.mv=='攻撃'||ST.mv=='攻撃歩き'))ST.motion(w)}
+const mA=busy&&l&&!IS_AK?Math.atan2(ix,iy)+camYaw:P.yaw;if(busy){const w=P.sp>.25?'攻撃歩き':'攻撃';if(ST.mv!=w&&(ST.mv=='攻撃'||ST.mv=='攻撃歩き'))ST.motion(w)}
 P.x+=(Math.sin(mA)*P.sp+P.kx)*dt;P.z+=(Math.cos(mA)*P.sp+P.kz)*dt;P.kx*=Math.exp(-dt*7);P.kz*=Math.exp(-dt*7);
 for(const[x,z,s]of trees){const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz),m=.28*s+.3+rk*.45;if(d<m&&d>0){P.x=x+dx/d*m;P.z=z+dz/d*m}}
 for(const s of foes){if(s.k==0||!alive(s))continue;const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz),m=s.r+.35;if(d<m&&d>0){P.x=s.x+dx/d*m;P.z=s.z+dz/d*m}}

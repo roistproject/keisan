@@ -29,7 +29,7 @@ const line=new T.SkinnedMesh(mesh.geometry,ink);line.frustumCulled=false;mesh.pa
 // 動き:Meshyで付けた5つ。切り替えは0.25秒でなめらかにつなぐ
 const MX=new T.AnimationMixer(g.scene),MV={待機:['idle',0],歩く:['walk',1.2],走る:['run',7],三連撃:['attack',.6]},act={};let mv='待機',play=true,moto=false,slow=1;
 for(const k in MV){act[k]=MX.clipAction(T.AnimationClip.findByName(g.animations,MV[k][0]));act[k].play().setEffectiveWeight(k==mv?1:0)}
-// 歩きながら斬る:上半身と刀は三連撃、腰から下は歩き(城攻め用に追加)
+// 歩きながら斬る:上半身と刀は三連撃、腰から下は歩き(城攻め用に追加。pose に walkAtk:true を渡したときだけ。いまは使っていない)
 {const LOW=/Hips|UpLeg|Leg|Foot|Toe/,sub=(c,f,n)=>new T.AnimationClip(n,c.duration,c.tracks.filter(t=>f(t.name.split('.')[0])));const cA=T.AnimationClip.findByName(g.animations,'attack'),cW=T.AnimationClip.findByName(g.animations,'walk');
 act.斬上=MX.clipAction(sub(cA,n=>!LOW.test(n),'atkUp'));act.歩下=MX.clipAction(sub(cW,n=>LOW.test(n),'walkLow'));act.斬上.play().setEffectiveWeight(0);act.歩下.play().setEffectiveWeight(0)}
 // 髪と袖:骨の先をばねで追わせ、動きに少し遅れて揺らす。kは戻る強さ、cは揺れの収まり、gは重さ、limは傾きの上限
@@ -108,7 +108,7 @@ act['三連撃'].paused=true;act.斬上.paused=true;for(const k in act)act[k].en
 function pose(dt,c){const dy=Math.atan2(Math.sin(c.yaw-ly),Math.cos(c.yaw-ly));ly=c.yaw;if(dt>1e-4)turn=mix(turn,Math.max(-9,Math.min(9,dy/dt)),1-Math.exp(-dt*10));CT.side=-turn*(1+c.sp*.35);CT.up=c.air?-c.vy*4:0;
 const at=ATK.t>=0,r=c.air?1:cl((c.sp-2.4)/1.4),w=c.air?0:cl(c.sp/.7)*(1-r),kk=1-Math.exp(-dt*(c.air?16:13));wt.走る=mix(wt.走る,r,kk);wt.歩く=mix(wt.歩く,w,kk);wt.待機=Math.max(0,1-wt.走る-wt.歩く);
 act['歩く'].timeScale=Math.max(.7,c.sp/.68);act['走る'].timeScale=c.air?0:Math.max(.72,c.sp/8.2);if(c.air){const a=act['走る'],q=((a.time/RT%.5)+.5)%.5,to=.33;a.time+=(to-q)*RT*(1-Math.exp(-dt*12))}
-atW=at?mix(atW,ATK.k,ATK.k<1?1:1-Math.exp(-dt*(ATK.dash?22:16))):0;const e=ease(atW);for(const k in wt)act[k].setEffectiveWeight(wt[k]*(1-e));wa=mix(wa,at&&c.sp>.25?1:0,1-Math.exp(-dt*10));act['三連撃'].setEffectiveWeight(e*(1-wa));act.斬上.setEffectiveWeight(e*wa);act.歩下.setEffectiveWeight(e*wa);act.歩下.timeScale=Math.max(.7,c.sp/.68);if(at){act['三連撃'].time=Math.min(ATK.t,act['三連撃'].getClip().duration-.001);act.斬上.time=act['三連撃'].time}
+atW=at?mix(atW,ATK.k,ATK.k<1?1:1-Math.exp(-dt*(ATK.dash?22:16))):0;const e=ease(atW);for(const k in wt)act[k].setEffectiveWeight(wt[k]*(1-e));wa=mix(wa,at&&c.walkAtk&&c.sp>.25?1:0,1-Math.exp(-dt*10));act['三連撃'].setEffectiveWeight(e*(1-wa));act.斬上.setEffectiveWeight(e*wa);act.歩下.setEffectiveWeight(e*wa);act.歩下.timeScale=Math.max(.7,c.sp/.68);if(at){act['三連撃'].time=Math.min(ATK.t,act['三連撃'].getClip().duration-.001);act.斬上.time=act['三連撃'].time}
 mv=at&&e>.5?'三連撃':wt.走る>.5?'走る':wt.歩く>.5?'歩く':'待機';
 S.position.set(0,0,0);S.rotation.set(0,0,0);S.scale.setScalar(1);S.updateMatrixWorld(true);MX.update(dt);sway(dt);skirt(dt);const t0=ATK.t;if(ATK.out)ATK.t=-1;slashes(dt);ATK.t=t0;
 for(const s of['L','R']){const k=KT[s];k.w=cl((k.w||0)+(at||mv=='走る'?dt:-dt)*9);k.visible=k.w>0;k.scale.setScalar(Math.max(.01,k.w))}}
