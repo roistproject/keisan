@@ -56,8 +56,8 @@ const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const S=new T.Scene();S.fog=new T.Fog('#cfe0ea',55,190);const cam=new T.PerspectiveCamera(50,1,.1,700);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?58:46;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
 // 戦場:城攻めマップ(map.js)。南の味方本陣から、北の城の天守へ
-const MAPM=await import('./map.js?v=9');
-const MAP=MAPM.buildMap(T,S,{low:/iPhone|iPad|Android/.test(navigator.userAgent)});
+const MAPM=await import('./map.js?v=10');
+$('msg').textContent='城と地面の模様を読み込み中';const TEX=await MAPM.loadTextures(T);const MAP=MAPM.buildMap(T,S,{low:/iPhone|iPad|Android/.test(navigator.userAgent),tex:TEX});
 const H=MAPM.groundY,trees=[],time={value:0},byId=Object.fromEntries(MAPM.PLACES.map(p=>[p.id,p]));
 S.add(new T.HemisphereLight('#eaf6ff','#9dbb74',2.1));const sun=new T.DirectionalLight('#fff0d4',2.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:60});sun.shadow.normalBias=.03;S.add(sun,sun.target);
 // 城門:はじめは閉じている。拠点を落とすと開く
