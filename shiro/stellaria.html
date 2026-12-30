@@ -124,8 +124,8 @@ let nemu=0,mbt=2.2;const me=dt=>{mbt-=dt;if(mbt<-.24)mbt=2.2+Math.random()*3.6;c
 const ink=new T.MeshBasicMaterial({map,color:'#5a5266',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ink.onBeforeCompile=s=>{inkMe(s);NUNO(s);s.vertexShader='attribute vec3 even;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+even*(position.y>.62?.0006:.0012);')};
 const line=new T.SkinnedMesh(mesh.geometry,ink);line.frustumCulled=false;mesh.parent.add(line);line.bind(mesh.skeleton,mesh.bindMatrix);
 // 動き:Meshyで付けた5つ。切り替えは0.25秒でなめらかにつなぐ
-const MX=new T.AnimationMixer(g.scene),MV={待機:['Idle_3',0],歩く:['Walking_Woman',1.1],歩く2:['Walking',1.2],月:['Idle_3',1.0],攻撃:['Idle_3',0]},act={};let mv='待機',play=true;
-for(const k in MV){act[k]=MX.clipAction(k=='月'||k=='攻撃'?T.AnimationClip.findByName(g.animations,MV[k][0]).clone():T.AnimationClip.findByName(g.animations,MV[k][0]));act[k].play().setEffectiveWeight(k==mv?1:0).setEffectiveTimeScale(k=='歩く'?.8:1)}
+const MX=new T.AnimationMixer(g.scene),MV={待機:['Idle_3',0],歩く:['Walking_Woman',1.1],歩く2:['Walking',1.2],月:['Idle_3',1.0],攻撃:['Idle_3',0],攻撃歩き:['Walking_Woman',1.1]},act={};let mv='待機',play=true;
+for(const k in MV){act[k]=MX.clipAction(k=='月'||k=='攻撃'||k=='攻撃歩き'?T.AnimationClip.findByName(g.animations,MV[k][0]).clone():T.AnimationClip.findByName(g.animations,MV[k][0]));act[k].play().setEffectiveWeight(k==mv?1:0).setEffectiveTimeScale(k=='歩く'||k=='攻撃歩き'?.8:1)}
 function motion(k){if(k!=mv){act[k].reset().play().setEffectiveWeight(1).crossFadeFrom(act[mv],.25,false);mv=k}play=true}
 // 髪と袖:骨の先をばねで追わせ、動きに少し遅れて揺らす。kは戻る強さ、cは揺れの収まり、gは重さ、limは傾きの上限
 const KD={hair:{k:190,c:14,g:0,wd:1.1,lim:.22},cape:{k:120,c:11,g:.6,wd:1.4,lim:.32},skirt:{k:120,c:11,g:.8,wd:.25,lim:.26}};
@@ -141,7 +141,7 @@ for(let i=0;i<n;i++){A1.subVectors(rt,s.x).multiplyScalar(s.k).addScaledVector(s
 A1.subVectors(rt,p0).normalize();A2.subVectors(s.x,p0).normalize();const an=A1.angleTo(A2);if(an>1e-4){ax.crossVectors(A1,A2).normalize();const li=s.lim+NE.v*(s.b.userData.kind=='skirt'?.10:.25),m=li*Math.tanh(an/li);dq.setFromAxisAngle(ax,m);s.b.parent.getWorldQuaternion(pq);s.b.quaternion.copy(pq.clone().invert().multiply(dq).multiply(pq).multiply(s.q))}}}
 const hd=new T.Vector3();let last=0;
 // 腕を少し外へ開き、手がスカートに入らないようにする(動きごとの角度)
-const AO={待機:[15,9],歩く:[15,8],歩く2:[15,8],走る:[10,0],寝る:[0,0],月:[0,0],攻撃:[15,9]},ao=[15,9],ZA=new T.Vector3(),wq=new T.Quaternion();
+const AO={待機:[15,9],歩く:[15,8],歩く2:[15,8],走る:[10,0],寝る:[0,0],月:[0,0],攻撃:[15,9],攻撃歩き:[15,9]},ao=[15,9],ZA=new T.Vector3(),wq=new T.Quaternion();
 function turn(b,a){b.parent.getWorldQuaternion(pq);bone.Spine2.getWorldQuaternion(wq);ZA.set(0,0,1).applyQuaternion(wq);dq.setFromAxisAngle(ZA,a*Math.PI/180);b.quaternion.copy(pq.clone().invert().multiply(dq).multiply(pq).multiply(b.quaternion));b.updateMatrixWorld(true)}
 function arms(dt){for(let i=0;i<2;i++)ao[i]+=(AO[mv][i]-ao[i])*Math.min(1,dt*6);g.scene.updateMatrixWorld(true);for(const[S,s]of[['Left',1],['Right',-1]]){turn(bone[S+'Arm'],s*ao[0]);turn(bone[S+'ForeArm'],-s*ao[1])}}
 // 待機の脚:足幅を狭め、ひざを正面へ向ける(O脚に見えないように)
@@ -195,7 +195,7 @@ return dt=>{ph+=dt*(1.6+wind*2.2);U.uW.value.set(ph,.12+wind*.55);for(const p of
 const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){f.subVectors(p.r,p.x).multiplyScalar(p.k).addScaledVector(p.v,-p.c);f.addScaledVector(WD,wind*(2.2+NE.v*14));f.y+=NE.v*9;p.v.addScaledVector(f,h);p.x.addScaledVector(p.v,h)}
 p.o.subVectors(p.x,p.r);const l=p.o.length();if(l>1e-5){const pm=p.m*(1+NE.v*2.2);p.o.multiplyScalar(pm*Math.tanh(l/pm)/l)};if(p.o.z>.015&&NE.v<.3)p.o.z=.015}}})();
 // 天球儀の杖:右手で握る。動きごとに 握る位置(p)・杖の向き(u)・体について動く割合(b)・ずらし(s)
-const TS={待機:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},待機2:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},歩く:{p:[-.485,1.25,.15],u:[-.04,1,.13],b:1,s:-.06,w:1},歩く2:{p:[-.50,1.26,.14],u:[-.02,1,.13],b:1,s:-.06,w:1},走る:{p:[-.45,1.20,.10],u:[-.02,.62,.8],b:1,s:.05,w:1},寝る:{w:0},月:{w:0,me:1},攻撃:{p:[-.52,1.112,.17],u:[-.09,1,.03],b:0,s:.02,w:1,now:1}};
+const TS={待機:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},待機2:{p:[-.50,1.27,.15],u:[-.05,1,.02],b:0,w:1},歩く:{p:[-.485,1.25,.15],u:[-.04,1,.13],b:1,s:-.06,w:1},歩く2:{p:[-.50,1.26,.14],u:[-.02,1,.13],b:1,s:-.06,w:1},走る:{p:[-.45,1.20,.10],u:[-.02,.62,.8],b:1,s:.05,w:1},寝る:{w:0},月:{w:0,me:1},攻撃:{p:[-.52,1.112,.17],u:[-.09,1,.03],b:0,s:.02,w:1,now:1}};TS.攻撃歩き=TS.攻撃;// 歩きながらの攻撃:杖と上半身は攻撃と同じ、足は歩き
 const KATA=new URLSearchParams(location.search).get('k')??'d';if(KATA){for(const k of['待機','待機2'])Object.assign(TS[k],{p:[-.51,1.15,.15],u:[-.07,1,.02]});Object.assign(TS.歩く,{p:[-.50,1.16,.15],u:[-.07,1,.10],s:.03});Object.assign(TS.歩く2,{p:[-.51,1.17,.14],u:[-.06,1,.10],s:.03})}
 if(KATA=='d'){for(const k of['待機','待機2'])if(TS[k])Object.assign(TS[k],{p:[-.52,1.112,.17],u:[-.09,1,.03]});Object.assign(TS.歩く,{p:[-.51,1.14,.17],u:[-.09,1,.10],s:.03});Object.assign(TS.歩く2,{p:[-.52,1.15,.16],u:[-.08,1,.10],s:.03})}
 const YAW=.45;
@@ -333,8 +333,8 @@ return{KF,MATO,get kd(){return on&&o&&t>=0?o[8]:0},get on(){return on},
 hajime(){if(on)return false;t=mv=='月'?-.62:0;on=true;done=0;n=1;bk=-1;return true},more(){if(on&&bk<0)n=Math.min(3,n+1)},get tt(){return t},get n(){return n},get bk(){return bk},
 mae(){for(const[b,q]of sv)b.quaternion.copy(q);if(sv.size)bone.Hips.position.copy(hp);sv.clear()},
 // 体:足を踏み出し、腰・背骨をひねる(脚の計算より前)
-karada(dt){if(!on){FT.z+=(FZ-FT.z)*Math.min(1,dt*8);return}if(mv!='攻撃'){on=false;return}if(bk<0){const cut=n==1?.60:n==2?.86:99;if(t<cut&&t+dt>=cut){t=cut;o=at(t);ob=o.slice();bk=0}else{t+=dt;o=at(Math.max(0,t))}}else{bk+=dt;const e=ea(bk/.38);o=ob.map((x,j)=>x+(K[0][j]-x)*e)}const k=TS.攻撃;k.p=o.slice(0,3);k.u=o.slice(3,6);k.s=o[10];AO.攻撃=[o[11],o[11]*.5];FT.z=o[9];if(t<0)return;
-hp.copy(bone.Hips.position);const y=o[6],f=o[7];mw(bone.Hips,Y,y*.35);bone.Hips.parent.worldToLocal(bone.Hips.getWorldPosition(v).add(e.set(0,-o[8],o[8]*.5)));bone.Hips.position.copy(v);bone.Hips.updateMatrixWorld(true);mw(bone.Spine,Y,y*.2);mw(bone.Spine,X,f*.4);mw(bone.Spine1,Y,y*.25);mw(bone.Spine1,X,f*.3);mw(bone.Spine2,Y,y*.2);mw(bone.Spine2,X,f*.3);mw(bone.Neck,Y,-y*.4);mw(bone.Head,Y,-y*.45);mw(bone.Head,X,-f*.75);
+karada(dt){if(!on){FT.z+=(FZ-FT.z)*Math.min(1,dt*8);return}if(mv!='攻撃'&&mv!='攻撃歩き'){on=false;return}if(bk<0){const cut=n==1?.60:n==2?.86:99;if(t<cut&&t+dt>=cut){t=cut;o=at(t);ob=o.slice();bk=0}else{t+=dt;o=at(Math.max(0,t))}}else{bk+=dt;const e=ea(bk/.38);o=ob.map((x,j)=>x+(K[0][j]-x)*e)}const k=TS.攻撃;k.p=o.slice(0,3);k.u=o.slice(3,6);k.s=o[10];AO.攻撃=AO.攻撃歩き=[o[11],o[11]*.5];FT.z=o[9];if(t<0)return;
+hp.copy(bone.Hips.position);const y=o[6],f=o[7];mw(bone.Hips,Y,y*.35);bone.Hips.parent.worldToLocal(bone.Hips.getWorldPosition(v).add(e.set(0,-o[8]*(mv=='攻撃歩き'?.3:1),o[8]*.5*(mv=='攻撃歩き'?.3:1))));bone.Hips.position.copy(v);bone.Hips.updateMatrixWorld(true);mw(bone.Spine,Y,y*.2);mw(bone.Spine,X,f*.4);mw(bone.Spine1,Y,y*.25);mw(bone.Spine1,X,f*.3);mw(bone.Spine2,Y,y*.2);mw(bone.Spine2,X,f*.3);mw(bone.Neck,Y,-y*.4);mw(bone.Head,Y,-y*.45);mw(bone.Head,X,-f*.75);
 if(t>END||bk>.38){on=false;bk=-1;motion('待機')}},
 // 星と光(杖の位置が決まったあと)
 waza(dt){const s=TU.o,ta=on?t:9;
@@ -428,7 +428,7 @@ const pick=()=>{let b=null,bs=1e9;for(const s of foes){if(!(alive(s)))continue;c
 const fwd=(d)=>V3(Math.sin(P.yaw)*d+P.x,0,Math.cos(P.yaw)*d+P.z);
 const attack=()=>{$('tip').style.opacity=0;fastT=0;if(downT>0||endT>=0)return;if(!ride&&ST.mv!='月'&&NO.k>.02)return;
 if(ride||ST.mv=='月'){if(moonCD>0||NO.k<.6)return;moonCD=.35;const s=pick(),w0=NO.on&&NO.tt>.6?.06:.70,v=V3(),f=fwd(10),tgt={s,wp:s?null:V3(f.x,H(f.x,f.z)+.5,f.z),v,until:clock+w0+.6};upd(tgt);homing.push(tgt);NO.tk.orb.getWorldPosition(oW).applyMatrix4(chI);const c=oW.clone().lerp(v,.45);c.y+=.25;NO.ichi(v,c);HQ.push({at:clock+w0+.45,s,x:f.x,z:f.z,r:1.8,pw:1,kb:6,boom:1});return}
-if(!KO.on){if(KO.hajime()){ST.motion('攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
+if(!KO.on){if(KO.hajime()){ST.motion(P.sp>.3?'攻撃歩き':'攻撃');aim()}}else{KO.more();if(!P.tg||P.tg.dead)aim()}};
 // 杖の星:出る時刻と、当たるまでの時間・広さ・強さ(大勢を巻き込めるよう草原より広め)
 // 3段目の月:[時刻, 落ちるまで, 広さ, 威力, 飛ばす強さ, 爆発の大きさ]
 const KH=[[1.64,.45,4.6,3,10,3.2]],
@@ -565,11 +565,13 @@ if(!ride&&!KO.on&&fastT>RIDE_T){ride=true;fastT=0;ST.motion('月')}
 {const g=ride||fastT<.05?'':`conic-gradient(#ffd77ac8 ${Math.min(360,fastT/RIDE_T*360)|0}deg,#1b2c3a55 0)`;if(g!==gBg){gBg=g;$('stick').style.background=g}}
 if(ride&&stillT>.3&&!(DEMO=='ride'||DEMO=='moonatk')){ride=false;ST.motion('待機')}
 const busy=KO.on,rk=NO.k;
-const go=busy?0:ride?(l?mix(2.6,MOON,cl((l-.3)/.5))*cl((rk-.3)/.5):0):(l?mix(.45,WALK,cl((l-.12)/.45)):0);
-P.sp=mix(P.sp,go,1-Math.exp(-dt*(busy?20:ride?(go>P.sp?2.2:3.2):8)));
+const go=busy?(l?mix(.45,WALK,cl((l-.12)/.45))*.8:0):ride?(l?mix(2.6,MOON,cl((l-.3)/.5))*cl((rk-.3)/.5):0):(l?mix(.45,WALK,cl((l-.12)/.45)):0);
+P.sp=mix(P.sp,go,1-Math.exp(-dt*(busy?10:ride?(go>P.sp?2.2:3.2):8)));
 if(busy){if(P.tg&&(P.tg.dead||!P.tg.act))aim();const ya=P.tg?Math.atan2(P.tg.x-P.x,P.tg.z-P.z):l?Math.atan2(ix,iy)+camYaw:P.yaw,a=KO.tt;if(KO.bk<0&&(a<.3||a>.6&&a<.7||a>.86&&a<1.5))P.yaw+=wrap(ya-P.yaw)*(1-Math.exp(-dt*11))}
 else if(l){const a=Math.atan2(ix,iy)+camYaw;P.yaw+=wrap(a-P.yaw)*(1-Math.exp(-dt*(ride?3.2:12)));if(ck.id===null)camYaw+=wrap(P.yaw+Math.PI-camYaw)*dt*(ride?.6:.35)*Math.abs(Math.sin(P.yaw-camYaw))}
-P.x+=(Math.sin(P.yaw)*P.sp+P.kx)*dt;P.z+=(Math.cos(P.yaw)*P.sp+P.kz)*dt;P.kx*=Math.exp(-dt*7);P.kz*=Math.exp(-dt*7);
+// 攻撃中も、スティックの向きへ歩ける(体は敵や進む向きへ向く)
+const mA=busy&&l?Math.atan2(ix,iy)+camYaw:P.yaw;if(busy){const w=P.sp>.25?'攻撃歩き':'攻撃';if(ST.mv!=w&&(ST.mv=='攻撃'||ST.mv=='攻撃歩き'))ST.motion(w)}
+P.x+=(Math.sin(mA)*P.sp+P.kx)*dt;P.z+=(Math.cos(mA)*P.sp+P.kz)*dt;P.kx*=Math.exp(-dt*7);P.kz*=Math.exp(-dt*7);
 for(const[x,z,s]of trees){const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz),m=.28*s+.3+rk*.45;if(d<m&&d>0){P.x=x+dx/d*m;P.z=z+dz/d*m}}
 for(const s of foes){if(s.k==0||!alive(s))continue;const dx=P.x-s.x,dz=P.z-s.z,d=Math.hypot(dx,dz),m=s.r+.35;if(d<m&&d>0){P.x=s.x+dx/d*m;P.z=s.z+dz/d*m}}
 solid(P,.35+rk*.4);P.y=H(P.x,P.z);
@@ -578,7 +580,7 @@ for(const g of MAPM.GATES)if(GATE_OPEN[g.id]&&gateK[g.id]<1){gateK[g.id]=Math.mi
 if(phase<2&&GATE_OPEN.honmaru&&Math.abs(P.x)<MAPM.INNER.x&&P.z<MAPM.INNER.zS-2){phase=2;BOSS.cd=1.5;say('敵の総大将ドラゴンがあらわれた!',2.4)}
 MAP.update(t);raids(dt);arrows(dt);
 if(!ride&&!busy){const m=ST.mv;if(m!='月'||rk<.02){if(P.sp>.15&&m!='歩く')ST.motion('歩く');else if(P.sp<.06&&m!='待機')ST.motion('待機')}}
-ST.act['歩く'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));
+ST.act['歩く'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));ST.act['攻撃歩き'].setEffectiveTimeScale(cl(P.sp/WS,.3,1));
 yawOff=rk*(Math.PI/2+.6);setCH(yawOff);
 if(P.tg&&alive(P.tg))toLocal(P.tg,KO.MATO,.3);else KO.MATO.set(0,.45,4.2);
 for(let i=homing.length-1;i>=0;i--){const h=homing[i];if(clock>h.until){homing.splice(i,1);continue}upd(h)}
