@@ -66,7 +66,8 @@ const GATE_OPEN={},gateK={},GATEBOX={};for(const g of MAPM.GATES){GATE_OPEN[g.id
 const CH=new T.Group(),KS=.842;S.add(CH);
 const ST=await(async S=>{const msg={set textContent(t){$('msg').textContent=t;$('bar').firstElementChild.style.width=(t.match(/(\d+)%/)?.[1]||0)+'%'}};
 // 読み込み(進み具合つき)
-const r=await fetch('../stellaria3d/stellaria.glb?v=f9358ebb');if(!r.ok)throw Error('stellaria.glb '+r.status);
+// 城攻め用に軽くした同じ形(模様の圧縮・頂点データの詰め直し。草原アクションの stellaria3d/stellaria.glb から作る)
+const r=await fetch('./models/stellaria_shiro.glb?v=1');if(!r.ok)throw Error('stellaria_shiro.glb '+r.status);
 const rd=r.body.getReader(),part=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;part.push(value);got+=value.length;msg.textContent='読み込み中 '+Math.min(100,Math.round(got/(+r.headers.get('content-length')||5e6)*100))+'%'}
 const{MeshoptDecoder}=await import('../akane3d/lib/meshopt_decoder.module.js');const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await new Blob(part).arrayBuffer(),'');
 // アニメ調の2段の陰と、輪郭線
