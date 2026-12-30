@@ -56,7 +56,7 @@ const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const S=new T.Scene();S.fog=new T.Fog('#cfe0ea',55,190);const cam=new T.PerspectiveCamera(50,1,.1,700);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?58:46;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
 // 戦場:城攻めマップ(map.js)。南の味方本陣から、北の城の天守へ
-const MAPM=await import('./map.js?v=10');
+const MAPM=await import('./map.js?v=11');
 $('msg').textContent='城と地面の模様を読み込み中';const TEX=await MAPM.loadTextures(T);const MAP=MAPM.buildMap(T,S,{low:/iPhone|iPad|Android/.test(navigator.userAgent),tex:TEX});
 const H=MAPM.groundY,trees=[],time={value:0},byId=Object.fromEntries(MAPM.PLACES.map(p=>[p.id,p]));
 S.add(new T.HemisphereLight('#eaf6ff','#9dbb74',2.1));const sun=new T.DirectionalLight('#fff0d4',2.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:60});sun.shadow.normalBias=.03;S.add(sun,sun.target);
@@ -443,7 +443,7 @@ const respawn=()=>{const c=[byId.honjin,...GROUPS.filter(g=>g.captured&&g.p).map
 P.x=P._px=p.x;P.z=P._pz=p.z+(p.id=='honjin'?-4:3);P.hp=MAXHP;P.inv=2;P.sp=0;P.kx=P.kz=0;for(const s of foes)if(s.k==0&&alive(s)&&Math.hypot(s.x-P.x,s.z-P.z)<7)s.poof=.01;say('もう一度!',1.4)};
 // ---- 拠点を落とす・門が開く・総大将 ----
 const NINO=['musha','nishi','higashi','hyoro','yumi'];
-function fortFall(gr,quiet){if(!gr||gr.captured)return;gr.captured=true;const p=gr.p;if(p.flag)p.flag.material.color.set('#3f86f0');for(const m of MAP.markers)if(m.userData.p==p)m.material.color.set('#3f86f0');
+function fortFall(gr,quiet){if(!gr||gr.captured)return;gr.captured=true;const p=gr.p;if(p.flag){if(p.flag.userData.setSide)p.flag.userData.setSide('ally');else p.flag.material.color.set('#3f86f0');}for(const m of MAP.markers)if(m.userData.p==p)m.material.color.set('#3f86f0');
  P.hp=Math.min(MAXHP,P.hp+(p.id=='hyoro'?MAXHP:30));for(const s of foes)if(s.k==0&&alive(s)&&s.zone==gr.id)s.poof=.01-RN()*.8;gr.left.length=0;
  if(p.id=='yumi'){const w=G('本丸の壁の弓兵');if(w){w.captured=true;w.left.length=0;for(const s of foes)if(s.k==0&&alive(s)&&s.zone==w.id)s.poof=.01}}
  if(!quiet)say(p.name+'を落とした!'+(p.id=='hyoro'?' 体力が全部もどった':p.id=='yumi'?' 本丸の矢が止まった':''),2.6);checkGates(quiet)}

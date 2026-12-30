@@ -162,11 +162,51 @@ function openings(p) {
 
 // ---------------- 模様(Geminiで描いた絵、tex/ に 512px で置いてある) ----------------
 // 石垣=城壁と石垣、瓦=屋根、白壁=天守と門の壁、木の板=門と柵、石畳=城の中の地面、木の皮=木の幹、草地=野、土=道、水=堀と川
-export const TEX_NAMES = ['ishigaki', 'kawara', 'shikkui', 'ita', 'ishidatami', 'kawa', 'kusa', 'tsuchi', 'mizu'];
+export const TEX_NAMES = ['ishigaki', 'kawara', 'shikkui', 'ita', 'ishidatami', 'kawa', 'kusa', 'tsuchi', 'mizu', 'kaya', 'itabuki', 'iwa', 'gake', 'suna', 'hari', 'nuno'];
+// 繰り返さない1枚もの(窓)と、横にだけつながるもの(幕・空)
+export const TEX_ONE = { mado: 0, maku: 1, sora: 1 };
+// 背景を抜いた絵(葉・旗・草むら)。[名前, 横/縦]
+export const SPR_NAMES = { ha1: 256 / 246, ha2: 256 / 247, matsu: 256 / 211, hata_r: 256 / 172, hata_b: 256 / 171, nobori_r: 105 / 256, nobori_b: 106 / 256, kusamura: 256 / 188, hana: 256 / 182 };
 export function loadTextures(T) {
   const ld = new T.TextureLoader();
-  return Promise.all(TEX_NAMES.map(k => new Promise(res => ld.load(new URL(`./tex/${k}.jpg?v=1`, import.meta.url).href,
-    t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; res([k, t]); }, undefined, () => res([k, null]))))).then(a => Object.fromEntries(a));
+  const one = (k, url, rep) => new Promise(res => ld.load(new URL(url, import.meta.url).href,
+    t => { if (k == 'sora') { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } if (rep) t.wrapS = T.RepeatWrapping; if (rep === true) t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; res([k, t]); }, undefined, () => res([k, null])));
+  return Promise.all([...TEX_NAMES.map(k => one(k, `./tex/${k}.jpg?v=1`, true)), ...Object.entries(TEX_ONE).map(([k, x]) => one(k, `./tex/${k}.jpg?v=1`, x ? 'x' : false)), ...Object.keys(SPR_NAMES).map(k => one(k, `./tex/${k}.webp?v=1`, false))]).then(a => Object.fromEntries(a));
+}
+// 絵を板に貼って、いつもカメラの方を向かせる材質。cyl なら縦はまっすぐのまま(旗・松)。
+// 光は上から当たる向きにして、地面と同じ明るさになるようにする
+function bbMat(T, tex, time, o = {}) {
+  const m = new T.MeshLambertMaterial({ map: tex, alphaTest: .5, side: 2, color: o.tint || '#ffffff' });
+  m.onBeforeCompile = s => {
+    s.uniforms.uT = time;
+    s.vertexShader = 'uniform float uT;\n' + s.vertexShader
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
+      .replace('#include <project_vertex>', `
+vec4 bbC=vec4(0.,0.,0.,1.);float bbS=1.;
+#ifdef USE_INSTANCING
+bbC=instanceMatrix*bbC;bbS=length(instanceMatrix[0].xyz);
+#endif
+bbC=modelMatrix*bbC;bbS*=length(modelMatrix[0].xyz);
+vec2 off=transformed.xy*bbS;
+${o.wave ? `off.y+=sin(uT*4.-uv.x*7.+bbC.x)*${o.wave.toFixed(3)}*max(uv.x-${(o.pole || 0).toFixed(3)},0.)*bbS;` : ''}
+${o.sway ? `off.x+=sin(uT*1.4+bbC.x*.3+bbC.z*.2)*${o.sway.toFixed(3)}*uv.y*bbS;` : ''}
+vec4 mvPosition;
+${o.cyl ? `vec3 bbR=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);bbR.y=0.;bbR=normalize(bbR+vec3(1e-5,0.,0.));
+mvPosition=viewMatrix*vec4(bbC.xyz+bbR*off.x+vec3(0.,off.y,0.),1.);` : `mvPosition=viewMatrix*bbC;mvPosition.xy+=off;`}
+gl_Position=projectionMatrix*mvPosition;`);
+  };
+  return m;
+}
+// 十字に組んだ板に貼る材質(草むら・花の茂み)。上の方を風でゆらす
+function crossMat(T, tex, time) {
+  const m = new T.MeshLambertMaterial({ map: tex, alphaTest: .5, side: 2 });
+  m.onBeforeCompile = s => {
+    s.uniforms.uT = time;
+    s.vertexShader = 'uniform float uT;\n' + s.vertexShader
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
+      .replace('#include <begin_vertex>', 'vec3 transformed=position;vec4 iw=instanceMatrix*vec4(0.,0.,0.,1.);transformed.x+=sin(uT*2.+iw.x*.6+iw.z*.4)*.08*position.y;');
+  };
+  return m;
 }
 // 位置から模様を貼る材質(箱をまとめても伸びない。上・横・前の3方向から投影)
 function triMat(T, tex, tint, scale) {
@@ -196,7 +236,9 @@ export function buildMap(T, S, opt = {}) {
   const inst = (g, m, n, f, sh) => { const o = new T.InstancedMesh(g, m, n); for (let i = 0; i < n; i++) { D.position.set(0, 0, 0); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1); f(D, i); D.updateMatrix(); o.setMatrixAt(i, D.matrix); } o.castShadow = !!sh; o.receiveShadow = true; S.add(o); return o; };
   const TX = opt.tex || {}, TPC = new Map(), TP = (k, tint, sc, fb) => { if (!TX[k]) return L(fb); const id = k + tint + sc; if (!TPC.has(id)) TPC.set(id, triMat(T, TX[k], tint, sc)); return TPC.get(id); };
   const STONE = TP('ishigaki', '#ffffff', 3, '#c2baad'), STONE2 = TP('ishigaki', '#d4d0c8', 3, '#a69e92'), STONE3 = TP('ishigaki', '#aea9a1', 2.4, '#8f887e'), WOOD = TP('ita', '#ffffff', 2, '#7a5233'), WOOD2 = TP('ita', '#ffd9b5', 2, '#9b7048'), ROOF = TP('kawara', '#ffffff', 2, '#3f5f96'), ROOF2 = TP('kawara', '#c4cde2', 2, '#344f7e'), WHITE = TP('shikkui', '#ffffff', 4, '#efe9de'), GOLD = L('#e2b64a'), RED = '#c8423a', BLUE = '#3f7fe0';
-  const statics = [], WATER = [];
+  const KAYA = TP('kaya', '#ffffff', 2.2, '#8f4a3a'), ITAB = TP('itabuki', '#ffffff', 2, '#8f4a3a'), ITAB2 = TP('itabuki', '#d9c8b8', 2, '#6e4a35'), HARI = TP('hari', '#ffffff', 2, '#7a5233'), IWA = TP('iwa', '#ffffff', 2.4, '#9b968c'), NUNO = TP('nuno', '#ffffff', 2.6, '#e9e3d4'), NUNO2 = TP('nuno', '#dfe6f2', 2.6, '#d8dfe9');
+  const statics = [], WATER = [], time = { value: 0 };
+  const SP = k => TX[k] || null;
   const add = (o, sh = true) => { o.castShadow = sh; o.receiveShadow = true; S.add(o); statics.push(o); return o; };
   // 四角(solid なら当たり判定も)
   const box = (w, h, d, x, y, z, m, solid = false, ry = 0) => { const o = add(new T.Mesh(new T.BoxGeometry(w, h, d), m)); o.position.set(x, y, z); o.rotation.y = ry; if (solid) BOXES.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]); return o; };
@@ -204,7 +246,14 @@ export function buildMap(T, S, opt = {}) {
   const cone = (r, h, x, y, z, m, s = 12, ry = 0, sz = 1) => { const o = add(new T.Mesh(new T.ConeGeometry(r, h, s), m)); o.position.set(x, y, z); o.rotation.y = ry; o.scale.z = sz; return o; };
   const flags = [];
   const flagMat = { enemy: new T.MeshLambertMaterial({ color: RED, side: 2 }), ally: new T.MeshLambertMaterial({ color: BLUE, side: 2 }) };
-  const flag = (x, y, z, side, s = 1) => { cyl(.07 * s, .07 * s, 3.4 * s, x, y + 1.7 * s, z, L('#5a4a3a'), 6); const g = new T.PlaneGeometry(1.6 * s, 1 * s, 4, 1).translate(.8 * s, 0, 0); const f = new T.Mesh(g, flagMat[side]); f.position.set(x + .05, y + 2.9 * s, z); f.userData.ph = x * .3 + z * .2; S.add(f); flags.push(f); return f; };
+  // のぼり(絵があるとき)。竿の根もとが (x,y,z)。拠点の旗は setSide('ally') で青に替わる
+  const NOB = SP('nobori_r') && SP('nobori_b') ? { enemy: bbMat(T, SP('nobori_r'), time, { cyl: 1, wave: .05, pole: .16 }), ally: bbMat(T, SP('nobori_b'), time, { cyl: 1, wave: .05, pole: .16 }) } : null;
+  const nobG = NOB && new T.PlaneGeometry(4.6 * SPR_NAMES.nobori_r, 4.6).translate(4.6 * SPR_NAMES.nobori_r * (.5 - .157), 2.3, 0);
+  const flag = (x, y, z, side, s = 1) => {
+    if (NOB) { const f = new T.Mesh(nobG, NOB[side]); f.position.set(x, y - .1, z); f.scale.setScalar(s); f.userData.bb = 1; f.userData.setSide = sd => { f.material = NOB[sd]; }; S.add(f); flags.push(f); return f; }
+    cyl(.07 * s, .07 * s, 3.4 * s, x, y + 1.7 * s, z, L('#5a4a3a'), 6); const g = new T.PlaneGeometry(1.6 * s, 1 * s, 4, 1).translate(.8 * s, 0, 0); const f = new T.Mesh(g, flagMat[side]); f.position.set(x + .05, y + 2.9 * s, z); f.userData.ph = x * .3 + z * .2; f.userData.setSide = sd => { f.material.color.set(sd == 'ally' ? '#3f86f0' : RED); }; S.add(f); flags.push(f); return f; };
+  // 横長の旗(門・本陣)。向き ry の正面に絵が見える
+  const banner = (x, y, z, ry, k, w) => { if (!SP(k)) return; const m = new T.MeshLambertMaterial({ map: SP(k), alphaTest: .5 }); const b = new T.Mesh(new T.PlaneGeometry(w, w / SPR_NAMES[k]), m); b.position.set(x, y, z); b.rotation.y = ry; b.receiveShadow = true; S.add(b); return b; };
 
   // --- 地面 ---
   {
@@ -229,29 +278,35 @@ export function buildMap(T, S, opt = {}) {
       }
       if (tex) {
         // 模様を使うとき:色は明るさの調整だけにして、草・土・石畳の混ぜ具合を決める
-        let dw = 0, cw = 0; tint.setRGB(1, 1, 1);
+        let dw = 0, cw = 0, rw = 0, sw = 0; tint.setRGB(1, 1, 1);
         if (od < MOAT.gap) { cw = 1; if (Math.abs(x) < INNER.x && z < INNER.zS) tint.setRGB(1.06, 1.06, 1.04); const rd = roadDist(x, z); if (rd < 3.2) tint.multiplyScalar(.92); }
         else {
           const v = .93 + .1 * Math.sin(x * .19 + Math.cos(z * .15) * 2); tint.setRGB(v, v, v);
           const rd = roadDist(x, z); if (rd < 3.4) dw = Math.min(1, (3.4 - rd) * .8);
           for (const q of PLACES) { if (inCastle(q.x, q.z)) continue; const d = Math.hypot(x - q.x, z - q.z); if (d < q.r - .5) dw = Math.max(dw, Math.min(.85, (q.r - .5 - d) * .4)); }
-          if (y < -.4) { const u = Math.min(1, (-.4 - y) * .9); dw = Math.max(dw, u); tint.lerp(y < -1.6 ? new T.Color(.45, .42, .36) : new T.Color(.7, .62, .5), u); }
-          if (y > 6) { const u = Math.min(.8, (y - 6) * .08); dw = Math.max(dw, u); tint.lerp(new T.Color(.75, .78, .76), u); }
+          const nearRiver = Math.abs(x - riverX(z)) < 10, fune = PLACES.find(q => q.id == 'fune'), fd = fune ? Math.hypot(x - fune.x, z - fune.z) - fune.r : 99;
+          if (y < -.4) { const u = Math.min(1, (-.4 - y) * .9);
+            if (TX.gake && TX.suna) { if (nearRiver) sw = Math.max(sw, u); else rw = Math.max(rw, u); tint.lerp(y < -1.6 ? new T.Color(.62, .6, .55) : new T.Color(.9, .88, .84), u); }
+            else { dw = Math.max(dw, u); tint.lerp(y < -1.6 ? new T.Color(.45, .42, .36) : new T.Color(.7, .62, .5), u); } }
+          if (TX.suna && nearRiver) sw = Math.max(sw, Math.min(1, (10 - Math.abs(x - riverX(z))) * .35));
+          if (TX.suna && fd < 3) sw = Math.max(sw, Math.min(.8, (3 - fd) * .3));
+          if (y > 6) { const u = Math.min(.8, (y - 6) * .08); if (TX.gake) rw = Math.max(rw, u); else dw = Math.max(dw, u); tint.lerp(new T.Color(.75, .78, .76), u * (TX.gake ? .3 : 1)); }
         }
-        c.push(tint.r, tint.g, tint.b); sp.push(dw, cw);
+        c.push(tint.r, tint.g, tint.b); sp.push(dw, cw, rw, sw);
       } else c.push(k.r, k.g, k.b);
     }
     g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
     const gm = new T.MeshLambertMaterial({ vertexColors: true });
     if (tex) {
-      g.setAttribute('aSp', new T.Float32BufferAttribute(sp, 2));
+      g.setAttribute('aSp', new T.Float32BufferAttribute(sp, 4));
       gm.onBeforeCompile = s => {
-        Object.assign(s.uniforms, { tG: { value: TX.kusa }, tD: { value: TX.tsuchi }, tC: { value: TX.ishidatami } });
-        s.vertexShader = 'attribute vec2 aSp;varying vec2 vSp;varying vec2 vGP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp=aSp;vGP=(modelMatrix*vec4(transformed,1.)).xz;');
-        s.fragmentShader = 'uniform sampler2D tG;uniform sampler2D tD;uniform sampler2D tC;varying vec2 vSp;varying vec2 vGP;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        Object.assign(s.uniforms, { tG: { value: TX.kusa }, tD: { value: TX.tsuchi }, tC: { value: TX.ishidatami }, tK: { value: TX.gake || TX.tsuchi }, tS: { value: TX.suna || TX.tsuchi } });
+        s.vertexShader = 'attribute vec4 aSp;varying vec4 vSp;varying vec2 vGP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp=aSp;vGP=(modelMatrix*vec4(transformed,1.)).xz;');
+        s.fragmentShader = 'uniform sampler2D tG;uniform sampler2D tD;uniform sampler2D tC;uniform sampler2D tK;uniform sampler2D tS;varying vec4 vSp;varying vec2 vGP;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 {vec3 gr=texture2D(tG,vGP/7.).rgb,dr=texture2D(tD,vGP/6.).rgb,cb=texture2D(tC,vGP/3.).rgb;
 float n=texture2D(tD,vGP/23.).r;float dw=smoothstep(.0,1.,vSp.x+(n-.45)*.5*vSp.x*(1.-vSp.x)*4.);
-diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
+vec3 gk=texture2D(tK,vGP/4.).rgb,sd=texture2D(tS,vGP/4.).rgb;
+diffuseColor.rgb*=mix(mix(mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y),gk,vSp.z),sd,vSp.w);}`);
       };
     }
     const m = new T.Mesh(g, gm); m.receiveShadow = true; S.add(m);
@@ -263,6 +318,7 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
     S.add(wm);
   }
 
+  const MADO = TX.mado && new T.MeshLambertMaterial({ map: TX.mado });
   // --- 外郭の城壁:壁・胸壁・櫓・門 ---
   const O = OUTER, I = INNER, fy = -3.5; // 壁の根元は堀の底まで
   const wallZ = (x0, x1, z, th, h, gap, m) => { // 東西に伸びる壁(gap の中は門)
@@ -308,8 +364,8 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
     }
     // 渡り(門の上の屋根つき通路)
     const span = g.w + 3.2;
-    if (g.axis == 'z') { box(span, 2.4, th * .8, g.x, O.h + .4, g.z, STONE2); box(span + 1, 1.2, th, g.x, O.h + 2.2, g.z, ROOF2); }
-    else { box(th * .8, 2.4, span, g.x, O.h + .4, g.z, STONE2); box(th, 1.2, span + 1, g.x, O.h + 2.2, g.z, ROOF2); }
+    if (g.axis == 'z') { box(span, 2.4, th * .8, g.x, O.h + .4, g.z, HARI); box(span + 1, 1.2, th, g.x, O.h + 2.2, g.z, ROOF2); }
+    else { box(th * .8, 2.4, span, g.x, O.h + .4, g.z, HARI); box(th, 1.2, span + 1, g.x, O.h + 2.2, g.z, ROOF2); }
     // 扉(左右2枚。いまは開いている)
     const ds = [];
     for (const s of [-1, 1]) {
@@ -324,6 +380,9 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
       pv.rotation.y = open; pv.userData.open = open; S.add(pv); ds.push(pv);
     }
     doors[g.id] = ds;
+    // 渡りの外側に竜の紋の旗
+    { const out = g.axis == 'z' ? 1 : g.x < 0 ? -1 : 1, f = th * .4 + .07, bw = big ? 4.2 : 3.4;
+      if (g.axis == 'z') banner(g.x, O.h + .3, g.z + out * f, 0, 'hata_r', bw); else banner(g.x + out * f, O.h + .3, g.z, out * Math.PI / 2, 'hata_r', bw); }
     flag(g.axis == 'z' ? g.x - s1 : g.x, h + 3, g.axis == 'z' ? g.z : g.z - s1, 'enemy', 1.1);
   };
   for (const g of GATES) gate(g, g.id == 'ote');
@@ -354,7 +413,7 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
     box(14, 5, 9, x, 17, z, WHITE); cone(11, 4, x, 21.4, z, ROOF, 4, Math.PI / 4, .66);
     box(8, 4, 6, x, 25, z, WHITE); cone(6.6, 4.5, x, 29.2, z, ROOF, 4, Math.PI / 4, .8);
     cyl(.15, .15, 3, x, 32.6, z, GOLD, 6); { const b = add(new T.Mesh(new T.SphereGeometry(.55, 12, 8), GOLD)); b.position.set(x, 34.2, z); }
-    for (const lv of [[8.6, 10], [17.6, 7], [25.4, 3.6]]) for (let i = 0; i < 3; i++) { const w = add(new T.Mesh(new T.PlaneGeometry(1.2, 1.6), L('#3a3040')), false); w.position.set(x + (i - 1) * lv[1] / 1.6, lv[0], z + (lv[0] < 10 ? 6.02 : lv[0] < 20 ? 4.52 : 3.02)); }
+    for (const lv of [[8.6, 10], [17.6, 7], [25.4, 3.6]]) for (let i = 0; i < 3; i++) { const w = TX.mado ? new T.Mesh(new T.PlaneGeometry(1.5, 1.6), MADO) : add(new T.Mesh(new T.PlaneGeometry(1.2, 1.6), L('#3a3040')), false); if (TX.mado) S.add(w); w.position.set(x + (i - 1) * lv[1] / 1.6, lv[0], z + (lv[0] < 10 ? 6.02 : lv[0] < 20 ? 4.52 : 3.02)); }
     // 天守へ上がる石段(見た目だけ)
     for (let i = 0; i < 5; i++) box(8, 1, 1.2, x, i + .5, z + 8.6 + (4 - i) * 1.2, STONE3);
     BOXES.push([x - 4, x + 4, z + 8, z + 14.4]);
@@ -385,17 +444,17 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
     if (p.kind == 'saku') {
       // 見張り台
       const tx = p.x + p.r * .45, tz = p.z - p.r * .45;
-      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(.15, .15, 4.6, tx + a * .9, y + 2.3, tz + b * .9, WOOD, 6);
-      box(2.4, .25, 2.4, tx, y + 4.6, tz, WOOD); cone(1.9, 1.4, tx, y + 6, tz, L('#8f4a3a'), 4, Math.PI / 4);
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(.15, .15, 4.6, tx + a * .9, y + 2.3, tz + b * .9, HARI, 6);
+      box(2.4, .25, 2.4, tx, y + 4.6, tz, HARI); cone(1.9, 1.4, tx, y + 6, tz, ITAB, 4, Math.PI / 4);
       CIRCS.push([tx, tz, 1.4]);
       if (p.id == 'fune') { // 川へ出る桟橋と小舟
         const px0 = p.x + p.r + .5, px1 = riverX(p.z) - 1.5; box(px1 - px0, .3, 3, (px0 + px1) / 2, .25, p.z, WOOD2);
-        for (let x = px0; x < px1; x += 3) for (const s of [-1, 1]) cyl(.14, .14, 4, x, -1.4, p.z + s * 1.4, WOOD, 6);
+        for (let x = px0; x < px1; x += 3) for (const s of [-1, 1]) cyl(.14, .14, 4, x, -1.4, p.z + s * 1.4, HARI, 6);
         for (const dz of [-5, 5]) { const b = box(5, .8, 1.8, px1 - 2, MOAT.water + .2, p.z + dz, WOOD); b.rotation.y = .1 * dz; }
       }
       // 小屋
       const hx = p.x - p.r * .5, hz = p.z - p.r * .35;
-      box(3.4, 2.4, 2.6, hx, y + 1.2, hz, WOOD2, true); cone(2.7, 1.5, hx, y + 3.1, hz, L('#8f4a3a'), 4, Math.PI / 4, .8);
+      box(3.4, 2.4, 2.6, hx, y + 1.2, hz, WOOD2, true); cone(2.7, 1.5, hx, y + 3.1, hz, KAYA, 4, Math.PI / 4, .8);
     }
     if (p.kind == 'kuruwa') {
       // 石の低い壁で囲った四角い曲輪。道の向きの辺に入り口
@@ -406,18 +465,19 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
       };
       side(true, R, sides.s); side(true, -R, sides.n); side(false, R, sides.e); side(false, -R, sides.w);
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { box(2, hh + 1.2, 2, p.x + a * R, (hh + 1.2) / 2, p.z + b * R, STONE3, true); }
-      if (p.id == 'hyoro') { for (const [dx, dz] of [[-4, -5], [4, -5], [-4, 4.5]]) { box(6, 3, 3.6, p.x + dx, 1.5, p.z + dz, WOOD2, true); cone(4.4, 1.8, p.x + dx, 3.9, p.z + dz, L('#6e4a35'), 4, Math.PI / 4, .6); } }
-      else if (p.id == 'yumi') { const tx = p.x, tz = p.z - 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(.22, .22, 10, tx + a * 1.4, 5, tz + b * 1.4, WOOD, 6); box(3.8, .3, 3.8, tx, 10, tz, WOOD); box(3.8, 1, .2, tx, 10.6, tz + 1.8, WOOD2); box(3.8, 1, .2, tx, 10.6, tz - 1.8, WOOD2); cone(3.2, 2, tx, 12.2, tz, ROOF2, 4, Math.PI / 4); CIRCS.push([tx, tz, 2.2]); }
+      if (p.id == 'hyoro') { for (const [dx, dz] of [[-4, -5], [4, -5], [-4, 4.5]]) { box(6, 3, 3.6, p.x + dx, 1.5, p.z + dz, WOOD2, true); cone(4.4, 1.8, p.x + dx, 3.9, p.z + dz, ITAB2, 4, Math.PI / 4, .6); } }
+      else if (p.id == 'yumi') { const tx = p.x, tz = p.z - 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cyl(.22, .22, 10, tx + a * 1.4, 5, tz + b * 1.4, HARI, 6); box(3.8, .3, 3.8, tx, 10, tz, HARI); box(3.8, 1, .2, tx, 10.6, tz + 1.8, WOOD2); box(3.8, 1, .2, tx, 10.6, tz - 1.8, WOOD2); cone(3.2, 2, tx, 12.2, tz, ROOF2, 4, Math.PI / 4); CIRCS.push([tx, tz, 2.2]); }
       else { box(7, 2.6, 3.6, p.x - R + 5, 1.3, p.z - R + 3, WOOD2, true); cone(5.2, 1.6, p.x - R + 5, 3.4, p.z - R + 3, ROOF2, 4, Math.PI / 4, .55); }
     }
     if (p.kind == 'honjin') {
       // 本陣:テントと味方の旗
-      for (const [dx, dz, s] of [[-6, -2, 1.2], [6, -2, 1.2], [-5, 6, 1], [5, 6, 1], [0, 4, 1.5]]) { const t = cone(2.6 * s, 3.2 * s, p.x + dx, y + 1.6 * s, p.z + dz, L(dx == 0 ? '#e9e3d4' : '#d8dfe9'), 6); CIRCS.push([p.x + dx, p.z + dz, 2.2 * s]); }
+      for (const [dx, dz, s] of [[-6, -2, 1.2], [6, -2, 1.2], [-5, 6, 1], [5, 6, 1], [0, 4, 1.5]]) { const t = cone(2.6 * s, 3.2 * s, p.x + dx, y + 1.6 * s, p.z + dz, dx == 0 ? NUNO : NUNO2, 6); CIRCS.push([p.x + dx, p.z + dz, 2.2 * s]); }
       for (const [dx, dz] of [[-9, -9], [9, -9], [-3, -11], [3, -11]]) flag(p.x + dx, y, p.z + dz, 'ally', 1.2);
+      if (SP('hata_b')) { const bz = p.z + 9.5; for (const s of [-1, 1]) cyl(.12, .12, 5.4, p.x + s * 2.3, y + 2.7, bz, WOOD, 6, true); banner(p.x, y + 3.6, bz - .05, Math.PI, 'hata_b', 4.4); banner(p.x, y + 3.6, bz + .05, 0, 'hata_b', 4.4); }
       // 攻城のための丸太(破城槌)
       for (const s of [-1, 1]) { const rx = p.x + s * 17, rz = p.z - 10, ry = H(rx, rz); box(2.6, .4, 6, rx, ry + .9, rz, WOOD2, true); for (const a of [-1, 1]) for (const b of [-2, 2]) { const w = cyl(.55, .55, .3, rx + a * 1.4, ry + .55, rz + b, WOOD, 10); w.rotation.z = Math.PI / 2; } const lg = cyl(.5, .5, 7, rx, ry + 1.7, rz, WOOD, 10); lg.rotation.x = Math.PI / 2; cone(.55, 1, rx, ry + 1.7, rz - 4, L('#5a5a62'), 10).rotation.x = -Math.PI / 2; }
     } else if (p.kind != 'boss') {
-      p.flag = flag(p.x, y, p.z, p.side, 1.3); p.flag.material = p.flag.material.clone();
+      p.flag = flag(p.x, y, p.z, p.side, 1.3); if (!NOB) p.flag.material = p.flag.material.clone();
     }
     // 隊長がいる場所の印(赤い輪)。総大将は大きめの紫
     const mk = new T.Mesh(new T.RingGeometry(p.kind == 'boss' ? 3.4 : 1.9, p.kind == 'boss' ? 4 : 2.3, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: p.side == 'ally' ? '#3f86f0' : p.kind == 'boss' ? '#b04ae0' : '#ff4a3a', transparent: true, opacity: .75, depthWrite: false }));
@@ -429,8 +489,9 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
     const pg = new T.CylinderGeometry(.2, .2, 2.4, 6).translate(0, 1.2, 0), tg = new T.ConeGeometry(.2, .45, 6).translate(0, 2.62, 0);
     for (const g of [pg, tg]) inst(g, TP('kawa', '#e8d2b8', 1.2, '#8b6644'), wood.length, (d, i) => { const [x, z] = wood[i]; d.position.set(x, H(x, z) - .05, z); d.rotation.y = i; d.scale.set(1, .9 + (i * 7 % 5) * .05, 1); }, 1);
     // 本陣の幕(白地に青)
+    if (TX.maku) inst(new T.BoxGeometry(1.12, 2.2, .08).translate(0, 1.4, 0), new T.MeshLambertMaterial({ map: TX.maku }), maku.length, (d, i) => { const [x, z, a] = maku[i]; d.position.set(x, H(x, z), z); d.rotation.y = a + Math.PI / 2; }); else {
     inst(new T.BoxGeometry(1.12, 2.2, .08).translate(0, 1.4, 0), L('#f2f0ea'), maku.length, (d, i) => { const [x, z, a] = maku[i]; d.position.set(x, H(x, z), z); d.rotation.y = a + Math.PI / 2; });
-    inst(new T.BoxGeometry(1.14, .5, .1).translate(0, 1.6, 0), L(BLUE), maku.length, (d, i) => { const [x, z, a] = maku[i]; d.position.set(x, H(x, z), z); d.rotation.y = a + Math.PI / 2; });
+    inst(new T.BoxGeometry(1.14, .5, .1).translate(0, 1.6, 0), L(BLUE), maku.length, (d, i) => { const [x, z, a] = maku[i]; d.position.set(x, H(x, z), z); d.rotation.y = a + Math.PI / 2; }); }
   }
 
   // --- 自然:木・岩・草・花・遠くの山・雲 ---
@@ -448,13 +509,40 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
   }
   for (const [x, z, s] of trees) if (x > BOUNDS.x0 - 1 && x < BOUNDS.x1 + 1 && z > BOUNDS.z0 - 1 && z < BOUNDS.z1 + 1) CIRCS.push([x, z, .32 * s]);
   inst(new T.CylinderGeometry(.16, .28, 2.4, 7).translate(0, 1.2, 0), TP('kawa', '#ffffff', 1.2, '#8a5f42'), trees.length, (d, i) => { const [x, z, s] = trees[i]; d.position.set(x, H(x, z) - .1, z); d.rotation.y = i; d.scale.setScalar(s); }, 1);
-  [[0, 3, 0, 1.5, '#4f9a49'], [.8, 2.6, .3, 1, '#5dab4d'], [-.7, 2.7, -.4, 1.05, '#469045']].forEach(([a, b, c, r, k]) => inst(new T.IcosahedronGeometry(r, 1).translate(a, b, c), L(k), trees.length, (d, i) => { const [x, z, s] = trees[i]; d.position.set(x, H(x, z) - .1, z); d.rotation.y = i; d.scale.setScalar(s); }, 1));
+  if (SP('ha1') && SP('ha2')) {
+    // 葉は絵の板(いつもこちらを向く)。影だけは見えない玉で落とす
+    const shade = new T.MeshLambertMaterial({ colorWrite: false, depthWrite: false });
+    const pine = trees.map((t, i) => SP('matsu') && i % 7 == 3), bl = trees.filter((_, i) => !pine[i]), pn = trees.filter((_, i) => pine[i]);
+    const cl = [[0, 3.15, 0, 3.7], [.95, 2.55, .35, 2.5], [-.85, 2.7, -.4, 2.6]], pg = new T.PlaneGeometry(1, 1);
+    for (const [ti, k] of [[0, 'ha1'], [1, 'ha2']]) {
+      const list = []; bl.forEach((t, i) => cl.forEach((c, j) => { if ((i + j) % 2 == ti) list.push([t, c]); }));
+      const m = bbMat(T, SP(k), time, { sway: .06, tint: ti ? '#f2fff0' : '#ffffff' });
+      const o = inst(pg, m, list.length, (d, i) => { const [[x, z, s], [a, b, c, w]] = list[i]; d.position.set(x + a * s, H(x, z) - .1 + b * s, z + c * s); d.scale.setScalar(w * s); }); o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+    }
+    const sh = inst(new T.IcosahedronGeometry(1.6, 1).translate(0, 3, 0), shade, bl.length, (d, i) => { const [x, z, s] = bl[i]; d.position.set(x, H(x, z) - .1, z); d.scale.setScalar(s); }, 1); sh.receiveShadow = false;
+    // 松(西の森にまじる分と、城の中)
+    const ins = []; guard = 0;
+    while (ins.length < (low ? 12 : 18) && guard++ < 4000) {
+      const x = -66 + rnd() * 132, z = -106 + rnd() * 100;
+      if (!inCastle(x, z) || roadDist(x, z) < 5.5 || PLACES.some(p => Math.hypot(x - p.x, z - p.z) < p.r + 3.5)) continue;
+      if (Math.abs(x) > OUTER.x - 6 || z > -6 || z < OUTER.zN + 6) continue;
+      if (z < INNER.zS + 5 && Math.abs(Math.abs(x) - INNER.x) < 6) continue; if (Math.abs(x) < INNER.x + 6 && Math.abs(z - INNER.zS) < 6) continue;
+      if (BOXES.some(b => x > b[0] - 4 && x < b[1] + 4 && z > b[2] - 4 && z < b[3] + 4) || ins.some(q => Math.hypot(x - q[0], z - q[1]) < 8)) continue;
+      ins.push([x, z, 1 + rnd() * .3]); CIRCS.push([x, z, .45]);
+    }
+    const allP = [...pn, ...ins];
+    if (allP.length) {
+      const pm = bbMat(T, SP('matsu'), time, { cyl: 1, sway: .04 }), pw = 6.2, ph = pw / SPR_NAMES.matsu;
+      const o = inst(new T.PlaneGeometry(pw, ph).translate(0, ph / 2 + 1.3, 0), pm, allP.length, (d, i) => { const [x, z, s] = allP[i]; d.position.set(x, H(x, z) - .1, z); d.scale.setScalar(s); }); o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+      inst(new T.CylinderGeometry(.18, .3, 2.6, 7).translate(0, 1.3, 0), TP('kawa', '#ffffff', 1.2, '#8a5f42'), ins.length, (d, i) => { const [x, z, s] = ins[i]; d.position.set(x, H(x, z) - .1, z); d.scale.setScalar(s); }, 1);
+      const s2 = inst(new T.IcosahedronGeometry(1, 1).translate(0, 3.3, 0), shade, allP.length, (d, i) => { const [x, z, s] = allP[i]; d.position.set(x, H(x, z) - .1, z); d.scale.set(2.6 * s, 1.1 * s, 2.6 * s); }, 1); s2.receiveShadow = false;
+    }
+  } else [[0, 3, 0, 1.5, '#4f9a49'], [.8, 2.6, .3, 1, '#5dab4d'], [-.7, 2.7, -.4, 1.05, '#469045']].forEach(([a, b, c, r, k]) => inst(new T.IcosahedronGeometry(r, 1).translate(a, b, c), L(k), trees.length, (d, i) => { const [x, z, s] = trees[i]; d.position.set(x, H(x, z) - .1, z); d.rotation.y = i; d.scale.setScalar(s); }, 1));
   // 岩
   { const rocks = []; guard = 0; while (rocks.length < 60 && guard++ < 5000) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (BOUNDS.z1 - BOUNDS.z0); if (inCastle(x, z) || nearSomething(x, z, 3.5)) continue; rocks.push([x, z, .5 + rnd() * 1.1]); }
-    inst(new T.DodecahedronGeometry(1, 0), L('#9b968c'), rocks.length, (d, i) => { const [x, z, s] = rocks[i]; d.position.set(x, H(x, z) + s * .2, z); d.rotation.set(i, i * 2, 0); d.scale.set(s * 1.3, s * .7, s); }, 1);
+    inst(new T.DodecahedronGeometry(1, 0), IWA, rocks.length, (d, i) => { const [x, z, s] = rocks[i]; d.position.set(x, H(x, z) + s * .2, z); d.rotation.set(i, i * 2, 0); d.scale.set(s * 1.3, s * .7, s); }, 1);
     for (const [x, z, s] of rocks) CIRCS.push([x, z, s * .9]); }
   // 草(風でゆれる)
-  const time = { value: 0 };
   const windy = m => { m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;vec4 iw=instanceMatrix*vec4(0.,0.,0.,1.);transformed.x+=sin(uT*2.+iw.x*.6+iw.z*.4)*.12*position.y;'); }; return m; };
   {
     const g = new T.BufferGeometry(), v = [], n = [], c = [];
@@ -465,11 +553,32 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
     inst(g, windy(new T.MeshLambertMaterial({ vertexColors: true, side: 2 })), pts.length, (d, i) => { const [x, z] = pts[i]; d.position.set(x, H(x, z) - .02, z); d.rotation.y = rnd() * 6; d.scale.setScalar(.8 + rnd() * .8); });
     ['#fff', '#f27a9a', '#ffd650'].forEach(k => { const fp = pts.filter((_, i) => i % 37 == k.length); inst(new T.IcosahedronGeometry(.06, 0).translate(0, .26, 0), windy(new T.MeshLambertMaterial({ color: k })), fp.length, (d, i) => { const [x, z] = fp[i]; d.position.set(x + .3, H(x, z), z + .2); d.scale.setScalar(.8 + rnd() * .6); }); });
   }
+  // 草むらと花の茂み(十字の板)
+  for (const [k, n, w] of [['kusamura', low ? 160 : 300, 1.5], ['hana', low ? 60 : 120, 1.6]]) {
+    if (!SP(k)) continue;
+    const h = w / SPR_NAMES[k], g0 = new T.PlaneGeometry(w, h).translate(0, h / 2 - .06, 0), g1 = g0.clone().rotateY(Math.PI / 2), pos = [];
+    const g = new T.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) g.setAttribute(a, new T.BufferAttribute(new Float32Array([...g0.attributes[a].array, ...g1.attributes[a].array]), a == 'uv' ? 2 : 3));
+    g.setIndex([...g0.index.array, ...[...g1.index.array].map(v => v + 4)]);
+    guard = 0;
+    while (pos.length < n && guard++ < n * 30) { const x = BOUNDS.x0 + rnd() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + rnd() * (BOUNDS.z1 - BOUNDS.z0); if (inCastle(x, z) || nearSomething(x, z, 2) || isWater(x, z)) continue; pos.push([x, z, .7 + rnd() * .6]); }
+    const o = inst(g, crossMat(T, SP(k), time), pos.length, (d, i) => { const [x, z, s] = pos[i]; d.position.set(x, H(x, z), z); d.rotation.y = i * 1.3; d.scale.setScalar(s); }); o.receiveShadow = false;
+  }
   // 遠くの山と雲
-  inst(new T.ConeGeometry(1, 1, 7), L('#7d9a86'), 22, (d, i) => { const a = i / 22 * 6.28, r = 190 + rnd() * 20; d.position.set(Math.cos(a) * r, -2, Math.sin(a) * r); d.scale.set(30 + rnd() * 20, 30 + rnd() * 34, 30 + rnd() * 20); d.rotation.y = rnd() * 3; });
-  { const cm = new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .9, fog: false }); inst(new T.IcosahedronGeometry(1, 2), cm, 60, (d, i) => { const a = (i / 5 | 0) * .52, b = 170 + (i / 5 | 0) % 3 * 16; d.position.set(Math.cos(a) * b + (i % 5 - 2) * 9 * Math.sin(a), 60 + (i / 5 | 0) % 4 * 9 + rnd() * 3, Math.sin(a) * b - (i % 5 - 2) * 9 * Math.cos(a)); d.scale.set(10 + rnd() * 5, 3.5 + rnd() * 2.5, 8 + rnd() * 3); }); }
+  if (!TX.sora) inst(new T.ConeGeometry(1, 1, 7), L('#7d9a86'), 22, (d, i) => { const a = i / 22 * 6.28, r = 190 + rnd() * 20; d.position.set(Math.cos(a) * r, -2, Math.sin(a) * r); d.scale.set(30 + rnd() * 20, 30 + rnd() * 34, 30 + rnd() * 20); d.rotation.y = rnd() * 3; });
+  if (!TX.sora) { const cm = new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .9, fog: false }); inst(new T.IcosahedronGeometry(1, 2), cm, 60, (d, i) => { const a = (i / 5 | 0) * .52, b = 170 + (i / 5 | 0) % 3 * 16; d.position.set(Math.cos(a) * b + (i % 5 - 2) * 9 * Math.sin(a), 60 + (i / 5 | 0) % 4 * 9 + rnd() * 3, Math.sin(a) * b - (i % 5 - 2) * 9 * Math.cos(a)); d.scale.set(10 + rnd() * 5, 3.5 + rnd() * 2.5, 8 + rnd() * 3); }); }
   // 空
-  S.add(new T.Mesh(new T.SphereGeometry(320, 24, 12), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;void main(){float h=clamp(v.y*1.6,0.,1.);gl_FragColor=vec4(mix(vec3(.86,.90,.93),vec3(.30,.55,.84),h),1.);}' })));
+  if (TX.sora) {
+    // 空と遠くの山の絵を、ぐるりと3回くり返して巻く。絵より上は絵の一番上の色、地平線より下は霧の色
+    const fogC = S.fog ? S.fog.color : new T.Color('#cfe0ea');
+    S.add(new T.Mesh(new T.SphereGeometry(320, 32, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { tS: { value: TX.sora }, uF: { value: fogC } },
+      vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform sampler2D tS;uniform vec3 uF;varying vec3 v;void main(){float u=atan(v.z,v.x)/6.2831853*3.;float e=asin(clamp(v.y,-1.,1.));
+float t=clamp((e+.035)/.78,0.,1.);vec3 c=texture2D(tS,vec2(u,max(t,.004))).rgb;vec3 top=texture2D(tS,vec2(u,.995)).rgb;
+c=mix(c,top,smoothstep(.97,1.,(e+.035)/.78));c=mix(uF,c,smoothstep(-.035,.0,e)*.85+.15*step(-.035,e));
+gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+}` })));
+  } else   S.add(new T.Mesh(new T.SphereGeometry(320, 24, 12), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;void main(){float h=clamp(v.y*1.6,0.,1.);gl_FragColor=vec4(mix(vec3(.86,.90,.93),vec3(.30,.55,.84),h),1.);}' })));
 
   // 動かない部品は、色ごとに1つにまとめる(描く回数を減らして iPhone でも軽く)
   {
@@ -486,7 +595,7 @@ diffuseColor.rgb*=mix(mix(gr,dr,clamp(dw,0.,1.)),cb,vSp.y);}`);
     }
   }
   // 毎コマ:旗と草をゆらす
-  const update = t => { time.value = t; for (const w of WATER) w.offset.set(t * .012, t * .007); for (const f of flags) f.rotation.y = Math.sin(t * 2 + f.userData.ph) * .25; for (const m of markers) m.material.opacity = .5 + .3 * Math.sin(t * 3 + m.position.x); };
+  const update = t => { time.value = t; for (const w of WATER) w.offset.set(t * .012, t * .007); for (const f of flags) if (!f.userData.bb) f.rotation.y = Math.sin(t * 2 + f.userData.ph) * .25; for (const m of markers) m.material.opacity = .5 + .3 * Math.sin(t * 3 + m.position.x); };
   return { update, doors, flags, markers, trees };
 }
 
