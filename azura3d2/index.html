@@ -21,7 +21,7 @@ const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePix
 const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new T.Color('#d5e0ee');
 S.add(new T.HemisphereLight('#ffffff','#e8e2ee',2.1));const sun=new T.DirectionalLight('#fff6ea',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.64,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#b4c6de'}));floor.position.y=-.003;S.add(floor);
-const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=89ea1885');S.add(g.scene);
+const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=609477e9');S.add(g.scene);
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
 let mesh;const bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});mesh.frustumCulled=false;
 const map=mesh.material.map;map.anisotropy=8;
