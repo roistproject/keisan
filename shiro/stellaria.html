@@ -56,7 +56,7 @@ const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const S=new T.Scene();S.fog=new T.Fog('#cfe0ea',55,190);const cam=new T.PerspectiveCamera(50,1,.1,700);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?58:46;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
 // 戦場:城攻めマップ(map.js)。南の味方本陣から、北の城の天守へ
-const MAPM=await import('./map.js?v=11');
+const MAPM=await import('./map.js?v=12');
 $('msg').textContent='城と地面の模様を読み込み中';const TEX=await MAPM.loadTextures(T);const MAP=MAPM.buildMap(T,S,{low:/iPhone|iPad|Android/.test(navigator.userAgent),tex:TEX});
 const H=MAPM.groundY,trees=[],time={value:0},byId=Object.fromEntries(MAPM.PLACES.map(p=>[p.id,p]));
 S.add(new T.HemisphereLight('#eaf6ff','#9dbb74',2.1));const sun=new T.DirectionalLight('#fff0d4',2.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:60});sun.shadow.normalBias=.03;S.add(sun,sun.target);
@@ -371,6 +371,12 @@ const NS=110,SB=new T.InstancedMesh(sg,new T.MeshToonMaterial({gradientMap:ramp}
 const SS=new T.InstancedMesh(new T.BoxGeometry(.62,.7,.08).translate(0,.22,.46),new T.MeshToonMaterial({color:'#b9bcd0',gradientMap:ramp}),NS);SS.castShadow=true;for(const o of[SB,SE,SH,SS]){o.frustumCulled=false;S.add(o)}SB.castShadow=SH.castShadow=true;
 const EL=[-1,1].map(s=>new T.Matrix4().makeTranslation(s*.13,.32,.37)),M0=new T.Matrix4().makeScale(0,0,0),mm=new T.Matrix4(),me=new T.Matrix4(),qq=new T.Quaternion(),vp=V3(),vs=V3(),cc=new T.Color(),WHT=new T.Color('#fff'),RED=new T.Color('#ff4a3a');
 for(let i=0;i<NS;i++){SB.setMatrixAt(i,M0);SH.setMatrixAt(i,M0);SE.setMatrixAt(i*2,M0);SE.setMatrixAt(i*2+1,M0);SB.setColorAt(i,WHT)}
+// こん棒のゴブリン(hei)は3Dの形。骨のアニメを絵に焼き込んで、まとめて描く(読めないときは丸い人形のまま)
+let GOB=null,GV=null,CLUB=null;const HM=new T.Matrix4(),CM=new T.Matrix4(),RX=new T.Matrix4(),TQ=new T.Matrix4(),TQi=new T.Matrix4(),HP=V3();
+try{$('msg').textContent='ゴブリンを読み込み中';const{bakeVat,makeVatMesh}=await import('./vat.js?v=1');const gl=await new GLTFLoader().loadAsync('./'+MAPM.UNITS.hei.model+'?v=1');
+ const V=bakeVat(T,gl,{fps:20,height:1.2,clips:['Walking','Running']});GOB=makeVatMesh(T,V,NS,{gradientMap:ramp});GV=GOB.userData.vat;GOB.castShadow=true;for(let i=0;i<NS;i++)GOB.setColorAt(i,WHT);S.add(GOB);
+ // 仮のこん棒(右手に持たせる。本物ができたら形だけ差し替える)。手の向き:-Z が親指の先
+ const cg=new T.CylinderGeometry(.085,.035,.7,8).rotateX(-Math.PI/2).translate(0,.06,-.23);CLUB=new T.InstancedMesh(cg,new T.MeshToonMaterial({color:'#8a5a34',gradientMap:ramp}),NS);CLUB.castShadow=true;CLUB.frustumCulled=false;for(let i=0;i<NS;i++)CLUB.setMatrixAt(i,M0);S.add(CLUB)}catch(e){console.warn('ゴブリンの3Dを読めなかった',e);GOB=null}
 const UCOL=Object.fromEntries(Object.entries(MAPM.UNITS).map(([k,u])=>[k,[new T.Color(u.body),new T.Color(u.helm)]]));SH.material.color.set('#fff');for(let i=0;i<NS;i++){SH.setColorAt(i,WHT);SS.setMatrixAt(i,M0)}
 const foes=[];
 for(let i=0;i<NS;i++)foes.push({k:0,i,act:false,x:0,z:0,hp:2,max:2,r:.42,sc:1,dead:0,fl:0,wind:0,cd:0,vx:0,vz:0,yaw:0,t:RN()*3,home:null,aggro:9,zone:'',col:UCOL.hei[0],hcol:UCOL.hei[1],ty:'hei',poof:0,wx:0,wz:0,wt:0,lunge:0});
@@ -497,7 +503,7 @@ if(s.k==0){
   else if(alert){tx=P.x;tz=P.z;spd=d>.95?1.55:0;if(d<(ty=='okami'?2.4:1.3)&&s.cd<=0&&tokens<4&&!s.born){s.wind=ty=='okami'?.45:.6;tokens++}}
   else if(s.raid){const r=s.raid,pt=r.route[Math.min(r.i,r.route.length-1)];tx=pt[0]+r.ox;tz=pt[1]+r.oz;if(Math.hypot(tx-s.x,tz-s.z)<1.5&&r.i<r.route.length-1)r.i++;spd=r.fast?2:1.3}
   else{s.wt-=dt;if(s.wt<=0){const R=home?home.R||5:5;s.wx=(home?home.x:s.x)+(RN()-.5)*2*R;s.wz=(home?home.z:s.z)+(RN()-.5)*2*R;s.wt=2+RN()*3}tx=s.wx;tz=s.wz;spd=.55}
-  const ex=tx-s.x,ez=tz-s.z,e=Math.hypot(ex,ez),h=ty=='komori'||ty=='okami'?1:Math.abs(Math.sin(s.t*3));if(e>.3&&spd){s.x+=ex/e*h*spd*SPD*1.6*dt;s.z+=ez/e*h*spd*SPD*1.6*dt}
+  const ex=tx-s.x,ez=tz-s.z,e=Math.hypot(ex,ez),h=ty=='komori'||ty=='okami'?1:GOB&&ty=='hei'?.64:Math.abs(Math.sin(s.t*3));if(e>.3&&spd){s.x+=ex/e*h*spd*SPD*1.6*dt;s.z+=ez/e*h*spd*SPD*1.6*dt}
   s.yaw+=wrap((alert?Math.atan2(dx,dz):Math.atan2(ex,ez))-s.yaw)*dt*5}
  if(s.lunge>0){s.lunge-=dt;if(d>.5){const k=ty=='okami'?7:3;s.x+=dx/d*k*dt;s.z+=dz/d*k*dt}}
  if(d<.75&&d>0){s.x-=dx/d*2.5*dt;s.z-=dz/d*2.5*dt}
@@ -535,14 +541,27 @@ function reinforce(dt){for(const g of GROUPS){if(g.captured)continue;const d=Mat
 // 敵どうしが重ならないように押し合う
 function spread(){const a=foes.filter(s=>alive(s)&&s.fy==null);for(let i=0;i<a.length;i++){const p=a[i];for(let j=i+1;j<a.length;j++){const q=a[j],dx=q.x-p.x,dz=q.z-p.z,m=(p.r+q.r)*.95;if(Math.abs(dx)>m||Math.abs(dz)>m)continue;const d=Math.hypot(dx,dz);if(d<m&&d>1e-4){const o=(m-d)/d*.5,wp=p.k?.15:1,wq=q.k?.15:1,w=wp+wq;p.x-=dx*o*2*wp/w;p.z-=dz*o*2*wp/w;q.x+=dx*o*2*wq/w;q.z+=dz*o*2*wq/w}}}}
 // 描く
-function drawFoes(dt){for(const s of foes){if(s.k==0){const i=s.i;if(!s.act){SB.setMatrixAt(i,M0);SH.setMatrixAt(i,M0);SS.setMatrixAt(i,M0);SE.setMatrixAt(i*2,M0);SE.setMatrixAt(i*2+1,M0);continue}
+function drawFoes(dt){for(const s of foes){if(s.k==0){const i=s.i;if(GOB&&(!s.act||s.ty!='hei')){GV.hide(i);CLUB.setMatrixAt(i,M0)}if(!s.act){SB.setMatrixAt(i,M0);SH.setMatrixAt(i,M0);SS.setMatrixAt(i,M0);SE.setMatrixAt(i*2,M0);SE.setMatrixAt(i*2+1,M0);continue}
+ if(GOB&&s.ty=='hei'){drawGob(s,dt);SB.setMatrixAt(i,M0);SH.setMatrixAt(i,M0);SS.setMatrixAt(i,M0);SE.setMatrixAt(i*2,M0);SE.setMatrixAt(i*2+1,M0);continue}
  let sx,sy,sz,y=s.fy!=null?s.fy:H(s.x,s.z);if(s.ty=='komori')y+=1.5+Math.sin(s.t*6)*.25;if(s.dead){s.dead+=dt;const k=s.dead/.35;sx=sz=1+k;sy=Math.max(.02,1-k);if(k>1){s.act=false;s.dead=0}}else if(s.poof>0){const k=1-s.poof/.3;sx=sy=sz=Math.max(.01,k)}else{const h=s.wind>0?0:Math.abs(Math.sin(s.t*3));y+=h*.25;sx=sz=1.1-h*.18+(s.wind>0?.18:0);sy=.84+h*.28-(s.wind>0?.2:0)}
  const b=s.born?1-s.born/.35:1;qq.setFromAxisAngle(Y1,s.yaw);mm.compose(vp.set(s.x,y,s.z),qq,vs.set(sx*b,sy*b,sz*b));SB.setMatrixAt(i,mm);SH.setMatrixAt(i,mm);SS.setMatrixAt(i,s.ty=='tate'?mm:M0);SE.setMatrixAt(i*2,me.multiplyMatrices(mm,EL[0]));SE.setMatrixAt(i*2+1,me.multiplyMatrices(mm,EL[1]));
  cc.copy(s.col);if(s.wind>0)cc.lerp(RED,.55*(1-s.wind/.6)+.2*Math.sin(s.t*30)**2);if(s.fl>0)cc.lerp(WHT,.8);SB.setColorAt(i,cc);SH.setColorAt(i,s.sh>0?WHT:s.hcol)}
  else{const o=s.o;if(!s.act||(s.dead&&s.dead>.5)){o.visible=false;continue}o.visible=true;let y=H(s.x,s.z)+(s.fly?s.fly+Math.sin(s.t*3)*.2:0),k=1;
  if(s.dead){s.dead+=dt;k=1-s.dead/.5;o.scale.set(s.sc*(2-k),s.sc*Math.max(.02,k),s.sc*(2-k))}else{const up=s.k==1&&s.mode=='slam'?Math.sin((1-s.wind/(s.cap=='golem'?1.1:.85))*Math.PI)*1.4:s.k==2&&s.mode=='slam'?Math.sin((1-s.wind/1.1)*Math.PI)*2.2:0,h=Math.abs(Math.sin(s.t*(s.k==1?2.4:1.8)));y+=up+h*.15*s.sc;o.scale.set(s.sc*(1.06-h*.08),s.sc*(.9+h*.14),s.sc*(1.06-h*.08))}
  o.position.set(s.x,y,s.z);o.rotation.y=s.yaw;if(s.g.wings)s.g.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(.35+Math.sin(s.t*(s.fly?12:3))*(s.fly?.5:.12)));s.g.b.material.emissive.setScalar(s.fl>0?.7:0);s.g.b.material.emissive.r=s.fl>0?.7:(s.wind>0||s.mode=='aim'?.35+.25*Math.sin(s.t*24):0)}}
-SB.instanceMatrix.needsUpdate=SH.instanceMatrix.needsUpdate=SE.instanceMatrix.needsUpdate=SS.instanceMatrix.needsUpdate=true;SB.instanceColor.needsUpdate=SH.instanceColor.needsUpdate=true}
+SB.instanceMatrix.needsUpdate=SH.instanceMatrix.needsUpdate=SE.instanceMatrix.needsUpdate=SS.instanceMatrix.needsUpdate=true;SB.instanceColor.needsUpdate=SH.instanceColor.needsUpdate=true;if(GOB){GV.done();GOB.instanceColor.needsUpdate=true;CLUB.instanceMatrix.needsUpdate=true}}
+// ゴブリンの3D:動いた速さで歩き/走りを選ぶ。攻撃のアニメはまだないので、ためで体を反らせ、こん棒を振り上げて振り下ろす
+function drawGob(s,dt){const i=s.i;if(s.lx==null){s.lx=s.x;s.lz=s.z;s.mv=0;s.at=RN()*2}
+ const mv=Math.hypot(s.x-s.lx,s.z-s.lz)/Math.max(dt,1e-3);s.lx=s.x;s.lz=s.z;s.mv+=(Math.min(mv,6)-s.mv)*Math.min(1,dt*8);
+ const run=s.mv>1.2,clip=run?'Running':'Walking',rate=s.mv<.15?.15:cl(s.mv/(run?1.75:.87),.3,1.6);if(s.wind<=0)s.at+=dt*rate;
+ let y=s.fy!=null?s.fy:H(s.x,s.z),sx=1,sy=1,tilt=0,sw=0;
+ if(s.dead){s.dead+=dt;const k=s.dead/.35;sx=1+k*.4;sy=Math.max(.02,1-k);tilt=k*.6;if(k>1){s.act=false;s.dead=0}}else if(s.poof>0){const k=1-s.poof/.3;sx=sy=Math.max(.01,k)}
+ else if(s.wind>0){const k=1-s.wind/.6;tilt=-.22*k;sw=-2.2*Math.min(1,k*1.6)}else if(s.lunge>0){const k=s.lunge/.2;tilt=.3*k;sw=.9*k}
+ const b=s.born?1-s.born/.35:1;qq.setFromAxisAngle(Y1,s.yaw);mm.compose(vp.set(s.x,y,s.z),qq,vs.set(sx*b,sy*b,sx*b));if(tilt)mm.multiply(RX.makeRotationX(tilt));
+ cc.copy(WHT);if(s.wind>0)cc.lerp(RED,.45*(1-s.wind/.6)+.2*Math.sin(s.t*30)**2);GOB.setColorAt(i,cc);GV.set(i,mm,clip,s.at,s.fl>0?.75:0);
+ // こん棒:手の行列 → 手を中心に振る
+ GV.hand(clip,s.at,HM);if(sw){HP.setFromMatrixPosition(HM);HM.premultiply(TQi.makeTranslation(-HP.x,-HP.y,-HP.z)).premultiply(RX.makeRotationX(sw)).premultiply(TQ.makeTranslation(HP.x,HP.y,HP.z))}
+ CLUB.setMatrixAt(i,CM.multiplyMatrices(mm,HM))}
 function drawWarn(dt){let w=null;for(let i=warn.length-1;i>=0;i--){const a=warn[i];a.t+=dt;if(a.t>a.end){warn.splice(i,1);continue}if(!w||a.r>w.r)w=a}RG.visible=!!w&&endT<0;if(w){const u=w.t/w.end;RG.position.set(w.x,H(w.x,w.z)+.05,w.z);RG.scale.setScalar(w.r);rgA.material.opacity=.5+.5*Math.sin(w.t*20)**2;rgB.material.opacity=.12+.3*u}}
 // 小さな地図(上が城)。味方になった拠点は青、開いた門は緑、本陣へ向かう奇襲隊は赤
 const MC=$('map').getContext('2d');let mapT=0;

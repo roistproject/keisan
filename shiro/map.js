@@ -681,7 +681,7 @@ export function drawMap2D(ctx, ox, oy, w, h, opt = {}) {
 // ---------------- 敵の配置 ----------------
 // 兵の種類。model には3Dモデル(GLB)ができたらファイル名を書く(空なら仮の人形)
 export const UNITS = {
-  hei: { name: 'こん棒のゴブリン', hp: 2, body: '#7d8fb3', helm: '#7a5a3a', sc: 1, model: '' },
+  hei: { name: 'こん棒のゴブリン', hp: 2, body: '#7d8fb3', helm: '#7a5a3a', sc: 1, model: 'models/goblin_hei.glb' },
   tate: { name: '剣と盾のゴブリン', hp: 5, body: '#7d8fb3', helm: '#8a8f99', sc: 1.1, model: '', note: '前からの攻撃をはじく。横や後ろから' },
   yumi: { name: '弓のゴブリン', hp: 2, body: '#7d8fb3', helm: '#4e6b3f', sc: 1, range: 14, model: '', note: '遠くから矢を撃つ' },
   okami: { name: '狼', hp: 2, body: '#8a8f98', helm: '#6d7179', sc: 1, model: '', note: '足が速く、飛びかかってくる' },
