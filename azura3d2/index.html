@@ -21,18 +21,20 @@ const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePix
 const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new T.Color('#d5e0ee');
 S.add(new T.HemisphereLight('#ffffff','#e8e2ee',2.1));const sun=new T.DirectionalLight('#fff6ea',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.64,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#b4c6de'}));floor.position.y=-.003;S.add(floor);
-const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=f64dff60');S.add(g.scene);
+const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=ce8997c3');S.add(g.scene);
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
-let mesh;const bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});mesh.frustumCulled=false;
-const map=mesh.material.map;map.anisotropy=8;
-{const P=mesh.geometry.attributes.position,N=mesh.geometry.attributes.normal,m=new Map(),id=new Int32Array(P.count),sum=[];
-for(let i=0;i<P.count;i++){const k=Math.round(P.getX(i)*2e4)+','+Math.round(P.getY(i)*2e4)+','+Math.round(P.getZ(i)*2e4);let j=m.get(k);if(j===undefined){j=m.size;m.set(k,j);sum.push(0,0,0)}id[i]=j;sum[j*3]+=N.getX(i);sum[j*3+1]+=N.getY(i);sum[j*3+2]+=N.getZ(i)}
-const a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const j=id[i]*3,l=Math.hypot(sum[j],sum[j+1],sum[j+2])||1;for(let k=0;k<3;k++)a[i*3+k]=sum[j+k]/l}mesh.geometry.setAttribute('even',new T.BufferAttribute(a,3))}
+let mesh;const ms=[],bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)ms.push(o);if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});
+// 体とスカート(前のアズーラから移したもの)は別の SkinnedMesh。いちばん点の多いものを体とする
+mesh=ms.reduce((a,b)=>b.geometry.attributes.position.count>a.geometry.attributes.position.count?b:a);g.scene.updateMatrixWorld(true);
+for(const m of ms){m.frustumCulled=false;m.material.map.anisotropy=8;const sk=m.skeleton,hi=sk.bones.indexOf(bone.Hips);m.userData.Q=new T.Matrix4().multiplyMatrices(bone.Hips.matrixWorld,sk.boneInverses[hi]).multiply(m.bindMatrix);
+const P=m.geometry.attributes.position,N=m.geometry.attributes.normal,mp=new Map(),id=new Int32Array(P.count),sum=[];
+for(let i=0;i<P.count;i++){const k=Math.round(P.getX(i)*2e4)+','+Math.round(P.getY(i)*2e4)+','+Math.round(P.getZ(i)*2e4);let j=mp.get(k);if(j===undefined){j=mp.size;mp.set(k,j);sum.push(0,0,0)}id[i]=j;sum[j*3]+=N.getX(i);sum[j*3+1]+=N.getY(i);sum[j*3+2]+=N.getZ(i)}
+const a=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const j=id[i]*3,l=Math.hypot(sum[j],sum[j+1],sum[j+2])||1;for(let k=0;k<3;k++)a[i*3+k]=sum[j+k]/l}m.geometry.setAttribute('even',new T.BufferAttribute(a,3))}
 // スカート:腰に付け、遅れてゆれる(uLag)→ 太ももの外へよける
 const U={uUp:{value:new T.Vector3(0,1,0)},uHA:{value:[new T.Vector3(),new T.Vector3()]},uKA:{value:[new T.Vector3(),new T.Vector3()]},uS:{value:Array.from({length:12},()=>new T.Vector3())}};
-const NUNO=(s,ink)=>{Object.assign(s.uniforms,U);s.vertexShader='attribute float _sk;attribute vec3 even;uniform vec3 uHA[2],uKA[2],uUp,uS[12];\n'+s.vertexShader.replace('#include <project_vertex>',`
+const NUNO=(s,ink,Q)=>{Object.assign(s.uniforms,U);s.uniforms.uQ={value:Q};s.vertexShader='attribute float _sk;attribute vec3 even;uniform vec3 uHA[2],uKA[2],uUp,uS[12];uniform mat4 uQ;\n'+s.vertexShader.replace('#include <project_vertex>',`
 vec4 wp=modelMatrix*vec4(transformed,1.);
-if(_sk>.01){float yb=position.y*.95+.95,hh=clamp((1.09-yb)/.22,0.,1.);hh=pow(hh,1.5)*smoothstep(0.,.3,_sk);float an=atan(position.x*.95,position.z*.95-.102)/6.2831853*12.+12.;int i0=int(floor(an));float fr=fract(an);fr=fr*fr*(3.-2.*fr);wp.xyz+=mix(uS[i0%12],uS[(i0+1)%12],fr)*hh;vec3 hc=(uHA[0]+uHA[1])*.5;
+if(_sk>.01){vec3 bp=(uQ*vec4(position,1.)).xyz;float yb=bp.y,hh=clamp((1.09-yb)/.22,0.,1.);hh=pow(hh,1.5)*smoothstep(0.,.3,_sk);float an=atan(bp.x,bp.z-.085)/6.2831853*12.+12.;int i0=int(floor(an));float fr=fract(an);fr=fr*fr*(3.-2.*fr);wp.xyz+=mix(uS[i0%12],uS[(i0+1)%12],fr)*hh;vec3 hc=(uHA[0]+uHA[1])*.5;
 for(int i=0;i<2;i++){vec3 ax=uKA[i]-uHA[i];float t=dot(wp.xyz-uHA[i],ax)/dot(ax,ax);if(t<-.05||t>1.1)continue;vec3 u=normalize(ax),c=uHA[i]+ax*t;
 vec3 o=wp.xyz-hc;o-=uUp*dot(o,uUp);o-=u*dot(o,u);float ol=length(o);if(ol<.02)continue;o/=ol;vec3 d=wp.xyz-c;float sd=dot(d,o),e=length(d-o*sd);
 const float R0=.090,R1=.135;float w=(1.-smoothstep(R0*.92,R1,e))*smoothstep(-.05,.10,t)*smoothstep(0.,.35,_sk);if(sd<-.12||w<=0.)continue;
@@ -40,9 +42,9 @@ float s1=sqrt(max(R1*R1-e*e,0.)),s0=sqrt(max(R0*R0-e*e,0.));if(sd<s1){float n=mi
 vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`);
 if(ink)s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+even*INK;'.replace('INK',(.0014/scl).toFixed(5)))};
 const scl=mesh.getWorldScale(new T.Vector3()).x*(mesh.matrixWorld.elements[0]?1:1);
-mesh.material=new T.MeshToonMaterial({side:T.DoubleSide,map,gradientMap:ramp});mesh.material.onBeforeCompile=s=>NUNO(s,0);
-const ink=new T.MeshBasicMaterial({map,color:'#4c4a63',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ink.onBeforeCompile=s=>NUNO(s,1);
-const li=new T.SkinnedMesh(mesh.geometry,ink);li.bind(mesh.skeleton,mesh.bindMatrix);li.frustumCulled=false;mesh.parent.add(li);li.position.copy(mesh.position);li.quaternion.copy(mesh.quaternion);li.scale.copy(mesh.scale);
+for(const m of ms){const map=m.material.map,Q=m.userData.Q;m.material=new T.MeshToonMaterial({side:T.DoubleSide,map,gradientMap:ramp});m.material.onBeforeCompile=s=>NUNO(s,0,Q);
+const ink=new T.MeshBasicMaterial({map,color:'#4c4a63',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:60});ink.onBeforeCompile=s=>NUNO(s,1,Q);
+const li=new T.SkinnedMesh(m.geometry,ink);li.bind(m.skeleton,m.bindMatrix);li.frustumCulled=false;m.parent.add(li);li.position.copy(m.position);li.quaternion.copy(m.quaternion);li.scale.copy(m.scale)}
 const MX=new T.AnimationMixer(g.scene),MV={'待機':['Idle_9',1,0],'歩く':['Walking',.9,.8],'走る':['Running',1,3],'弓の構え':['Walk_Forward_with_Bow_Aimed',.9,.8]},act={};
 for(const k in MV){const c=T.AnimationClip.findByName(g.animations,MV[k][0]).clone();act[k]=MX.clipAction(c);act[k].timeScale=MV[k][1];const h=c.tracks.find(t=>/Hips\.position/.test(t.name));if(h){const v=h.values,n=v.length/3;for(const a of[0,2]){const s=v[a],d=v[(n-1)*3+a]-s;for(let i=0;i<n;i++)v[i*3+a]-=d*i/(n-1)}}}
 let mv='待機',play=true,now='';act[mv].play();
