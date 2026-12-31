@@ -21,7 +21,7 @@ const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePix
 const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new T.Color('#d5e0ee');
 S.add(new T.HemisphereLight('#ffffff','#e8e2ee',2.1));const sun=new T.DirectionalLight('#fff6ea',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.64,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#b4c6de'}));floor.position.y=-.003;S.add(floor);
-const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=257d24a3');S.add(g.scene);
+const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=271bd4f1');S.add(g.scene);
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
 let mesh;const ms=[],bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)ms.push(o);if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});
 // 体とスカート(前のアズーラから移したもの)は別の SkinnedMesh。いちばん点の多いものを体とする
@@ -67,12 +67,12 @@ function arms(dt){ao+=(AO[mv]-ao)*Math.min(1,dt*6);if(ao<.05)return;g.scene.upda
 const FI={'待機':3.6,'歩く':1,'走る':0,'弓の構え':0};let fi=FI['待機'];
 function turn(b,a){bone.Hips.getWorldQuaternion(q1);if(!turn.b)turn.b=q1.clone();v1.set(0,0,1).applyQuaternion(q2.copy(turn.b).invert().premultiply(q1));q1.setFromAxisAngle(v1,a*Math.PI/180);b.getWorldQuaternion(q2);q1.multiply(q2);b.parent.getWorldQuaternion(q2);b.quaternion.copy(q2.invert().multiply(q1));b.updateMatrixWorld(true)}
 function legs(dt){fi+=(FI[mv]-fi)*Math.min(1,dt*6);if(fi<.05)return;for(const[n,s]of[['Left',-1],['Right',1]]){turn(bone[n+'UpLeg'],s*fi);turn(bone[n+'Foot'],-s*fi)}}
-// 弓:構えでは手に持った向き、それ以外は体の横にまっすぐ立てて持つ(弦は後ろ)
+// 弓:構えでは手に持った向き、それ以外は体の横に立て、正面から弓の形が見える向き(弦は外側、少し外へ離す)
 const bowN=g.scene.getObjectByName('part_bow'),bowB=bowN&&{p:bowN.position.clone(),q:bowN.quaternion.clone()},BW={'待機':0,'歩く':0,'走る':0,'弓の構え':1};let bowW=0;
 const qa=new T.Quaternion(),qc=new T.Quaternion(),M4=new T.Matrix4(),UP=new T.Vector3(0,1,0),vz=new T.Vector3();
 function bow(dt){if(!bowN)return;bowW+=(BW[mv]-bowW)*Math.min(1,dt*6);bowN.position.copy(bowB.p);bowN.quaternion.copy(bowB.q);if(bowW>.999)return;
-g.scene.updateMatrixWorld(true);bowN.getWorldQuaternion(qa);bone.Hips.getWorldQuaternion(q1);v1.set(0,0,-1).applyQuaternion(q1);v1.y=0;v1.normalize();vz.crossVectors(v1,UP);
-M4.makeBasis(v1,UP,vz);qc.setFromRotationMatrix(M4).slerp(qa,bowW);bowN.parent.getWorldQuaternion(q2);bowN.quaternion.copy(q2.invert().multiply(qc))}
+g.scene.updateMatrixWorld(true);bowN.getWorldQuaternion(qa);bone.Hips.getWorldQuaternion(q1);v1.set(1,0,0).applyQuaternion(q1);v1.y=0;v1.normalize();vz.crossVectors(v1,UP);
+M4.makeBasis(v1,UP,vz);qc.setFromRotationMatrix(M4).slerp(qa,bowW);bowN.parent.getWorldQuaternion(q2);bowN.quaternion.copy(q2.invert().multiply(qc));bowN.getWorldPosition(v2).addScaledVector(v1,.05*(1-bowW));bowN.parent.worldToLocal(v2);bowN.position.copy(v2)}
 const wings=['part_wingL','part_wingR'].map(n=>g.scene.getObjectByName(n)).filter(Boolean);let wingOn=true;
 // スカート:12の向きに分けたすその点が、それぞれ遅れてついてくる。上は腰に付き、すそほど大きく動く
 const SW={k:95,c:9.5,near:26,level:.5,open:.02,max:.06},HM=Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return{x:Math.sin(a),z:Math.cos(a),r:.26,p:null,v:new T.Vector3(),d:new T.Vector3(),t:new T.Vector3()}});const sk={},qf=new T.Quaternion(),qs=new T.Quaternion(),vy=new T.Vector3(),vl=[new T.Vector3(),new T.Vector3()],vr=new T.Vector3();
