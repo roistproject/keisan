@@ -24,7 +24,8 @@ export function makeBow(T,g,bone){
   const nock=new T.Vector3(),hand=new T.Vector3(),dir=new T.Vector3(),fly=new T.Vector3(),flyD=new T.Vector3();let tc=0,vib=0;const aimD=new T.Vector3(-1,0,0);
   function seg(m,p0,p1){m.position.copy(p0).add(p1).multiplyScalar(.5);dir.subVectors(p1,p0);const L=dir.length();m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(UP,dir.divideScalar(L||1))}
   const CY=2.6,DRAW=.55,REL=1.9;
-  const f=function(w,dt=0,ctl=null){
+  const qr=new T.Quaternion(),xr=new T.Vector3(),yr=new T.Vector3(),zr=new T.Vector3();
+  const f=function(w,dt=0,ctl=null,rw=0){
     bowN.position.copy(base.p);bowN.quaternion.copy(base.q);
     const c=1-w;
     if(w<.999){
@@ -32,7 +33,10 @@ export function makeBow(T,g,bone){
       g.scene.updateMatrixWorld(true);bowN.getWorldQuaternion(qa);
       bone.Hips.getWorldQuaternion(q1);x.set(0,0,1).applyQuaternion(q1);x.y=0;x.normalize();y.copy(UP).addScaledVector(x,.45).normalize();x.set(0,0,-1).applyQuaternion(q1);
       x.addScaledVector(y,-x.dot(y)).normalize();z.crossVectors(x,y);
-      M.makeBasis(x,y,z);qc.setFromRotationMatrix(M).slerp(qa,w);bowN.parent.getWorldQuaternion(q2);bowN.quaternion.copy(q2.invert().multiply(qc));
+      M.makeBasis(x,y,z);qc.setFromRotationMatrix(M);
+      // 走るときは体の前で横に寝かせて持つ(前の先を少し上げ、弦は上)
+      if(rw>.001){bone.Hips.getWorldQuaternion(q1);yr.set(0,0,1).applyQuaternion(q1);yr.y=0;yr.normalize().addScaledVector(UP,.35).normalize();xr.copy(UP).addScaledVector(yr,-UP.dot(yr)).normalize();zr.crossVectors(xr,yr);M.makeBasis(xr,yr,zr);qr.setFromRotationMatrix(M);qc.slerp(qr,rw)}
+      qc.slerp(qa,w);bowN.parent.getWorldQuaternion(q2);bowN.quaternion.copy(q2.invert().multiply(qc));
       bone.LeftHandMiddle1.getWorldPosition(a);bone.LeftHandThumb1.getWorldPosition(b);a.lerp(b,.5);
       bowN.getWorldPosition(b);b.lerp(a,c);bowN.parent.worldToLocal(b);bowN.position.copy(b)}
     g.scene.updateMatrixWorld(true);

@@ -21,8 +21,9 @@ const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePix
 const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,30);S.background=new T.Color('#d5e0ee');
 S.add(new T.HemisphereLight('#ffffff','#e8e2ee',2.1));const sun=new T.DirectionalLight('#fff6ea',1.5);S.add(sun);
 const floor=new T.Mesh(new T.CircleGeometry(.64,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#b4c6de'}));floor.position.y=-.003;S.add(floor);
+const {makeRun}=await import('./runstyle.js?v=281999d8');
 const {makeTame}=await import('./tame.js?v=5097482e');
-const {makeBow}=await import('./bowcarry.js?v=17316d12');
+const {makeBow}=await import('./bowcarry.js?v=67c6b366');
 const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=f0c5b97e');S.add(g.scene);
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
 let mesh;const ms=[],bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)ms.push(o);if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});
@@ -70,7 +71,9 @@ const FI={'待機':3.6,'歩く':1,'走る':0,'弓の構え':0,'ため攻撃':0};
 function turn(b,a){bone.Hips.getWorldQuaternion(q1);if(!turn.b)turn.b=q1.clone();v1.set(0,0,1).applyQuaternion(q2.copy(turn.b).invert().premultiply(q1));q1.setFromAxisAngle(v1,a*Math.PI/180);b.getWorldQuaternion(q2);q1.multiply(q2);b.parent.getWorldQuaternion(q2);b.quaternion.copy(q2.invert().multiply(q1));b.updateMatrixWorld(true)}
 function legs(dt){fi+=(FI[mv]-fi)*Math.min(1,dt*6);if(fi<.05)return;for(const[n,s]of[['Left',-1],['Right',1]]){turn(bone[n+'UpLeg'],s*fi);turn(bone[n+'Foot'],-s*fi)}}
 // 弓:構えでは手に付いた向き、待機・歩く・走るでは指を握って縦に持つ(bowcarry.js)
-const BW={'待機':0,'歩く':0,'走る':0,'弓の構え':1,'ため攻撃':0};let bowW=0;const bowF=makeBow(T,g,bone);function bow(dt){bowW+=(BW[mv]-bowW)*Math.min(1,dt*6);bowF(bowW,dt)}
+const BW={'待機':0,'歩く':0,'走る':0,'弓の構え':1,'ため攻撃':0};let bowW=0;const bowF=makeBow(T,g,bone);function bow(dt){bowW+=(BW[mv]-bowW)*Math.min(1,dt*6);bowF(bowW,dt,null,runW)}
+// 走り(runstyle.js):前へ倒し、弓を持つ腕の振りを小さく
+const runF=makeRun(T,g,bone);let runW=0;function run(dt){runW+=((mv=='走る'?1:0)-runW)*Math.min(1,dt*6);runF(runW)}
 // ため攻撃(tame.js):低く構え、ためて氷の矢を放つ。4.2秒でくり返す
 const TM=makeTame(T,g,bone,MX,S);function tame(dt){const r=TM.update(dt,act['ため攻撃']);TM.pose(r.s);bowW=r.s;bowF(bowW,dt,r.ctl);TM.fx(dt,bowF,r.s)}
 const wings=['part_wingL','part_wingR'].map(n=>g.scene.getObjectByName(n)).filter(Boolean);let wingOn=true;
@@ -96,7 +99,7 @@ const nav=$('nav');for(const k of[...Object.keys(MV),'止める',...Object.keys(
 function mark(){for(const b of nav.children){const t=b.textContent;b.setAttribute('aria-pressed',t=='翼'?wingOn:t=='回す'?C.autoRotate:t=='止める'?!play:MV[t]?mv==t&&play:now==t)}}
 C.addEventListener('start',()=>{now='';mark()});
 function size(){const{clientWidth:w,clientHeight:h}=$('stage');R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(now)go(now)}addEventListener('resize',size);
-function step(dt){if(play&&dt>0){tm+=dt;MX.update(dt);arms(dt);legs(dt);if(mv=='ため攻撃')tame(dt);else bow(dt);const n=Math.max(1,Math.round(dt*120));for(let i=0;i<n;i++)hair(dt/n);skirt(dt)}}
+function step(dt){if(play&&dt>0){tm+=dt;MX.update(dt);arms(dt);legs(dt);run(dt);if(mv=='ため攻撃')tame(dt);else bow(dt);const n=Math.max(1,Math.round(dt*120));for(let i=0;i<n;i++)hair(dt/n);skirt(dt)}}
 function draw(){sun.position.copy(cam.position).add(v1.set(.8,1.4,.4));C.update();R.render(S,cam)}
 go('正面');size();step(1/60);let last=performance.now(),stop=false;
 const loop=t=>{if(stop)return;const dt=Math.min(.05,(t-last)/1000);last=t;step(Math.max(0,dt));draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
