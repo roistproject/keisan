@@ -21,10 +21,10 @@ export function makeBow(T,g,bone){
     const hd=new T.Mesh(new T.ConeGeometry(.013,.06,4),new T.MeshToonMaterial({color:'#5fb4ff',emissive:'#1d4d8a'}));hd.position.y=AL+.025;arrow.add(hd);
     const fm=new T.MeshToonMaterial({color:'#2f6fd6',side:T.DoubleSide});for(let k=0;k<3;k++){const f=new T.Mesh(new T.PlaneGeometry(.028,.09),fm);f.position.set(Math.cos(k*2.094)*.014,.07,Math.sin(k*2.094)*.014);f.rotation.y=-k*2.094;arrow.add(f)}}
   arrow.traverse(o=>o.frustumCulled=false);bowN.add(arrow);arrow.visible=false;
-  const nock=new T.Vector3(),hand=new T.Vector3(),dir=new T.Vector3(),fly=new T.Vector3(),flyD=new T.Vector3();let tc=0,vib=0;
+  const nock=new T.Vector3(),hand=new T.Vector3(),dir=new T.Vector3(),fly=new T.Vector3(),flyD=new T.Vector3();let tc=0,vib=0;const aimD=new T.Vector3(-1,0,0);
   function seg(m,p0,p1){m.position.copy(p0).add(p1).multiplyScalar(.5);dir.subVectors(p1,p0);const L=dir.length();m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(UP,dir.divideScalar(L||1))}
   const CY=2.6,DRAW=.55,REL=1.9;
-  return function(w,dt=0){
+  const f=function(w,dt=0,ctl=null){
     bowN.position.copy(base.p);bowN.quaternion.copy(base.q);
     const c=1-w;
     if(w<.999){
@@ -37,13 +37,22 @@ export function makeBow(T,g,bone){
       bowN.getWorldPosition(b);b.lerp(a,c);bowN.parent.worldToLocal(b);bowN.position.copy(b)}
     g.scene.updateMatrixWorld(true);
     // 構えのときだけ矢を引いて放つ
-    const aim=w>.9;if(aim)tc=(tc+dt)%CY;else{tc=0;vib=0}
     bone.RightHandMiddle1.getWorldPosition(hand).lerp(bone.RightHandThumb1.getWorldPosition(a),.5);bowN.worldToLocal(hand);
+    if(ctl){ // ため攻撃から引き具合をもらう
+      if(ctl.fire)vib=1;vib*=Math.exp(-dt*9);tc+=dt;
+      nock.copy(rest).lerp(hand,ctl.arrow?ctl.draw:0).addScaledVector(dir.set(1,0,0),.012*vib*Math.sin(tc*90));seg(s1,tipA,nock);seg(s2,nock,tipB);
+      arrow.visible=ctl.arrow&&ctl.draw>.02;if(arrow.visible){dir.subVectors(new T.Vector3(0,0,0),nock).normalize();arrow.position.copy(nock);arrow.quaternion.setFromUnitVectors(UP,dir);aimD.copy(dir)}
+      g.scene.updateMatrixWorld(true);return}
+    const aim=w>.9;if(aim)tc=(tc+dt)%CY;else{tc=0;vib=0}
     if(aim&&tc<REL){const k=Math.min(1,tc/DRAW),e=k*k*(3-2*k);nock.copy(rest).lerp(hand,e)}
     else{if(aim&&tc-dt<REL)vib=1;vib*=Math.exp(-dt*9);nock.copy(rest).addScaledVector(dir.set(1,0,0),.012*vib*Math.sin(tc*90))}
     seg(s1,tipA,nock);seg(s2,nock,tipB);
     if(aim&&tc<REL){arrow.visible=tc>.05;dir.subVectors(new T.Vector3(0,0,0),nock).normalize();arrow.position.copy(nock);arrow.quaternion.setFromUnitVectors(UP,dir);fly.copy(nock);flyD.copy(dir)}
     else if(aim&&tc<REL+.4){arrow.visible=true;fly.addScaledVector(flyD,dt*22);arrow.position.copy(fly);arrow.quaternion.setFromUnitVectors(UP,flyD)}
     else arrow.visible=false;
-    g.scene.updateMatrixWorld(true)}
+    g.scene.updateMatrixWorld(true)};
+  // 矢の先と向き(世界の座標)
+  f.tip=o=>{o.set(0,AL+.03,0);if(arrow.visible)return arrow.localToWorld(o);o.set(0,0,0).addScaledVector(aimD,.35);return bowN.localToWorld(o)};
+  f.dir=o=>{const q0=new T.Quaternion();bowN.getWorldQuaternion(q0);return o.copy(aimD).applyQuaternion(q0).normalize()};
+  return f
 }
