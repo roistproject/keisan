@@ -52,15 +52,16 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 </section>
 <style>
 #battle{height:100%;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;background:var(--ink)}
-.side{position:relative;overflow:hidden;background:#000}
+.side{position:relative;overflow:hidden;background:#000;display:flex;flex-direction:column}
+.pic{position:relative;flex:1;overflow:hidden}
 .side .sc{--z:1;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(calc(1.07*var(--z)));transition:transform .6s}
 #me{border-top:6px solid var(--y)}
-.pl{position:absolute;z-index:2;background:#fff;border-radius:14px;padding:5px 12px 6px;width:min(66%,260px)}
-#foe .pl{top:calc(env(safe-area-inset-top) + 8px);left:10px}#me .pl{bottom:8px;right:10px}
+.pl{position:relative;z-index:2;flex:none;background:#fff;padding:4px 12px 5px}
+#foe .pl{padding-top:calc(env(safe-area-inset-top) + 4px);padding-right:96px;border-bottom:3px solid var(--ink)}#me .pl{border-top:3px solid var(--ink)}
 .pl div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;font-size:15px}
-.pl i{display:block;height:13px;border-radius:9px;background:#d5d2de;overflow:hidden;margin-top:2px}
+.pl i{display:block;flex:1;height:12px;border-radius:9px;background:#d5d2de;overflow:hidden}
 .pl i u{display:block;height:100%;width:100%;background:#1fb45a;transition:width .5s;border-radius:9px}
-.pl .r2{font-size:12px;margin-top:3px}.pl em{font-style:normal}
+.pl .r2{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:2px;white-space:nowrap}.pl em{font-style:normal}
 .pl .tm b{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--red);border:2px solid var(--ink);margin-right:2px;vertical-align:-1px}
 .pl .tm b.x{background:#bbb}.pl .tm b.a{background:var(--y)}
 .pl .sp b{display:inline-block;width:10px;height:10px;border-radius:2px;background:#ddd;margin-left:2px;transform:rotate(45deg)}
@@ -73,10 +74,10 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 .ko .sc{transition:transform 1s,filter 1s;filter:grayscale(1) brightness(.45);transform:scale(1.07) translateY(14%) rotate(4deg)}
 .guard::after{content:"";position:absolute;inset:0;border:12px solid #36d3ff;background:rgba(54,211,255,.3);animation:gd .7s both}@keyframes gd{to{opacity:0}}
 .dmax .sc{--z:1.32}
-.dmax::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 50px 18px rgba(255,30,60,.85);animation:dm 1s ease-in-out infinite alternate}@keyframes dm{to{box-shadow:inset 0 0 80px 30px rgba(255,70,140,.95)}}
-.tera::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:6px solid rgba(160,240,255,.95);mix-blend-mode:screen;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.6) 45%,rgba(150,240,255,.4) 50%,transparent 65%),repeating-linear-gradient(60deg,rgba(255,255,255,.13) 0 16px,transparent 16px 32px),repeating-linear-gradient(-60deg,rgba(160,230,255,.13) 0 16px,transparent 16px 32px);background-size:260% 100%,auto,auto;animation:shine 2.4s linear infinite}
+.dmax .pic::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 50px 18px rgba(255,30,60,.85);animation:dm 1s ease-in-out infinite alternate}@keyframes dm{to{box-shadow:inset 0 0 80px 30px rgba(255,70,140,.95)}}
+.tera .pic::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:6px solid rgba(160,240,255,.95);mix-blend-mode:screen;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.6) 45%,rgba(150,240,255,.4) 50%,transparent 65%),repeating-linear-gradient(60deg,rgba(255,255,255,.13) 0 16px,transparent 16px 32px),repeating-linear-gradient(-60deg,rgba(160,230,255,.13) 0 16px,transparent 16px 32px);background-size:260% 100%,auto,auto;animation:shine 2.4s linear infinite}
 @keyframes shine{from{background-position:130% 0,0 0,0 0}to{background-position:-130% 0,0 0,0 0}}
-.mega::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:6px solid transparent;border-image:linear-gradient(135deg,#ff5ad2,#7a3cff,#36c9a0) 1;box-shadow:inset 0 0 46px 10px rgba(255,90,210,.55);animation:mg 1.4s ease-in-out infinite alternate}@keyframes mg{to{box-shadow:inset 0 0 60px 18px rgba(54,201,160,.6)}}
+.mega .pic::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:6px solid transparent;border-image:linear-gradient(135deg,#ff5ad2,#7a3cff,#36c9a0) 1;box-shadow:inset 0 0 46px 10px rgba(255,90,210,.55);animation:mg 1.4s ease-in-out infinite alternate}@keyframes mg{to{box-shadow:inset 0 0 60px 18px rgba(54,201,160,.6)}}
 #ch{position:absolute;z-index:5;left:50%;top:50%;width:92%;pointer-events:none;opacity:0;filter:drop-shadow(0 0 14px #fff)}
 #ch.burst{clip-path:polygon(50% 0,58% 12%,74% 2%,76% 18%,96% 14%,88% 34%,100% 46%,88% 60%,98% 82%,78% 80%,72% 98%,58% 86%,46% 100%,38% 86%,20% 97%,20% 80%,2% 80%,12% 60%,0 46%,13% 36%,4% 14%,24% 18%,28% 2%,41% 12%)}
 #fx{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
@@ -84,10 +85,10 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 #msg.pop{animation:pop .35s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:translateY(-50%) scale(.2)}}
 #flash{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}
 #flash.on{animation:fl .6s}@keyframes fl{0%{opacity:.9}100%{opacity:0}}
-#pad{height:clamp(170px,27dvh,230px);padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);background:var(--y);display:grid;grid-template-rows:auto 1fr;gap:8px;text-align:center}
-#g{height:20px;background:#fff;border-radius:99px;overflow:hidden;border:3px solid var(--ink)}#g u{display:block;height:100%;width:0;background:var(--red)}
-#btn{position:relative;border-radius:26px;background:var(--red);color:#fff;font-size:30px;box-shadow:0 8px 0 #9c1016;margin-bottom:8px;overflow:hidden}
-#btn:active{transform:translateY(6px);box-shadow:0 2px 0 #9c1016}
+#pad{height:clamp(112px,16dvh,140px);padding:8px 16px calc(env(safe-area-inset-bottom) + 10px);background:var(--y);display:grid;grid-template-rows:auto 1fr;gap:6px;text-align:center}
+#g{height:16px;background:#fff;border-radius:99px;overflow:hidden;border:3px solid var(--ink)}#g u{display:block;height:100%;width:0;background:var(--red)}
+#btn{position:relative;border-radius:20px;background:var(--red);color:#fff;font-size:24px;box-shadow:0 6px 0 #9c1016;margin-bottom:6px;overflow:hidden}
+#btn:active{transform:translateY(4px);box-shadow:0 2px 0 #9c1016}
 #btn.def{background:#1767ff;box-shadow:0 8px 0 #0a3b9e}#btn.off{background:#8d8799;box-shadow:0 8px 0 #5d586b}
 #btn.sp{background:linear-gradient(90deg,#ff8a00,#ff2d55,#ff8a00);background-size:200% 100%;animation:sl 1s linear infinite;box-shadow:0 8px 0 #9c1016}@keyframes sl{to{background-position:200% 0}}
 #btn.tera{background:linear-gradient(90deg,#29c3ff,#b46bff,#ff5ad2,#29c3ff);background-size:300% 100%;animation:sl 1.4s linear infinite;box-shadow:0 8px 0 #4a2a9e}
@@ -102,8 +103,8 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 #end button{min-height:60px;border-radius:18px;background:var(--red);color:#fff;font-size:19px}#end button+button{background:var(--ink)}
 </style>
 <section id="battle" hidden>
-<div class="side" id="foe"><img class="sc" alt=""><div class="pl"><div><span></span><small></small></div><i><u></u></i><div class="r2"><em class="tm"></em><em class="sp"></em></div></div></div>
-<div class="side" id="me"><img class="sc" alt=""><div class="pl"><div><span></span><small></small></div><i><u></u></i><div class="r2"><em class="tm"></em><em class="sp"></em></div></div></div>
+<div class="side" id="foe"><div class="pl"><div><span></span><small></small></div><div class="r2"><i><u></u></i><em class="tm"></em><em class="sp"></em></div></div><div class="pic"><img class="sc" alt=""></div></div>
+<div class="side" id="me"><div class="pic"><img class="sc" alt=""></div><div class="pl"><div><span></span><small></small></div><div class="r2"><i><u></u></i><em class="tm"></em><em class="sp"></em></div></div></div>
 <div id="pad"><div id="g"><u></u></div><button id="btn" class="big"></button></div>
 <img id="ch" alt=""><div id="ring" hidden><s></s><s></s></div><div id="flash"></div><canvas id="fx"></canvas><div id="msg" class="big" role="status"></div>
 <button id="snd">おと オン</button>
