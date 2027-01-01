@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ピックバトル</title>
+<meta name="claude:search" content="スマホで遊ぶピックバトルのチーム戦ゲーム。20まいのフレンダピックから星の数のコストでチームを組み、れんだで攻撃、輪が重なる瞬間のタップで防御。ひっさつわざ、テラスタル、ダイマックス、メガシンカつき。ピックの裏のステータスで強さが変わる。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffd21f;--ink:#191430;--red:#e8262d;--w:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--y);color:var(--ink);font:800 17px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overflow:hidden}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Kaku Gothic StdN",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:4px solid #1767ff;outline-offset:3px}
+img{display:block;pointer-events:none;-webkit-user-drag:none}
+[hidden]{display:none!important}
+#app{position:relative;height:100dvh;max-width:520px;margin:auto;overflow:hidden;background:var(--y)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main id="app">
+<style>
+#pick{height:100%;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(168deg,var(--y) 62%,var(--red) 62.2%)}
+#pick h1{font-size:clamp(24px,7.4vw,32px)}#pick p{margin:0;font-size:15px}
+#bar{background:#fff;border-radius:16px;padding:8px 10px;display:grid;gap:6px;border:3px solid var(--ink)}
+#bar .t{display:flex;justify-content:space-between;align-items:baseline}#bar .t b{font-size:20px}
+#cm{height:14px;border-radius:9px;background:#d5d2de;overflow:hidden}#cm u{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+#slots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;min-height:38px}
+#slots button{position:relative;border-radius:8px;overflow:hidden;background:#eee;aspect-ratio:640/395}
+#slots img{width:100%;height:100%;object-fit:cover}
+#slots i{position:absolute;left:2px;top:1px;font-style:normal;font-size:12px;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-content:start;padding:4px 2px 10px}
+#list button{position:relative;aspect-ratio:640/395;transition:transform .15s}
+#list button:active{transform:scale(.95)}
+#list img{width:100%;height:100%;filter:drop-shadow(0 4px 0 rgba(25,20,48,.35))}
+#list .c{position:absolute;left:-4px;top:-6px;background:var(--ink);color:#fff;border-radius:99px;padding:1px 8px;font-size:13px}
+#list .g{position:absolute;right:-4px;top:-6px;border-radius:99px;padding:1px 7px;font-size:12px;color:#fff;background:linear-gradient(90deg,#29c3ff,#ff5ad2)}
+#list .g.d{background:#e8262d}#list .g.m{background:linear-gradient(90deg,#ff5ad2,#36c9a0)}
+#list .n{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:26px;border:4px solid #fff}
+#list .on img{outline:5px solid var(--ink);border-radius:14px}
+#list .no{opacity:.35}
+#foot{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}#foot.s0{grid-template-columns:1fr 1.6fr}
+#foot button{min-height:56px;border-radius:18px;font-size:19px;background:#fff}
+#go{background:var(--ink)!important;color:#fff}#go:disabled{opacity:.4}
+#lv{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;align-items:center;font-size:14px}
+#lv button{min-height:44px;border-radius:12px;background:#fff;font-size:15px}#lv button.on{background:var(--ink);color:#fff}
+</style>
+<section id="pick">
+<h1 id="q">きみの チームを つくろう</h1><p id="qs">ピックを タップして チームに いれよう</p>
+<div id="bar"><div class="t"><span>コスト</span><b id="ct">0 / 10</b></div><div id="cm"><u></u></div><div id="slots"></div></div>
+<div id="list"></div>
+<div id="lv" hidden><span>つよさ</span><button data-l="やさしい">やさしい</button><button data-l="ふつう">ふつう</button><button data-l="つよい">つよい</button></div>
+<div id="foot"><button id="back">もどる</button><button id="auto">おまかせ</button><button id="go" class="big">けってい!</button></div>
+</section>
+<style>
+#battle{height:100%;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;background:var(--ink)}
+.side{position:relative;overflow:hidden;background:#000}
+.side .sc{--z:1;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(calc(1.07*var(--z)));transition:transform .6s}
+#me{border-top:6px solid var(--y)}
+.pl{position:absolute;z-index:2;background:#fff;border-radius:14px;padding:5px 12px 6px;width:min(66%,260px)}
+#foe .pl{top:calc(env(safe-area-inset-top) + 8px);left:10px}#me .pl{bottom:8px;right:10px}
+.pl div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;font-size:15px}
+.pl i{display:block;height:13px;border-radius:9px;background:#d5d2de;overflow:hidden;margin-top:2px}
+.pl i u{display:block;height:100%;width:100%;background:#1fb45a;transition:width .5s;border-radius:9px}
+.pl .r2{font-size:12px;margin-top:3px}.pl em{font-style:normal}
+.pl .tm b{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--red);border:2px solid var(--ink);margin-right:2px;vertical-align:-1px}
+.pl .tm b.x{background:#bbb}.pl .tm b.a{background:var(--y)}
+.pl .sp b{display:inline-block;width:10px;height:10px;border-radius:2px;background:#ddd;margin-left:2px;transform:rotate(45deg)}
+.pl .sp b.f{background:#ffb400}.pl .sp.full b{background:#ff3b30;animation:blink .5s infinite alternate}@keyframes blink{to{opacity:.4}}
+.pl .gm{display:inline-block;font-size:10px;color:#fff;border-radius:99px;padding:0 6px;margin-left:4px;background:linear-gradient(90deg,#29c3ff,#ff5ad2);vertical-align:2px}.pl .gm.d{background:#e8262d}.pl .gm.m{background:linear-gradient(90deg,#ff5ad2,#36c9a0)}
+.hit .sc{animation:hit .5s}
+@keyframes hit{0%,40%{filter:brightness(3)}20%,60%{filter:none;transform:scale(calc(1.07*var(--z))) translateX(-14px)}30%,75%{transform:scale(calc(1.07*var(--z))) translateX(14px)}}
+.idle .sc{animation:idle 3.6s ease-in-out infinite alternate}@keyframes idle{to{transform:scale(calc(1.13*var(--z))) translateY(-2%)}}
+.in .sc{animation:in .7s cubic-bezier(.2,1.5,.4,1)}@keyframes in{from{transform:scale(3) rotate(-14deg);filter:brightness(4)}}
+.ko .sc{transition:transform 1s,filter 1s;filter:grayscale(1) brightness(.45);transform:scale(1.07) translateY(14%) rotate(4deg)}
+.guard::after{content:"";position:absolute;inset:0;border:12px solid #36d3ff;background:rgba(54,211,255,.3);animation:gd .7s both}@keyframes gd{to{opacity:0}}
+.dmax .sc{--z:1.32}
+.dmax::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 50px 18px rgba(255,30,60,.85);animation:dm 1s ease-in-out infinite alternate}@keyframes dm{to{box-shadow:inset 0 0 80px 30px rgba(255,70,140,.95)}}
+.tera::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:6px solid rgba(160,240,255,.95);mix-blend-mode:screen;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.6) 45%,rgba(150,240,255,.4) 50%,transparent 65%),repeating-linear-gradient(60deg,rgba(255,255,255,.13) 0 16px,transparent 16px 32px),repeating-linear-gradient(-60deg,rgba(160,230,255,.13) 0 16px,transparent 16px 32px);background-size:260% 100%,auto,auto;animation:shine 2.4s linear infinite}
+@keyframes shine{from{background-position:130% 0,0 0,0 0}to{background-position:-130% 0,0 0,0 0}}
+.mega::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:6px solid transparent;border-image:linear-gradient(135deg,#ff5ad2,#7a3cff,#36c9a0) 1;box-shadow:inset 0 0 46px 10px rgba(255,90,210,.55);animation:mg 1.4s ease-in-out infinite alternate}@keyframes mg{to{box-shadow:inset 0 0 60px 18px rgba(54,201,160,.6)}}
+#ch{position:absolute;z-index:5;left:50%;top:50%;width:92%;pointer-events:none;opacity:0;filter:drop-shadow(0 0 14px #fff)}
+#ch.burst{clip-path:polygon(50% 0,58% 12%,74% 2%,76% 18%,96% 14%,88% 34%,100% 46%,88% 60%,98% 82%,78% 80%,72% 98%,58% 86%,46% 100%,38% 86%,20% 97%,20% 80%,2% 80%,12% 60%,0 46%,13% 36%,4% 14%,24% 18%,28% 2%,41% 12%)}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+#msg{position:absolute;z-index:7;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;font-size:clamp(28px,9.4vw,44px);color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;pointer-events:none;padding:0 6px}
+#msg.pop{animation:pop .35s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:translateY(-50%) scale(.2)}}
+#flash{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:fl .6s}@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+#pad{height:clamp(170px,27dvh,230px);padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);background:var(--y);display:grid;grid-template-rows:auto 1fr;gap:8px;text-align:center}
+#g{height:20px;background:#fff;border-radius:99px;overflow:hidden;border:3px solid var(--ink)}#g u{display:block;height:100%;width:0;background:var(--red)}
+#btn{position:relative;border-radius:26px;background:var(--red);color:#fff;font-size:30px;box-shadow:0 8px 0 #9c1016;margin-bottom:8px;overflow:hidden}
+#btn:active{transform:translateY(6px);box-shadow:0 2px 0 #9c1016}
+#btn.def{background:#1767ff;box-shadow:0 8px 0 #0a3b9e}#btn.off{background:#8d8799;box-shadow:0 8px 0 #5d586b}
+#btn.sp{background:linear-gradient(90deg,#ff8a00,#ff2d55,#ff8a00);background-size:200% 100%;animation:sl 1s linear infinite;box-shadow:0 8px 0 #9c1016}@keyframes sl{to{background-position:200% 0}}
+#btn.tera{background:linear-gradient(90deg,#29c3ff,#b46bff,#ff5ad2,#29c3ff);background-size:300% 100%;animation:sl 1.4s linear infinite;box-shadow:0 8px 0 #4a2a9e}
+#btn.mega{background:linear-gradient(90deg,#ff5ad2,#7a3cff,#36c9a0,#ff5ad2);background-size:300% 100%;animation:sl 1.2s linear infinite;box-shadow:0 8px 0 #5a1d8e}
+#btn.dmax{background:#c4002b;box-shadow:0 8px 0 #6d0018;animation:pulse .5s infinite alternate}@keyframes pulse{to{background:#ff2d55}}
+#ring{position:absolute;z-index:7;left:50%;top:41%;width:0;height:0}
+#ring s{position:absolute;border-radius:50%;translate:-50% -50%;width:120px;height:120px;box-sizing:border-box}
+#ring s:first-child{border:14px solid #36d3ff;background:rgba(25,20,48,.45)}#ring s:last-child{border:8px solid #fff;box-shadow:0 0 0 3px var(--ink)}
+#snd{position:absolute;z-index:8;right:10px;top:calc(env(safe-area-inset-top) + 8px);background:#fff;border-radius:99px;min-height:44px;padding:0 14px;font-size:14px}
+#end{position:absolute;inset:auto 0 0;z-index:9;background:var(--y);padding:18px 18px calc(env(safe-area-inset-bottom) + 20px);text-align:center;display:grid;gap:12px;border-top:6px solid var(--ink)}
+#end h2{font-size:38px}#end div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#end button{min-height:60px;border-radius:18px;background:var(--red);color:#fff;font-size:19px}#end button+button{background:var(--ink)}
+</style>
+<section id="battle" hidden>
+<div class="side" id="foe"><img class="sc" alt=""><div class="pl"><div><span></span><small></small></div><i><u></u></i><div class="r2"><em class="tm"></em><em class="sp"></em></div></div></div>
+<div class="side" id="me"><img class="sc" alt=""><div class="pl"><div><span></span><small></small></div><i><u></u></i><div class="r2"><em class="tm"></em><em class="sp"></em></div></div></div>
+<div id="pad"><div id="g"><u></u></div><button id="btn" class="big"></button></div>
+<img id="ch" alt=""><div id="ring" hidden><s></s><s></s></div><div id="flash"></div><canvas id="fx"></canvas><div id="msg" class="big" role="status"></div>
+<button id="snd">おと オン</button>
+<div id="end" hidden><h2></h2><div><button id="again">もういちど</button><button id="other">チームを かえる</button></div></div>
+</section>
+<script>
+{
+// ---- ピックを足すときは、ここに1行足す ----
+// pe=ポケエネ、star=星の数(Pピックは4)、atk=わざのタイプ、def=ポケモンのタイプ、move=ふつうのわざ、sp=ひっさつわざ
+// s=うらのステータス[HP,こうげき,ぼうぎょ,とくこう,とくぼう]、cat='p'(ぶつり)/'s'(とくしゅ)、pow=わざのいりょく、est=ネットで見つからず推定
+// gim='tera'(テラスタル)・'dmax'(ダイマックス)・'mega'(メガシンカ)、tt=テラスタルのタイプ
+const PICKS=[
+ {id:'mew',   name:'ミュウツー',  pe:312,star:5,atk:'エスパー',def:['エスパー'],          s:[169,117,96,162,96], cat:'s',pow:100,move:'サイコキネシス',sp:'サイコブレイク',  col:['#c56bff','#7ff0ff','#ffffff'],chara:'mew_chara.webp'},
+ {id:'fire',  name:'ファイヤー',  pe:296,star:4,p:1,atk:'ほのお',def:['ほのお','ひこう'], s:[163,107,104,133,104],cat:'s',pow:100,est:1,move:'かえんほうしゃ',sp:'だいもんじ',col:['#ff4a1c','#ffb400','#fff3a0'],chara:'fire_chara.webp'},
+ {id:'ray',   name:'レックウザ',  pe:280,star:4,p:1,atk:'ひこう',def:['ドラゴン','ひこう'],s:[154,126,98,126,98], cat:'p',pow:120,est:1,move:'エアスラッシュ',sp:'ガリョウテンセイ',col:['#35d07f','#d8ff5a','#ffffff'],gim:'mega'},
+ {id:'bado',  name:'バドレックス',pe:380,star:5,atk:'ゴースト',def:['エスパー','ゴースト'],s:[209,133,133,212,133],cat:'s',pow:100,est:1,move:'アストラルビット',sp:'アストラルビット・ぜんりょく',col:['#5b3dff','#7fe8ff','#e2d8ff'],gim:'dmax'},
+ {id:'guren', name:'グレンアルマ',pe:280,star:5,atk:'ほのお',def:['ほのお','エスパー'],  s:[166,74,121,150,97], cat:'s',pow:120,move:'アーマーキャノン',sp:'アーマーキャノン・ぜんりょく',col:['#ff6a1c','#ffd23a','#fff1c0'],gim:'tera',tt:'ほのお'},
+ {id:'takeru',name:'タケルライコ',pe:272,star:5,atk:'でんき',def:['でんき','ドラゴン'],  s:[185,78,96,142,94],  cat:'s',pow:110,move:'かみなり',      sp:'じんらい',        col:['#ffd400','#a04dff','#fff6a0'],gim:'tera',tt:'でんき'},
+ {id:'ogre',  name:'オーガポン',  pe:240,star:5,atk:'ほのお',def:['くさ','ほのお'],      s:[132,117,83,61,95],  cat:'p',pow:100,move:'ほのおのパンチ',sp:'ツタこんぼう',    col:['#ff3b2f','#3fc45a','#ffd27a'],gim:'tera',tt:'ほのお'},
+ {id:'tera',  name:'テラパゴス',  pe:280,star:4,atk:'ノーマル',def:['ノーマル'],         s:[157,101,117,112,117],cat:'s',pow:120,move:'テラバースト',  sp:'テラクラスター',  col:['#4dd8ff','#ff7bd5','#fff27a'],gim:'tera',tt:'ステラ'},
+ {id:'liza',  name:'リザードン',  pe:176,star:4,p:1,atk:'ほのお',def:['ほのお','ひこう'], s:[99,63,59,81,64],    cat:'s',pow:90, move:'かえんほうしゃ',sp:'あくのはどう',    col:['#ff7a1a','#6a3aa0','#ffd27a'],gim:'tera',tt:'あく'},
+ {id:'lucha', name:'ルチャブル',  pe:292,star:5,atk:'ひこう',def:['かくとう','ひこう'],  s:[171,120,99,98,84],  cat:'p',pow:120,move:'ブレイブバード',sp:'フライングプレス',col:['#2ecc71','#ff3b30','#fff36a'],gim:'mega'},
+ {id:'free',  name:'フリーザー',  pe:296,star:4,p:1,atk:'こおり',def:['こおり','ひこう'], s:[163,104,107,104,133],cat:'s',pow:90, est:1,move:'れいとうビーム',sp:'ふぶき',      col:['#4fb8ff','#bff4ff','#ffffff']},
+ {id:'myu',   name:'ミュウ',      pe:276,star:4,p:1,atk:'エスパー',def:['エスパー'],       s:[160,105,105,105,105],cat:'s',pow:100,move:'サイコキネシス',sp:'サイコショック',  col:['#ff9be3','#8fe3ff','#ffffff']},
+ {id:'ugatsu',name:'ウガツホムラ',pe:260,star:5,atk:'ほのお',def:['ほのお','ドラゴン'],  s:[158,115,121,67,94], cat:'p',pow:120,move:'かえんほうしゃ',sp:'もえあがるいかり',col:['#ff5a1f','#ffd400','#ffe9b0']},
+ {id:'zaru',  name:'ザルード',    pe:256,star:5,atk:'くさ',def:['あく','くさ'],          s:[155,117,103,70,94], cat:'p',pow:120,move:'タネマシンガン',sp:'パワーウィップ',  col:['#2a8a3a','#a6ff4a','#ffe27a']},
+ {id:'korai', name:'コライドン',  pe:244,star:5,atk:'かくとう',def:['かくとう','ドラゴン'],s:[130,113,97,73,85],cat:'p',pow:100,move:'インファイト', sp:'アクセルブレイク',col:['#ff3b30','#3b6dff','#ffe14a']},
+ {id:'mirai', name:'ミライドン',  pe:244,star:5,atk:'でんき',def:['でんき','ドラゴン'],  s:[130,73,85,113,97],  cat:'s',pow:100,move:'10まんボルト',  sp:'イナズマドライブ',col:['#7b4dff','#f6ff4a','#7ff6ff']},
+ {id:'shawa', name:'シャワーズ',  pe:240,star:5,atk:'みず',def:['みず'],                 s:[186,68,63,112,98],  cat:'s',pow:100,move:'みずのはどう',  sp:'ハイドロポンプ',  col:['#2f8cff','#7fe9ff','#e8fbff']},
+ {id:'mafo',  name:'マフォクシー',pe:224,star:5,atk:'ほのお',def:['ほのお','エスパー'],  s:[122,67,69,107,95],  cat:'s',pow:110,move:'かえんほうしゃ',sp:'マジカルフレイム',col:['#ff5a1f','#ffd04a','#ffe7b0'],gim:'tera',tt:'ほのお'},
+ {id:'laud',  name:'ラウドボーン',pe:260,star:4,atk:'ほのお',def:['ほのお','ゴースト'],  s:[173,84,111,121,84], cat:'s',pow:80, move:'かえんほうしゃ',sp:'フレアソング',    col:['#ff4a2f','#ffb72f','#c9a0ff']},
+ {id:'masca', name:'マスカーニャ',pe:260,star:4,atk:'くさ',def:['くさ','あく'],          s:[143,121,79,90,79],  cat:'p',pow:70, move:'リーフブレード',sp:'トリックフラワー',col:['#2fbf5a','#ff4f8a','#e8ffd0']}];
+// タイプあいしょう:攻撃側 → 受ける側(書いていない組は1倍。合計は0.5〜2倍におさめる)
+const TYPE={
+ ほのお:{くさ:2,こおり:2,ほのお:.5,みず:.5,ドラゴン:.5},
+ みず:{ほのお:2,みず:.5,くさ:.5,ドラゴン:.5},
+ くさ:{みず:2,ほのお:.5,くさ:.5,ひこう:.5,ドラゴン:.5},
+ でんき:{みず:2,ひこう:2,でんき:.5,くさ:.5,ドラゴン:.5},
+ こおり:{くさ:2,ひこう:2,ドラゴン:2,ほのお:.5,みず:.5,こおり:.5},
+ かくとう:{ノーマル:2,こおり:2,あく:2,ひこう:.5,エスパー:.5,ゴースト:.5},
+ ひこう:{くさ:2,かくとう:2,でんき:.5},
+ エスパー:{かくとう:2,エスパー:.5,あく:.5},
+ ゴースト:{エスパー:2,ゴースト:2,あく:.5,ノーマル:.5},
+ あく:{エスパー:2,ゴースト:2,かくとう:.5,あく:.5},
+ ノーマル:{ゴースト:.5},
+ ステラ:{}};
+const DAI={ほのお:'ダイバーン',みず:'ダイストリーム',くさ:'ダイソウゲン',でんき:'ダイサンダー',こおり:'ダイアイス',かくとう:'ダイナックル',ひこう:'ダイジェット',エスパー:'ダイサイコ',ゴースト:'ダイホロウ',あく:'ダイアーク',ノーマル:'ダイアタック',ステラ:'ダイアタック'};
+// ---- むずかしさ ----(count=れんだMAXの回数、ring=ガードの輪の時間、just/good=ガードの判定、foe=あいての攻撃、me=じぶんの攻撃[きほん,れんだぶん,MAXボーナス]、gm=ガードしたときの残り)
+const LV={
+ やさしい:{count:18,ring:1150,just:.13,good:.32,foe:60,var:22,me:[34,66,22],gm:[1,.5,.15]},
+ ふつう:  {count:22,ring:1000,just:.11,good:.27,foe:80,var:30,me:[28,62,18],gm:[1,.55,.25]},
+ つよい:  {count:26,ring:860, just:.09,good:.22,foe:92,var:34,me:[26,58,16],gm:[1,.6,.32]}};
+const LIMIT=10,MAXN=5,SPMAX=4,cost=p=>p.star-1; // ★5=4 ★4=3 ★3=2 ★2=1
+const $=s=>document.querySelector(s),wait=t=>new Promise(r=>setTimeout(r,t));
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let me,foe,run=0,sound=true,ac,lvl='ふつう',L=LV[lvl];
+// ---- おと ----
+function tone(f,f2,d,type='square',v=.12,at=0){if(!sound||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function noise(d,v=.3){if(!sound||!ac)return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=v;s.connect(g).connect(ac.destination);s.start()}
+const wake=()=>{try{ac??=new (window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
+addEventListener('pointerup',wake);
+// ---- エフェクト ----
+const cv=$('#fx'),cx=cv.getContext('2d');let ps=[],loop=0;
+function fit(){const r=devicePixelRatio>1?2:1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;cx.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',fit);
+function draw(){cx.clearRect(0,0,cv.clientWidth,cv.clientHeight);ps=ps.filter(p=>(p.l-=.022*p.k)>0);
+ for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g||0;cx.globalAlpha=Math.min(1,p.l*1.6);cx.strokeStyle=cx.fillStyle=p.c;
+  if(p.t==='ring'){cx.lineWidth=10*p.l;cx.beginPath();cx.arc(p.x,p.y,p.s*(1.1-p.l),0,7);cx.stroke()}
+  else if(p.t==='slash'){cx.lineWidth=12*p.l;cx.beginPath();cx.arc(p.x,p.y,p.s,p.a,p.a+1.5);cx.stroke()}
+  else if(p.t==='gem'){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a+=.1);cx.fillRect(-p.s*p.l/2,-p.s*p.l/2,p.s*p.l,p.s*p.l);cx.restore()}
+  else{cx.beginPath();cx.arc(p.x,p.y,p.s*p.l,0,7);cx.fill()}}
+ cx.globalAlpha=1;loop=ps.length?requestAnimationFrame(draw):0}
+function add(...a){ps.push(...a);if(!loop)loop=requestAnimationFrame(draw)}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function boom(x,y,c,n=36,v=8,t){for(let i=0;i<n;i++){const a=rnd(0,6.3),s=rnd(1,v);add({t,x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,s:rnd(5,17)*(t?1.6:1),a,l:1,k:rnd(.8,1.8),c:c[i%c.length],g:.12})}add({t:'ring',x,y,vx:0,vy:0,s:190,l:1,k:1.4,c:c[2]||c[0]})}
+const mid=el=>({x:cv.clientWidth/2,y:el.offsetTop+el.offsetHeight/2});
+async function beam(p,a,b,big,t){const n=big?30:22;for(let i=0;i<n;i++){const d=(b.y-a.y)/(n-2);
+  for(let j=0;j<(big?5:3);j++)add({x:a.x+rnd(-26,26)*(big?1.8:1),y:a.y,vx:rnd(-3,3),vy:d*rnd(.8,1.15),s:rnd(12,28)*(big?1.3:1),l:1,k:1.6,c:p.col[(i+j)%3]});
+  if(['エスパー','ゴースト','ステラ','ノーマル'].includes(t)&&i%4===0)add({t:'ring',x:a.x,y:a.y,vx:0,vy:d,s:110,l:1,k:1.8,c:p.col[1]});
+  if(['ひこう','かくとう','くさ','あく'].includes(t)&&i%2===0)add({t:'slash',x:a.x+rnd(-60,60),y:a.y,vx:0,vy:d,s:rnd(40,90),a:d<0?3.9:.8,l:1,k:1.7,c:p.col[i%3]});
+  if(['でんき','こおり','ステラ'].includes(t)&&i%3===0)add({t:'gem',x:a.x+rnd(-70,70),y:a.y,vx:rnd(-2,2),vy:d,s:rnd(14,26),a:0,l:1,k:1.5,c:p.col[(i+1)%3]});
+  if(i%5===0)noise(.12,.12);await wait(26)}}
+// ---- 表示 ----
+const say=t=>{const m=$('#msg');m.textContent=t;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')};
+const btn=(t,c='')=>{$('#btn').textContent=t;$('#btn').className='big '+c};
+const cur=s=>s.team[s.i];
+const atkOf=m=>m.tera&&m.p.tt?m.p.tt:m.p.atk,defOf=m=>m.tera&&m.p.tt&&m.p.tt!=='ステラ'?[m.p.tt]:m.p.def;
+// うらのステータスで ダメージを きめる(こうげき÷ぼうぎょ は0.7〜1.4倍、いりょく100で1倍。1かいで HPの7わりまで)
+const statMul=(am,bm)=>{const S=am.p.s,T=bm.p.s,A=(am.p.cat==='p'?S[1]:S[3])*(am.mega?1.4:1),D=(am.p.cat==='p'?T[2]:T[4])*(bm.mega?1.2:1);return Math.min(1.4,Math.max(.7,A/D))*am.p.pow/100*.6};
+function hp(s){const m=cur(s),e=s.el;e.querySelector('small').textContent=m.hp+' / '+m.max;const u=e.querySelector('i u'),r=m.hp/m.max;u.style.width=r*100+'%';u.style.background=r>.5?'#1fb45a':r>.22?'#ff9d00':'#e8262d';
+ e.querySelector('.tm').innerHTML=s.team.map((t,k)=>`<b class="${t.hp<=0?'x':k===s.i?'a':''}"></b>`).join('');
+ const sp=e.querySelector('.sp');sp.className='sp'+(s.sp>=SPMAX?' full':'');sp.innerHTML='ひっさつ'+Array.from({length:SPMAX},(_,k)=>`<b class="${k<s.sp?'f':''}"></b>`).join('');
+ e.querySelector('span').innerHTML=(m.mega?'メガ':'')+m.p.name+(m.tera?'<em class="gm">テラスタル</em>':m.dmax?`<em class="gm d">ダイマックス ${m.dmax}</em>`:m.mega?'<em class="gm m">メガシンカ</em>':'')}
+const cls=(e,c,t)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c);if(t)setTimeout(()=>e.classList.remove(c),t)};
+function set(s){const m=cur(s);s.el.className='side'+(m.tera?' tera':'')+(m.dmax?' dmax':'')+(m.mega?' mega':'');s.el.querySelector('.sc').src=m.p.id+'_scene.webp';hp(s)}
+const flash=()=>cls($('#flash'),'on',600);
+// ---- こうげきの演出 ----
+async function attack(a,b,power,kind,id){
+ const am=cur(a),bm=cur(b),up=a===me?-1:1,c=$('#ch'),A=mid(a.el),B=mid(b.el),big=kind==='sp'||am.dmax>0;
+ c.src=am.p.chara||am.p.id+'_scene.webp';c.className=am.p.chara?'':'burst';
+ const name=am.dmax?DAI[atkOf(am)]:kind==='sp'?am.p.sp:am.p.move;
+ if(kind==='sp'){flash();say('ひっさつわざ!');tone(300,1200,.5,'sawtooth',.13);await wait(800);if(id!==run)return}
+ say(kind==='max'?'パワーMAX '+name+'!':name+'!');tone(180,900,.35,'sawtooth',.1);
+ const z=am.dmax?1.3:1,T=(y,s)=>`translate(-50%,-50%) translateY(${y-cv.clientHeight/2}px) scale(${s*z})`;
+ const an=c.animate([{opacity:0,transform:T(A.y,.8)},{opacity:1,transform:T(A.y-up*18,1.02),offset:.2},{opacity:1,transform:T(A.y-up*18,1.02),offset:.42},{opacity:1,transform:T(A.y+up*46,1.16),offset:.52},{opacity:1,transform:T(A.y+up*30,1.1),offset:.88},{opacity:0,transform:T(A.y,.9)}],{duration:reduce?900:1500,easing:'ease-out'});
+ await wait(620);if(id!==run)return;$('#msg').textContent='';
+ await beam(am.p,{x:A.x,y:A.y+up*60},B,big,atkOf(am));if(id!==run)return;
+ boom(B.x,B.y,am.p.col,big?90:kind==='max'?70:44,big?14:kind==='max'?12:8);if(big){flash();boom(B.x,B.y,['#fff',...am.p.col],50,10,'gem')}
+ noise(.5,.4);tone(200,40,.5,'square',.2);
+ let eff=defOf(bm).reduce((m,t)=>m*(TYPE[atkOf(am)][t]??1),1);eff=Math.min(2,Math.max(.5,eff));
+ const dmg=Math.max(1,Math.min(Math.round(bm.max*.7),Math.round(power*statMul(am,bm)*eff)));
+ bm.hp=Math.max(0,bm.hp-dmg);hp(b);cls(b.el,'hit',500);say(dmg+' ダメージ!');
+ await wait(850);if(id!==run)return;
+ if(eff!==1){say(eff>1?'こうかは ばつぐん!':'こうかは いまひとつ');await wait(800)}
+ await an.finished.catch(()=>{});$('#msg').textContent=''}
+// ---- テラスタル / ダイマックス ----
+async function change(s,id){const m=cur(s),c=mid(s.el);s.used[m.p.gim]=1;
+ if(m.p.gim==='mega'){m.mega=true;flash();set(s);boom(c.x,c.y,['#ff5ad2','#36e0c0','#ffe14a','#ffffff'],90,13,'gem');add({t:'ring',x:c.x,y:c.y,vx:0,vy:0,s:260,l:1,k:.8,c:'#ff5ad2'});[523,784,1047,1568].forEach((f,i)=>tone(f,f*1.2,.22,'square',.1,i*.09));say('メガシンカ!')}
+ else if(m.p.gim==='dmax'){m.dmax=3;m.max=Math.round(m.max*1.5);m.hp=Math.round(m.hp*1.5);flash();set(s);boom(c.x,c.y,['#ff1e3c','#ff7aa8','#ffffff'],90,14);noise(.8,.35);tone(80,500,1,'sawtooth',.16);say('ダイマックス!')}
+ else{m.tera=true;flash();set(s);boom(c.x,c.y,['#8ff3ff','#ffffff','#ff9cf0',m.p.col[0]],70,11,'gem');[880,1175,1568].forEach((f,i)=>tone(f,f*1.5,.25,'triangle',.12,i*.1));say('テラスタル!')}
+ s.el.classList.add('idle');await wait(1300);if(id!==run)return;$('#msg').textContent=''}
+const GN={tera:'テラスタル',dmax:'ダイマックス',mega:'メガシンカ'};
+function chance(s,id){const m=cur(s);if(!m.p.gim||s.used[m.p.gim]||m.mega||m.tera||m.dmax)return false;
+ return new Promise(res=>{const w=GN[m.p.gim],b=$('#btn');say(w+' チャンス!');btn(w+'!',m.p.gim);tone(600,900,.2,'triangle',.12);
+  let done=false;const end=v=>{if(done)return;done=true;b.onpointerdown=b.onclick=null;btn('…','off');$('#msg').textContent='';res(v)};
+  const tap=e=>{e.preventDefault();end(true)};b.onpointerdown=tap;b.onclick=e=>{if(e.detail===0)tap(e)};setTimeout(()=>end(false),4500)})}
+async function endTurn(s,id){const m=cur(s);if(m.dmax>0&&--m.dmax===0){m.max=m.p.s[0];m.hp=Math.max(1,Math.round(m.hp/1.5));set(s);s.el.classList.add('idle');say('ダイマックスが おわった');await wait(900)}else hp(s)}
+// ---- れんだ ----
+function rush(sp){return new Promise(res=>{let n=0,on=true;const u=$('#g u');u.style.width='0';btn(sp?'ひっさつ れんだ!':'れんだ!',sp?'sp':'');say(sp?'ひっさつわざ チャンス!':'ボタンを れんだ!');
+ const tap=e=>{e.preventDefault();if(!on)return;n++;if(n===1)$('#msg').textContent='';tone(300+n*28,420+n*30,.07,'square',.09);const r=Math.min(1,n/L.count);u.style.width=r*100+'%';const m=mid(me.el);add({x:m.x+rnd(-90,90),y:m.y+rnd(20,70),vx:0,vy:-5,s:rnd(8,22),l:1,k:1.6,c:cur(me).p.col[n%3]});if(n===L.count){say('MAX!');tone(700,1500,.25,'square',.12)}};
+ const b=$('#btn');b.onpointerdown=tap;b.onclick=e=>{if(e.detail===0)tap(e)};
+ setTimeout(()=>{on=false;b.onpointerdown=b.onclick=null;btn('…','off');res(Math.min(1,n/L.count))},3000)})}
+// ---- タイミングぼうぎょ ----
+function guard(){return new Promise(res=>{const R=$('#ring'),r=R.lastElementChild,b=$('#btn'),D=L.ring,t0=performance.now();let done=false;R.hidden=false;btn('ガード!','def');
+ const end=q=>{if(done)return;done=true;b.onpointerdown=b.onclick=null;R.hidden=true;btn('…','off');res(q)};
+ const size=()=>3-2*(performance.now()-t0)/D; // 1 になった時がぴったり
+ const tap=e=>{e.preventDefault();const d=Math.abs(size()-1);end(d<L.just*1.6?2:d<L.good*1.6?1:0)};
+ b.onpointerdown=tap;b.onclick=e=>{if(e.detail===0)tap(e)};
+ const f=()=>{if(done)return;const s=size();if(s<.45)return end(0);r.style.scale=s;requestAnimationFrame(f)};f()})}
+// ---- たおれたとき ----
+async function faint(s,id){const m=cur(s);s.el.className='side ko';say(m.p.name+' たおれた!');noise(.8,.3);await wait(1300);if(id!==run)return false;
+ if(s.i+1>=s.team.length)return false;
+ s.i++;set(s);cls(s.el,'in',700);const c=mid(s.el),n=cur(s).p;boom(c.x,c.y,n.col,40);tone(120,800,.5,'sawtooth',.12);
+ say(s===me?'いけっ! '+n.name+'!':'あいては '+n.name+'!');await wait(1200);if(id!==run)return false;s.el.classList.add('idle');$('#msg').textContent='';return true}
+// ---- しょうぶの流れ ----
+const mk=(t,el)=>({team:t.map(p=>({p,hp:p.s[0],max:p.s[0],tera:false,dmax:0,mega:false})),i:0,sp:0,used:{},el});
+async function start(){const id=++run;L=LV[lvl];me=mk(teams[0],$('#me'));foe=mk(teams[1],$('#foe'));
+ for(const p of[...teams[0],...teams[1]])for(const f of[p.id+'_scene.webp',p.chara])if(f)new Image().src=f;
+ $('#pick').hidden=true;$('#battle').hidden=false;$('#end').hidden=true;$('#ring').hidden=true;$('#ch').getAnimations().forEach(a=>a.cancel());fit();set(me);set(foe);btn('…','off');$('#g u').style.width='0';$('#msg').textContent='';
+ for(const s of[foe,me]){cls(s.el,'in',700);const c=mid(s.el);boom(c.x,c.y,cur(s).p.col,40);tone(120,800,.5,'sawtooth',.12);say(cur(s).p.name+'!');await wait(1150);if(id!==run)return;s.el.classList.add('idle')}
+ say(me.team.length>1||foe.team.length>1?`${me.team.length} たい ${foe.team.length} の チームせん!`:'バトル スタート!');await wait(1100);
+ while(id===run){
+  // きみの こうげき
+  if(await chance(me,id)){if(id!==run)return;await change(me,id)}if(id!==run)return;
+  const sp=me.sp>=SPMAX,r=await rush(sp);if(id!==run)return;const m=cur(me),[b0,b1,b2]=L.me;
+  const pw=(b0+b1*r+(r===1?b2:0))*(sp?1.8:1)*(m.dmax?1.5:1)*(m.tera?1.35:1);
+  await attack(me,foe,pw,sp?'sp':r===1?'max':'',id);if(id!==run)return;
+  me.sp=sp?0:Math.min(SPMAX,me.sp+1);await endTurn(me,id);if(id!==run)return;
+  if(cur(foe).hp<=0&&!await faint(foe,id))return id===run&&over(true,id);if(id!==run)return;
+  // あいての こうげき
+  const f=cur(foe);if(f.p.gim&&!foe.used[f.p.gim]&&!f.mega&&!f.tera&&!f.dmax&&Math.random()<.7){await change(foe,id);if(id!==run)return}
+  const fsp=foe.sp>=SPMAX;
+  say(fsp?'あいての ひっさつわざが くる!':'あいての こうげき!');await wait(900);say('わが かさなったら ガード!');await wait(700);if(id!==run)return;$('#msg').textContent='';
+  const q=await guard();if(id!==run)return;
+  if(q){cls(me.el,'guard',700);tone(q===2?900:600,q===2?1800:900,.25,'triangle',.2)}
+  if(q===2)me.sp=Math.min(SPMAX,me.sp+1);hp(me);
+  say(q===2?'ぴったり!':q?'ガード!':'しまった!');await wait(650);if(id!==run)return;
+  await attack(foe,me,(L.foe+rnd(0,L.var))*L.gm[q]*(fsp?1.6:1)*(f.dmax?1.5:1)*(f.tera?1.35:1),fsp?'sp':'',id);if(id!==run)return;
+  foe.sp=fsp?0:Math.min(SPMAX,foe.sp+1);await endTurn(foe,id);if(id!==run)return;
+  if(cur(me).hp<=0&&!await faint(me,id))return id===run&&over(false,id)}}
+async function over(win,id){$('#msg').textContent='';
+ $('#end h2').textContent=win?'きみの かち!':'まけちゃった…';$('#end').hidden=false;
+ if(win){[523,659,784,1047].forEach((f,i)=>tone(f,f,.22,'square',.12,i*.13));const c=mid(me.el);for(let i=0;i<4;i++){boom(rnd(60,c.x*2-60),rnd(80,c.y),['#ffd21f','#fff','#ff5aa5'],30);await wait(260)}}else tone(400,120,.8,'triangle',.2)}
+// ---- チームを つくる画面 ----
+let step=0;const teams=[[],[]];
+const used=t=>t.reduce((a,p)=>a+cost(p),0);
+function menu(){run++;$('#battle').hidden=true;$('#pick').hidden=false;const t=teams[step],u=used(t);
+ $('#q').textContent=step?'あいての チームは?':'きみの チームを つくろう';
+ $('#qs').textContent=step?'あいてを えらぶか 「おまかせ」を タップ':'ほしが すくない ピックは たくさん だせるよ';
+ $('#ct').textContent=u+' / '+LIMIT;$('#cm u').style.width=u/LIMIT*100+'%';
+ $('#slots').innerHTML=Array.from({length:MAXN},(_,k)=>t[k]?`<button data-k="${k}" aria-label="${t[k].name}を はずす"><img src="${t[k].id}_pick.webp" alt=""><i>${k+1}</i></button>`:'<span></span>').join('');
+ $('#list').innerHTML=PICKS.map((p,i)=>{const k=t.indexOf(p),ok=k>=0||(t.length<MAXN&&u+cost(p)<=LIMIT);
+  return `<button data-i="${i}" aria-label="${p.name} コスト${cost(p)}" class="${k>=0?'on':ok?'':'no'}"><img src="${p.id}_pick.webp" alt="" loading="lazy"><span class="c">${p.p?'P':'★'+p.star} コスト${cost(p)}</span>${p.gim?`<span class="g ${p.gim==='dmax'?'d':p.gim==='mega'?'m':''}">${GN[p.gim]}</span>`:''}${k>=0?`<b class="n">${k+1}</b>`:''}</button>`}).join('');
+ $('#back').hidden=!step;$('#foot').className=step?'':'s0';$('#go').disabled=!t.length;$('#go').textContent=step?'バトル!':'けってい!';
+ $('#lv').hidden=!step;document.querySelectorAll('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===lvl))}
+function auto(t){t.length=0;const pool=[...PICKS].sort(()=>Math.random()-.5);for(const p of pool)if(t.length<MAXN&&used(t)+cost(p)<=LIMIT)t.push(p)}
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;wake();const p=PICKS[b.dataset.i],t=teams[step],k=t.indexOf(p);
+ if(k>=0){t.splice(k,1);tone(500,300,.1)}else if(t.length>=MAXN){say2('もう いっぱい!')}else if(used(t)+cost(p)>LIMIT){say2('コストが たりない!')}else{t.push(p);tone(500,900,.12)}menu()};
+$('#slots').onclick=e=>{const b=e.target.closest('button');if(!b)return;teams[step].splice(b.dataset.k,1);tone(500,300,.1);menu()};
+function say2(t){tone(300,200,.2,'triangle',.15);setTimeout(()=>{$('#qs').textContent=t},0)}
+$('#go').onclick=()=>{wake();if(!teams[step].length)return;tone(500,900,.12);if(step===0){step=1;if(!teams[1].length)auto(teams[1]);menu()}else start()};
+$('#back').onclick=()=>{wake();tone(500,700,.1);step=0;menu()};
+$('#auto').onclick=()=>{wake();tone(500,900,.12);auto(teams[step]);menu()};
+document.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>{lvl=b.dataset.l;tone(600,800,.08);menu()});
+$('#again').onclick=()=>start();$('#other').onclick=()=>{step=0;menu()};
+$('#snd').onclick=()=>{sound=!sound;$('#snd').textContent=sound?'おと オン':'おと オフ'};
+menu();
+}
+</script></main></body></html>
