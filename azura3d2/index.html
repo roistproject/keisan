@@ -24,7 +24,7 @@ const floor=new T.Mesh(new T.CircleGeometry(.64,72).rotateX(-Math.PI/2),new T.Me
 const {makeRun}=await import('./runstyle.js?v=281999d8');
 const {makeTame}=await import('./tame.js?v=5097482e');
 const {makeBow}=await import('./bowcarry.js?v=67c6b366');
-const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=f0c5b97e');S.add(g.scene);
+const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('azura.glb?v=31fae59d');S.add(g.scene);
 const ramp=new T.DataTexture(new Uint8Array([178,226,255]),3,1,T.RedFormat);ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
 let mesh;const ms=[],bone={};g.scene.traverse(o=>{if(o.isSkinnedMesh)ms.push(o);if(o.isBone)bone[o.name.replace(/^mixamorig:?/,'')]=o});
 // 体とスカート(前のアズーラから移したもの)は別の SkinnedMesh。いちばん点の多いものを体とする
